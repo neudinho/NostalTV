@@ -1802,8 +1802,20 @@
       var expandTimer = null;
       var retomadaTimer = null;
       var somAtivado = true;      // tentativa inicial: abrir já COM som
-      var tentandoAutoplayComSom = true; // vira false quando toca ou quando cai pro mutado
+      var tentandoAutoplayComSom = true; // vira false quando o som confirma ou cai pro mutado
       var autoplayBufferingWaits = 0;    // esperas extras enquanto o player carrega
+      /* Memória do som: se a pessoa já ativou o som alguma vez neste
+         aparelho, as próximas aberturas tentam com som direto, com
+         mais paciência, e o botão ATIVAR SOM só aparece se o player
+         estiver realmente mudo depois de todas as tentativas. */
+      var somLembrado = false;
+      try { somLembrado = window.localStorage.getItem("nostaltv-som-ativado") === "1"; } catch (e) {}
+      var somConfirmado = false;  // player tocando E desmutado de verdade
+      var mudoPeloUsuario = false; // apertou MUDO de propósito: não desfazer
+      var somTentativaInicio = 0; // quando a tentativa de abrir com som começou
+      var somRetryTimers = [];    // repetições de unMute/volume/play no início
+      var somRecuperando = false; // tocando mutado de reserva, ainda tentando o som
+      var somRecuperacaoTentativas = 0;
       var jaTocou = false;        // o vídeo já chegou a tocar nesta visita
       var ultimoEstadoPlayer = null;
       var autoplayTimer = null;
@@ -2089,7 +2101,13 @@
                   player.playVideo();
                 } catch (e) {}
               }
-              if (!jaTocou) agendarVerificacaoAutoplay(4000);
+              /* O player do YouTube pode demorar a aceitar o som:
+                 repete unMute + volume + play algumas vezes e só
+                 desiste depois de uma janela generosa (antes eram
+                 4s, e ele caía pro mutado à toa, pedindo ATIVAR SOM
+                 em toda abertura). */
+              agendarTentativasSom();
+              if (!jaTocou) agendarVerificacaoAutoplay(somLembrado ? 10000 : 8000);
             },
             onStateChange: onPlayerState,
             onError: onPlayerError
@@ -2143,13 +2161,23 @@
           desligarLegendas();
           isPlaying = true;
           jaTocou = true;
-          tentandoAutoplayComSom = false;
           autoplayBufferingWaits = 0;
-          clearTimeout(autoplayTimer);
           showStatic(false);
           agendarSumirCobertura();
           $("play-overlay").classList.add("hidden");
-          atualizarBotaoSom();
+          /* Tocando não quer dizer com som: o navegador pode ter
+             liberado só o vídeo mutado. Confere o mudo de verdade
+             (isMuted/volume), repete o unMute e só mostra o botão
+             ATIVAR SOM se continuar mudo depois das tentativas. */
+          if (!somConfirmado && !mudoPeloUsuario && !radioAtiva && !jogosAtivo &&
+              (somAtivado || somRecuperando)) {
+            tentarLigarSom();
+            agendarChecagemSom(700);
+          } else {
+            tentandoAutoplayComSom = false;
+            clearTimeout(autoplayTimer);
+            atualizarBotaoSom();
+          }
           if (wasPaused) {
             wasPaused = false;
             /* Voltou do pause atrasado? Corrige pro ponto ao vivo. */
@@ -2165,9 +2193,13 @@
           isPlaying = false;
           if (!jaTocou && started) {
             if (tentandoAutoplayComSom) {
-              /* Provável bloqueio do autoplay com som: confirma em
-                 instantes e, se seguir parado, cai pro mutado. */
-              agendarVerificacaoAutoplay(2500);
+              /* Pausado antes de tocar pode ser bloqueio do som
+                 automático — mas também pode ser só o player ainda
+                 carregando. Tenta de novo (unMute + volume + play)
+                 e só cai pro mutado se seguir parado depois da
+                 janela de tentativas, em verificarAutoplay(). */
+              tentarLigarSom();
+              agendarVerificacaoAutoplay(3500);
             } else {
               /* Nem mutado o navegador deixou começar: PLAY de reserva. */
               mostrarPlayReserva();
@@ -2292,11 +2324,108 @@
 
       /* ---------- play automático ao abrir ---------- */
       function atualizarBotaoSom() {
-        /* Com a rádio ligada a TV está muda de propósito: nada de
-           ATIVAR SOM por cima da rádio. */
-        $("ativar-som").classList.toggle("hidden", somAtivado || radioAtiva || jogosAtivo);
+        /* Com a rádio/jogos a TV está muda de propósito, e enquanto
+           ainda estamos tentando recuperar o som sozinhos o botão
+           também não aparece: ele só surge se o player estiver
+           realmente mudo depois de todas as tentativas. */
+        $("ativar-som").classList.toggle("hidden",
+          somAtivado || somRecuperando || radioAtiva || jogosAtivo);
+      }
+      function lembrarSomAtivado() {
+        somLembrado = true;
+        try { window.localStorage.setItem("nostaltv-som-ativado", "1"); } catch (e) {}
+      }
+      function playerTemSom() {
+        if (!playerReady || !player) return false;
+        try {
+          return player.isMuted() === false && player.getVolume() > 0;
+        } catch (e) { return false; }
+      }
+      function limparTentativasSom() {
+        somRetryTimers.forEach(function (t) { clearTimeout(t); });
+        somRetryTimers = [];
+      }
+      /* Uma tentativa de ligar o som: volume + unMute e, se ainda
+         não estiver tocando, play. Repetida algumas vezes no
+         início, porque o player do YouTube pode demorar a aceitar
+         (no APK a mídia já é liberada sem toque, mas o player nem
+         sempre obedece de primeira). */
+      function tentarLigarSom() {
+        if (radioAtiva || jogosAtivo || mudoPeloUsuario || volume === 0) return;
+        if (!playerReady || !player) return;
+        try {
+          player.setVolume(volume);
+          player.unMute();
+          if (!isPlaying) player.playVideo();
+        } catch (e) {}
+      }
+      function agendarTentativasSom() {
+        limparTentativasSom();
+        [900, 2200, 4000, 6500].forEach(function (ms) {
+          somRetryTimers.push(setTimeout(function () {
+            if (somConfirmado || radioAtiva || jogosAtivo || mudoPeloUsuario) return;
+            if (!tentandoAutoplayComSom && !somRecuperando) return;
+            tentarLigarSom();
+            if (isPlaying) agendarChecagemSom(700);
+          }, ms));
+        });
+      }
+      function agendarChecagemSom(ms) {
+        clearTimeout(autoplayTimer);
+        autoplayTimer = setTimeout(checarSomTocando, ms);
+      }
+      function confirmarSom() {
+        somConfirmado = true;
+        tentandoAutoplayComSom = false;
+        somRecuperando = false;
+        somRecuperacaoTentativas = 0;
+        somAtivado = true; muted = false; mudoPeloUsuario = false;
+        $("btn-mute").setAttribute("aria-pressed", "false");
+        limparTentativasSom();
+        clearTimeout(autoplayTimer);
+        lembrarSomAtivado();
+        atualizarBotaoSom();
+      }
+      /* Desistiu do som automático: o vídeo continua tocando mutado
+         (sem travar) e só agora o botão ATIVAR SOM aparece, como
+         reserva pra quando o navegador bloqueia de verdade. */
+      function desistirDoSomAutomatico() {
+        tentandoAutoplayComSom = false;
+        somRecuperando = false;
+        somAtivado = false; muted = true;
+        $("btn-mute").setAttribute("aria-pressed", "true");
+        limparTentativasSom();
+        aplicarVolume(); /* garante o player mutado */
+        atualizarBotaoSom();
+        if (!isPlaying && jaTocou && playerReady && player) {
+          try { player.playVideo(); } catch (e) {}
+        }
+      }
+      /* Confere se o som entrou de verdade. Tocando mas mudo:
+         repete o unMute algumas vezes antes de mostrar o botão.
+         Pausou logo depois do unMute: foi bloqueio real, volta a
+         tocar mutado e mostra o botão. */
+      function checarSomTocando() {
+        if (!started || somConfirmado || radioAtiva || jogosAtivo || mudoPeloUsuario) return;
+        if ($("warn-overlay").classList.contains("visible")) return;
+        if (isPlaying && playerTemSom()) { confirmarSom(); return; }
+        if (isPlaying && (somAtivado || somRecuperando)) {
+          somRecuperacaoTentativas++;
+          if (somRecuperacaoTentativas <= 4) {
+            tentarLigarSom();
+            agendarChecagemSom(1400);
+          } else {
+            desistirDoSomAutomatico();
+          }
+          return;
+        }
+        if (!isPlaying && jaTocou && somRecuperacaoTentativas > 0 &&
+            (somAtivado || somRecuperando)) {
+          desistirDoSomAutomatico();
+        }
       }
       function mostrarPlayReserva() {
+        somRecuperando = false;
         mostrarCobertura();
         showStatic(true);
         $("ativar-som").classList.add("hidden");
@@ -2307,15 +2436,29 @@
         autoplayTimer = setTimeout(verificarAutoplay, ms);
       }
       function verificarAutoplay() {
-        if (!started || jaTocou || isPlaying || radioAtiva || jogosAtivo) return;
-        if (ultimoEstadoPlayer === 3 && autoplayBufferingWaits < 2) {
+        if (!started || somConfirmado || radioAtiva || jogosAtivo) return;
+        if (isPlaying) { checarSomTocando(); return; }
+        if (jaTocou) {
+          /* Já tocou e pausou: a retomada automática cuida; se foi
+             o unMute que pausou, checarSomTocando volta pro mutado. */
+          if (somRecuperando || somRecuperacaoTentativas > 0) checarSomTocando();
+          return;
+        }
+        var decorrido = Date.now() - somTentativaInicio;
+        if (ultimoEstadoPlayer === 3 && decorrido < 16000 && autoplayBufferingWaits < 5) {
           /* Ainda carregando (buffering): espera mais um pouco antes
-             de concluir que o navegador bloqueou. */
+             de concluir que o navegador bloqueou o som. */
           autoplayBufferingWaits++;
           agendarVerificacaoAutoplay(3000);
           return;
         }
         if (tentandoAutoplayComSom) {
+          if (decorrido < (somLembrado ? 9000 : 7000)) {
+            /* Janela de tentativas ainda aberta: tenta de novo. */
+            tentarLigarSom();
+            agendarVerificacaoAutoplay(2000);
+            return;
+          }
           /* Não entrou em PLAYING: o navegador bloqueou o som
              automático. Só agora cai pro mutado. */
           cairParaAutoplayMutado();
@@ -2326,60 +2469,104 @@
       function cairParaAutoplayMutado() {
         if (!started || jaTocou || isPlaying) return;
         tentandoAutoplayComSom = false;
+        /* Ainda não mostra o botão: primeiro o vídeo entra tocando
+           mutado e tentamos recuperar o som sozinhos (no APK isso
+           costuma funcionar). O botão só aparece se continuar
+           realmente mudo depois das tentativas. */
+        somRecuperando = true;
+        somRecuperacaoTentativas = 0;
         somAtivado = false; muted = true;
         $("btn-mute").setAttribute("aria-pressed", "true");
-        atualizarBotaoSom(); /* mostra o botão grande ATIVAR SOM */
+        atualizarBotaoSom();
         autoplayBufferingWaits = 0;
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
-        /* Ressincroniza no ponto exato da grade, agora mutado: assim o
-           vídeo pelo menos já abre tocando, e um toque ativa o som. */
+        /* Ressincroniza no ponto exato da grade, agora mutado: assim
+           o vídeo pelo menos já abre tocando, sem travar. */
         sintonizar("autoplay-mutado");
-        agendarVerificacaoAutoplay(5000);
+        agendarVerificacaoAutoplay(6000);
       }
       function iniciarAutoplay() {
         /* Abre já tocando COM SOM no episódio do horário, seguindo a
-           sequência da playlist. Se o navegador bloquear o som
-           automático, verificarAutoplay() cai pro mutado + ATIVAR SOM. */
+           sequência da playlist, repetindo unMute + volume + play
+           nos primeiros segundos. Se o navegador bloquear o som
+           automático de verdade, cai pro mutado tocando e o botão
+           ATIVAR SOM fica de reserva. Quem já ativou o som antes
+           (somLembrado) ganha uma janela de tentativas maior. */
         started = true;
         tentandoAutoplayComSom = true;
+        somConfirmado = false;
+        somRecuperando = false;
+        somRecuperacaoTentativas = 0;
+        mudoPeloUsuario = false;
         somAtivado = true; muted = false; volume = 100;
         autoplayBufferingWaits = 0;
+        somTentativaInicio = Date.now();
         $("btn-mute").setAttribute("aria-pressed", "false");
         $("play-overlay").classList.add("hidden");
         atualizarBotaoSom();
         sintonizar("autoplay");
-        agendarVerificacaoAutoplay(6000);
+        agendarTentativasSom();
+        agendarVerificacaoAutoplay(somLembrado ? 10000 : 8000);
       }
 
-      $("ativar-som").addEventListener("click", function () {
+      /* Ativação pelo toque da pessoa (botão ATIVAR SOM ou qualquer
+         toque na tela): liga o som, esconde o botão e lembra pra
+         próxima abertura. */
+      function ativarSomPeloUsuario() {
         ligarAudio();
         tentandoAutoplayComSom = false;
-        somAtivado = true; muted = false;
+        somRecuperando = false;
+        somRecuperacaoTentativas = 0;
+        if (!somAtivado && volume === 0) volume = 100;
+        somAtivado = true; muted = false; mudoPeloUsuario = false;
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = true; tvSomAntesRadio.muted = false; }
         $("btn-mute").setAttribute("aria-pressed", "false");
         atualizarBotaoSom();
         aplicarVolume();
         if (playerReady && player) { try { player.playVideo(); } catch (e) {} }
+        lembrarSomAtivado();
+        agendarChecagemSom(700);
+      }
+
+      $("ativar-som").addEventListener("click", function () {
+        ativarSomPeloUsuario();
         showOsd(null, null, volBar());
+      });
+
+      /* Qualquer toque na tela também ativa o som e esconde o
+         botão — sem desfazer um MUDO apertado de propósito, sem
+         mexer na rádio/jogos e sem atropelar o PLAY de reserva. */
+      document.addEventListener("pointerdown", function () {
+        if (!started || radioAtiva || jogosAtivo || mudoPeloUsuario) return;
+        if (somConfirmado && somAtivado) return;
+        if (!$("play-overlay").classList.contains("hidden")) return;
+        if ($("warn-overlay").classList.contains("visible")) return;
+        ativarSomPeloUsuario();
       });
 
       $("big-play").addEventListener("click", function () {
         ligarAudio();
         started = true;
-        tentandoAutoplayComSom = false;
-        somAtivado = true; muted = false;
-        if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = true; tvSomAntesRadio.muted = false; }
-        $("btn-mute").setAttribute("aria-pressed", "false");
         $("play-overlay").classList.add("hidden");
-        atualizarBotaoSom();
+        ativarSomPeloUsuario();
+        tentandoAutoplayComSom = true;
+        somTentativaInicio = Date.now();
         sintonizar("play");
-        if (!jaTocou) agendarVerificacaoAutoplay(5000);
+        agendarTentativasSom();
+        if (!jaTocou) agendarVerificacaoAutoplay(8000);
       });
 
       function mudarVolume(delta) {
-        if (!somAtivado) { somAtivado = true; atualizarBotaoSom(); }
+        if (!somAtivado) {
+          somAtivado = true; somRecuperando = false;
+          lembrarSomAtivado(); atualizarBotaoSom();
+        }
         volume = Math.max(0, Math.min(100, volume + delta));
-        if (volume > 0) { muted = false; $("btn-mute").setAttribute("aria-pressed", "false"); }
+        if (volume > 0) {
+          muted = false; mudoPeloUsuario = false;
+          $("btn-mute").setAttribute("aria-pressed", "false");
+          agendarChecagemSom(700);
+        }
         /* Com a rádio ligada, isto só guarda o volume/mudo desejado
            pra quando a rádio parar; a TV continua muda até lá. */
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = somAtivado; tvSomAntesRadio.muted = muted; }
@@ -2389,8 +2576,14 @@
       $("btn-vol-up").addEventListener("click", function () { mudarVolume(10); });
       $("btn-vol-down").addEventListener("click", function () { mudarVolume(-10); });
       $("btn-mute").addEventListener("click", function () {
-        if (!somAtivado) { somAtivado = true; atualizarBotaoSom(); }
+        if (!somAtivado) {
+          somAtivado = true; somRecuperando = false; atualizarBotaoSom();
+        }
         muted = !muted;
+        /* MUDO de propósito: nenhum toque nem tentativa automática
+           desfaz. Desmutando, lembra o som pra próxima abertura. */
+        mudoPeloUsuario = muted;
+        if (!muted) { lembrarSomAtivado(); agendarChecagemSom(700); }
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = somAtivado; tvSomAntesRadio.muted = muted; }
         this.setAttribute("aria-pressed", muted ? "true" : "false");
         aplicarVolume();
@@ -2555,7 +2748,10 @@
         ligarAudio();
         started = true;
         tentandoAutoplayComSom = false;
-        somAtivado = true; muted = false;
+        somRecuperando = false;
+        somConfirmado = false; /* confirma de novo quando o canal tocar */
+        somAtivado = true; muted = false; mudoPeloUsuario = false;
+        lembrarSomAtivado();
         $("btn-mute").setAttribute("aria-pressed", "false");
         $("play-overlay").classList.add("hidden");
         $("warn-overlay").classList.remove("visible");
@@ -2687,6 +2883,11 @@
         atualizarBotaoSom();
         aplicarVolume();
         if (playerReady && player) { try { player.playVideo(); } catch (e) {} }
+        /* Voltou o som da TV: confere se desmutou de verdade. */
+        if (somAtivado && !muted && !mudoPeloUsuario) {
+          somConfirmado = false;
+          agendarChecagemSom(900);
+        }
         if (ressincronizar && started && playerReady && player) {
           /* A grade seguiu rodando muda; se ficou pra trás, volta
              pro ponto ao vivo (senão já está sincronizada). */
