@@ -1119,6 +1119,22 @@
     </style>
   </head>
   <body>
+    <script>
+      /* Restaura o tema salvo antes de pintar a tela, para não
+         piscar o tema padrão (Creme) ao abrir o app. */
+      (function () {
+        try {
+          var tema = window.localStorage.getItem("nostaltv-tema");
+          var TEMAS = ["creme", "noturno", "vila", "anos90", "videocassete", "natal", "chapolin", "chaves"];
+          if (TEMAS.indexOf(tema) === -1) tema = "creme";
+          document.body.setAttribute("data-tema", tema);
+          if (tema !== "creme") document.body.classList.add("tema-alt");
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute("content",
+            (tema === "noturno" || tema === "videocassete" || tema === "anos90") ? "dark" : "light");
+        } catch (e) {}
+      })();
+    </script>
     <div class="wrap">
       <header class="hero">
         <div class="logo" aria-label="Chaves e Chapolin">
@@ -1591,7 +1607,7 @@
                 <span class="tema-nome">Chaves</span><span class="tema-check" aria-hidden="true">✓</span>
               </button>
             </div>
-            <p class="temas-nota">O tema vale só durante esta visita: fechou e abriu o app, volta pro Creme.</p>
+            <p class="temas-nota">O tema fica salvo neste aparelho: fechou e abriu o app, ele continua do jeitinho que você deixou.</p>
           </div>
           <div class="config-item">
             <div class="c-texto">
@@ -1697,7 +1713,7 @@
 
       /* ============================================================
          GRADE DO CHAPOLIN — CH 02
-         101 episódios da playlist "Episódios do Chapolin
+         Os 101 episódios da playlist "Episódios do Chapolin
          Colorado", na ordem da playlist. Loop de 62.816s
          (17h26m56s), sincronizado pelo relógio igual ao Chaves.
          Mesmo formato da grade do Chaves: titulo, id do YouTube
@@ -4086,10 +4102,13 @@
 
       /* ---------- temas (Configurações) ----------
          Troca só as cores (classe/atributo no body): não recarrega
-         nada, não mexe no player nem na sincronização. Vale só
-         durante a visita; ao abrir, sempre começa no Creme. */
+         nada, não mexe no player nem na sincronização. A escolha
+         fica salva no aparelho (localStorage) e volta sozinha ao
+         abrir o app — o script logo após o <body> já restaura o
+         tema antes de pintar a tela; aqui só sincronizamos os
+         botões com o tema restaurado. */
       var TEMAS = ["creme", "noturno", "vila", "anos90", "videocassete", "natal", "chapolin", "chaves"];
-      function aplicarTema(tema) {
+      function aplicarTema(tema, salvar) {
         if (TEMAS.indexOf(tema) === -1) tema = "creme";
         document.body.setAttribute("data-tema", tema);
         document.body.classList.toggle("tema-alt", tema !== "creme");
@@ -4101,13 +4120,16 @@
           btn.classList.toggle("ativo", ativo);
           btn.setAttribute("aria-pressed", ativo ? "true" : "false");
         });
+        if (salvar) {
+          try { window.localStorage.setItem("nostaltv-tema", tema); } catch (e) {}
+        }
       }
       document.querySelectorAll(".tema-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          aplicarTema(btn.getAttribute("data-tema"));
+          aplicarTema(btn.getAttribute("data-tema"), true);
         });
       });
-      aplicarTema("creme");
+      aplicarTema(document.body.getAttribute("data-tema") || "creme");
 
       atualizarCanalUI();
       iniciarAutoplay();
