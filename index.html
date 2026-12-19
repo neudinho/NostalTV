@@ -1828,6 +1828,8 @@
       body.modo-tvbox .od-yt-tempos { font-size: 1.15rem; }
       body.modo-tvbox .od-yt-tempos .od-yt-dica { font-size: .95rem; }
       body.modo-tvbox .ativar-som { font-size: 1.25rem; padding: 16px 36px; }
+      /* Focado pelo controle: sem pulsar por cima do contorno. */
+      body.modo-tvbox .ativar-som:focus { animation: none; }
       body.modo-tvbox .big-play { width: 132px; height: 132px; }
       body.modo-tvbox .play-overlay .po-hint { font-size: 1.15rem; }
       body.modo-tvbox .osd .osd-ch { font-size: 3.2rem; }
@@ -3015,6 +3017,8 @@
       var mudoPeloUsuario = false; // apertou MUDO de propósito: não desfazer
       var somTentativaInicio = 0; // quando a tentativa de abrir com som começou
       var somRetryTimers = [];    // repetições de unMute/volume/play no início
+      var somTvRetryTimer = null; // TV Box: novas tentativas enquanto tocar mudo
+      var somTvUltimoRetry = 0;   // última tentativa automática só do TV Box
       var somRecuperando = false; // tocando mutado de reserva, ainda tentando o som
       var somRecuperacaoTentativas = 0;
       var jaTocou = false;        // o vídeo já chegou a tocar nesta visita
@@ -3548,6 +3552,16 @@
               (somAtivado || somRecuperando)) {
             tentarLigarSom();
             agendarChecagemSom(700);
+          } else if (ehTvBox() && !somConfirmado && playerTemSom()) {
+            confirmarSom(); /* som já ativo: ATIVAR SOM nem aparece */
+          } else if (ehTvBox() && somPendenteTvBox()) {
+            /* TV Box: mesmo depois de desistir e mostrar o botão,
+               cada PLAYING de verdade (ex.: fim do anúncio e início
+               do vídeo) tenta desmutar de novo sozinho. */
+            somTvUltimoRetry = Date.now();
+            tentarLigarSom();
+            agendarChecagemSom(700);
+            agendarRetrySomTv(3200);
           } else {
             tentandoAutoplayComSom = false;
             clearTimeout(autoplayTimer);
@@ -3574,6 +3588,10 @@
         } else if (st === 2) { /* pausado */
           isPlaying = false;
           if (modoOnDemand) {
+            /* Exceção só do TV Box: se a pausa veio logo depois da
+               tentativa automática de desmutar, foi bloqueio sem
+               gesto — retoma mutado em vez de ficar preso pausado. */
+            if (recuperarPausaRetrySomTv()) return;
             /* Pausar no ON DEMAND é de verdade: fica pausado até
                a pessoa tocar em Continuar. Nada de retomada
                automática nem de cair pro mutado. */
@@ -3608,6 +3626,10 @@
                hora: retoma mutado com a imagem clara e o botão
                ATIVAR SOM aparece — o toque só adiciona o som. */
             desistirDoSomAutomatico();
+          } else if (started && recuperarPausaRetrySomTv()) {
+            /* TV Box: a tentativa periódica pausou o vídeo; já
+               voltou mutado pra não travar e tenta de novo depois. */
+            wasPaused = true;
           } else if (started) {
             /* Não existe pausar: se o player parar por algum motivo
                externo, retoma sozinho (e o PLAY seguinte ressincroniza
@@ -3871,6 +3893,10 @@
           if (!somConfirmado && !mudoPeloUsuario && !radioAtiva &&
               !jogosAtivo && playerTemSom()) {
             confirmarSom();
+          } else if (ehTvBox() && somPendenteTvBox()) {
+            /* TV Box tocando mudo: garante a próxima tentativa
+               automática, mesmo se algum timer tiver se perdido. */
+            agendarRetrySomTv(1200);
           }
           if ($("cover").classList.contains("visible") &&
               Date.now() - coverDesde > 6500) {
@@ -3918,16 +3944,38 @@
            também não aparece: ele só surge se o player estiver
            realmente mudo depois de todas as tentativas. */
         /* Som já tocando de verdade: botão nunca aparece, mesmo
-           se alguma variável de estado tiver ficado pra trás. */
-        var somReal = tocandoDeVerdade() && playerTemSom();
+           se alguma variável de estado tiver ficado pra trás.
+           No TV Box, carregando (buffering, ex.: logo depois do
+           anúncio) já desmutado também não mostra o botão. */
+        var somReal = (tocandoDeVerdade() ||
+          (ehTvBox() && ultimoEstadoPlayer === 3)) && playerTemSom();
         /* Nunca dois pedidos de toque juntos: com o PLAY de reserva
            na tela o ATIVAR SOM fica escondido — ele só aparece
            sobre a imagem já clara. */
         var playNaTela = !$("play-overlay").classList.contains("hidden");
-        $("ativar-som").classList.toggle("hidden",
+        var btnSom = $("ativar-som");
+        var estavaEscondido = btnSom.classList.contains("hidden");
+        var estavaFocado = document.activeElement === btnSom;
+        btnSom.classList.toggle("hidden",
           somReal || somAtivado || somRecuperando ||
           radioAtiva || jogosAtivo || playNaTela ||
           (modoOnDemand && (ondemandPausado || ondemandTerminou || ondemandErro)));
+        if (!ehTvBox()) return; /* celular: exatamente como sempre */
+        if (!btnSom.classList.contains("hidden")) {
+          /* Apareceu no TV Box: já entra focado pro OK do controle
+             desmutar (sem roubar o foco de uma folha aberta; ao
+             fechar a folha, o foco vai pra ele) e as tentativas
+             automáticas continuam enquanto tocar mudo. */
+          agendarRetrySomTv(3200);
+          if (estavaEscondido && !document.querySelector(".guide-backdrop.open") &&
+              typeof agendarFocoTv === "function") {
+            agendarFocoTv(btnSom);
+          }
+        } else if (estavaFocado && typeof agendarFocoTv === "function") {
+          /* Sumiu com o foco nele (som ativado): foco volta pra
+             um controle válido, nunca fica perdido no body. */
+          agendarFocoTv(null);
+        }
       }
       function lembrarSomAtivado() {
         somLembrado = true;
@@ -3977,6 +4025,86 @@
         clearTimeout(autoplayTimer);
         autoplayTimer = setTimeout(checarSomTocando, ms);
       }
+      /* ---------- som no TV Box (Fire Stick) ----------
+         Só modo TV Box; no celular nada disto roda. Vídeo tocando
+         mudo sem gesto (ex.: anúncio repetiu e o conteúdo entrou
+         mutado): tenta desmutar sozinho no PLAYING e a cada
+         poucos segundos, sem ficar preso — se uma tentativa
+         pausar o vídeo, volta mutado, retoma e espera mais pra
+         próxima. Qualquer seta/OK do controle também desmuta. */
+      function somPendenteTvBox() {
+        if (!ehTvBox() || !started || somConfirmado || mudoPeloUsuario ||
+            radioAtiva || jogosAtivo || volume === 0) return false;
+        if ($("warn-overlay").classList.contains("visible")) return false;
+        if (!$("play-overlay").classList.contains("hidden")) return false;
+        if (modoOnDemand && (ondemandPausado || ondemandTerminou || ondemandErro)) {
+          return false;
+        }
+        /* Botão na tela ou tocando mudo. Se o som já estiver
+           ativo com o botão ainda visível, quem chama confirma
+           e esconde o botão em vez de desmutar de novo. */
+        return !$("ativar-som").classList.contains("hidden") ||
+          (isPlaying && !playerTemSom());
+      }
+      function pararRetrySomTv() {
+        clearTimeout(somTvRetryTimer);
+        somTvRetryTimer = null;
+      }
+      function agendarRetrySomTv(ms) {
+        if (!ehTvBox() || somTvRetryTimer) return;
+        somTvRetryTimer = setTimeout(tentarSomTvAutomatico, ms || 3200);
+      }
+      function tentarSomTvAutomatico() {
+        somTvRetryTimer = null;
+        if (!somPendenteTvBox()) return;
+        if (!isPlaying && recuperarPausaRetrySomTv()) return;
+        if (isPlaying && playerTemSom()) { confirmarSom(); return; }
+        if (isPlaying) {
+          somTvUltimoRetry = Date.now();
+          tentarLigarSom();
+          agendarChecagemSom(700);
+        }
+        agendarRetrySomTv(3200);
+      }
+      /* A tentativa automática pausou o vídeo (bloqueio sem
+         gesto): volta mutado, retoma tocando e só tenta de novo
+         depois de uma espera maior — nunca fica preso pausado
+         nem piscando a cada poucos segundos. */
+      function recuperarPausaRetrySomTv() {
+        if (!ehTvBox() || somConfirmado || mudoPeloUsuario ||
+            radioAtiva || jogosAtivo) return false;
+        /* Documentário: janela curta, pra não desfazer uma pausa
+           de propósito. TV ao vivo não tem pausa: janela maior
+           cobre o evento de pausa atrasado do aparelho. */
+        if (Date.now() - somTvUltimoRetry >= (modoOnDemand ? 1800 : 12000)) {
+          return false;
+        }
+        if (modoOnDemand && (ondemandTerminou || ondemandErro)) return false;
+        somTvUltimoRetry = 0;
+        somAtivado = false; muted = true;
+        $("btn-mute").setAttribute("aria-pressed", "true");
+        if (playerReady && player) { try { player.mute(); } catch (e) {} }
+        if (modoOnDemand) ondemandPausado = false;
+        atualizarBotaoSom();
+        clarearTelaTocando();
+        tocarAtual();
+        setTimeout(function () {
+          if (started && !isPlaying &&
+              !(modoOnDemand && ondemandPausado)) tocarAtual();
+        }, 700);
+        pararRetrySomTv();
+        agendarRetrySomTv(8000);
+        return true;
+      }
+      /* Seta/OK do controle é gesto da pessoa: desmuta na hora e
+         esconde o botão, esteja o foco onde estiver. */
+      function ativarSomTeclaTv() {
+        if (!somPendenteTvBox()) return false;
+        if (isPlaying && playerTemSom()) { confirmarSom(); return true; }
+        ativarSomPeloUsuario();
+        showOsd(null, null, volBar());
+        return true;
+      }
       function confirmarSom() {
         somConfirmado = true;
         somConfirmadoNaSessao = true;
@@ -3986,6 +4114,7 @@
         somAtivado = true; muted = false; mudoPeloUsuario = false;
         $("btn-mute").setAttribute("aria-pressed", "false");
         limparTentativasSom();
+        pararRetrySomTv();
         clearTimeout(autoplayTimer);
         lembrarSomAtivado();
         atualizarBotaoSom();
@@ -4137,6 +4266,7 @@
          próxima abertura. */
       function ativarSomPeloUsuario() {
         ligarAudio();
+        pararRetrySomTv(); /* gesto da pessoa: param as tentativas automáticas */
         somConfirmadoNaSessao = true;
         clarearTelaTocando(); /* imagem tocando clareia na hora, sem chiado na frente */
         tentandoAutoplayComSom = false;
@@ -6443,8 +6573,15 @@
           /* Ligou o TV Box com o vídeo já na tela: arma o vigia
              pra tela preta se resolver sozinha. */
           if (started && !isPlaying) armarVigiaTv();
+          /* ATIVAR SOM já na tela ao entrar no TV Box: foca nele
+             e retoma as tentativas automáticas de desmutar. */
+          if (visivelTv($("ativar-som"))) {
+            agendarRetrySomTv(1200);
+            if (!folhaAbertaTv()) agendarFocoTv($("ativar-som"));
+          }
         } else {
           clearTimeout(vigiaTvTimer);
+          pararRetrySomTv();
         }
       }
       document.querySelectorAll(".modo-btn").forEach(function (btn) {
@@ -6518,11 +6655,11 @@
         if ($("od-fim").classList.contains("visible")) return $("od-fim-recomecar");
         if (!$("play-overlay").classList.contains("hidden")) return $("big-play");
         if ($("warn-overlay").classList.contains("visible")) return $("warn-retry");
+        if (visivelTv($("ativar-som"))) return $("ativar-som");
         if (estaExpandido()) {
           return (modoOnDemand && $("od-yt").classList.contains("visible"))
             ? $("od-yt-centro") : $("btn-expand");
         }
-        if (visivelTv($("ativar-som"))) return $("ativar-som");
         return primeiroVisivelTv([".channel-btn.ativo", "#btn-ondemand", "#nav-inicio"]);
       }
       function focarTv(el) {
@@ -6670,7 +6807,10 @@
               /* abriu = ganhou a classe open nesta mudança */
               var abriu = el.classList.contains("open") &&
                 (" " + (m.oldValue || "") + " ").indexOf(" open ") === -1;
-              agendarFocoTv(abriu ? focoInicialTv() : null);
+              /* Fechou a folha com ATIVAR SOM na tela: foco nele,
+                 pro OK desmutar sem precisar navegar até lá. */
+              agendarFocoTv(abriu ? focoInicialTv()
+                : (visivelTv($("ativar-som")) ? $("ativar-som") : null));
             } else if (el.id === "jogo-overlay" && !el.hidden) {
               agendarFocoTv($("jogo-overlay-btn"));
             } else if (el.id === "jogo-tela" && !el.hidden) {
@@ -6758,6 +6898,10 @@
         }
         if (seta) {
           ev.preventDefault(); ev.stopPropagation();
+          /* Qualquer seta também é o gesto que libera o som:
+             desmuta e esconde o ATIVAR SOM, e a seta segue
+             fazendo o papel dela (mover foco / −10s/+10s). */
+          ativarSomTeclaTv();
           var atual = document.activeElement;
           /* Documentários com os controles na tela: ◀ ▶ são
              −10s/+10s (expandido ou com o foco na tela). No painel
@@ -6771,6 +6915,12 @@
               setTimeout(function () { focarTv($("od-yt-centro")); }, 60);
             }
             return;
+          }
+          /* O foco estava no ATIVAR SOM e ele sumiu ao desmutar:
+             parte de um controle válido pra seta mover daí. */
+          if (atual && atual.id === "ativar-som" &&
+              atual.classList.contains("hidden")) {
+            focarTv(focoInicialTv());
           }
           moverFocoTv(seta[0], seta[1]);
           return;
@@ -6793,6 +6943,12 @@
                 alvo.classList.contains("ativo")))) {
             iniciarPeloToque();
             return;
+          }
+          /* Qualquer OK também libera o som e esconde o botão,
+             esteja o foco onde estiver — menos no próprio
+             ATIVAR SOM e no MUDO, cujo clique já resolve. */
+          if (!alvo || (alvo.id !== "ativar-som" && alvo.id !== "btn-mute")) {
+            ativarSomTeclaTv();
           }
           if (alvo && (alvo.id === "od-barra" || alvo.id === "od-barra-tela")) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
