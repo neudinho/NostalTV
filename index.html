@@ -558,6 +558,40 @@
       .expand-btn.visible, .expand-btn:focus-visible { opacity: 1; pointer-events: auto; transform: none; }
       .expand-btn:active { transform: translateY(3px); }
       .expand-btn svg { width: 27px; height: 27px; fill: #fff; }
+      /* Proporção sobre a tela: Normal / Tela cheia 16:9 / 4:3,
+         logo acima do botão de expandir. Aparece e some junto
+         com ele (~3s; toque/tecla mostra de novo), ao vivo e nos
+         Documentários — acima da barra do documentário, sem
+         tapar pausar/±10s/barra. Escolher aplica na hora, sem
+         recarregar o player; a ativa fica amarela. São botões
+         comuns: tocáveis no celular e focáveis pelas setas no
+         TV Box (escondidos, visibility hidden tira do foco). */
+      .prop-tela { position: absolute; right: 14px; bottom: 84px; z-index: 30;
+        display: flex; gap: 6px; max-width: calc(100% - 28px);
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transform: translateY(8px);
+        transition: opacity .2s ease, transform .2s ease,
+          visibility 0s linear .2s; }
+      .prop-tela.visible { opacity: 1; visibility: visible;
+        pointer-events: auto; transform: none;
+        transition: opacity .2s ease, transform .2s ease; }
+      .prop-btn { appearance: none; cursor: pointer; font-family: inherit;
+        font-weight: 800; font-size: .82rem; line-height: 1.1; color: #fff;
+        background: rgba(8,8,10,.78); border: 1px solid rgba(255,255,255,.45);
+        border-radius: 999px; padding: 9px 13px; min-height: 40px;
+        box-shadow: 0 10px 26px rgba(0,0,0,.65); white-space: nowrap;
+        -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .prop-btn.ativo { background: linear-gradient(180deg, #ffd34d, var(--amber));
+        color: #3d2410; border-color: #ffd60a; }
+      .prop-btn:focus-visible { outline: 3px solid #ffd60a; outline-offset: 2px; }
+      .prop-btn:active { transform: translateY(2px); }
+      body.modo-tvbox .prop-tela { right: 18px; bottom: 96px; gap: 8px; }
+      body.modo-tvbox .prop-btn { font-size: 1.02rem; padding: 12px 18px; min-height: 52px; }
+      /* Expandido: some junto com o botão de sair, sem ficar
+         parado sobre o vídeo nem com o foco do controle nele. */
+      body.expandido .prop-tela:not(.visible) {
+        opacity: 0 !important; visibility: hidden !important;
+        pointer-events: none !important; }
 
       /* Expandir: SÓ CSS dentro da página, gira pra horizontal.
          SEM fullscreen nativo e SEM trava de orientação. */
@@ -1765,25 +1799,36 @@
       .modo-btn.ativo { border-color: var(--t-accent); box-shadow: 0 0 0 2px var(--t-accent); }
       .modo-btn.ativo .modo-check { display: grid; }
 
-      /* ---------- Formato da tela: Original / 16:9 (Configurações) ----------
-         Original/Automático (padrão): comportamento de sempre —
-         celular com a tela 4:3 da TV de tubo e o zoom que
-         preenche, TV Box já em 16:9, expandir preenchendo a
-         viewport inteira. 16:9: vídeo deitado como TV, sem corte
-         nas laterais — na tela normal a .screen vira 16:9 e o
-         zoom de preenchimento sai; no expandir/tela cheia a
-         .screen vira a maior caixa 16:9 que cabe na viewport,
-         centralizada, com preto em volta (na TV 16:9 preenche
-         tudo). Vale ao vivo e nos Documentários, porque os dois
-         moram na mesma .screen. Trocar é só CSS no contêiner
+      /* ---------- Proporção da tela (Configurações) ----------
+         Três opções, do jeitinho que o Neudinho pediu:
+         Normal (padrão, valor salvo "original"): comportamento
+         de sempre — celular com a tela 4:3 da TV de tubo e o
+         zoom que preenche, TV Box já em 16:9, expandir
+         preenchendo a viewport inteira. Tela cheia 16:9: vídeo
+         deitado como TV, sem corte nas laterais. 4:3: caixa de
+         TV antiga, mais quadrada, sem zoom (nada cortado) —
+         na tela normal a .screen vira 4:3 (no TV Box,
+         centralizada na moldura, cabendo na altura da TV) e no
+         expandir vira a maior caixa 4:3 que cabe na viewport,
+         centralizada, com preto nas laterais. Vale ao vivo e
+         nos Documentários, porque os dois moram na mesma
+         .screen. Trocar é só CSS no contêiner
          (largura/altura/aspect-ratio): não recarrega o player,
          não chama propaganda nova e, no TV Box/Fire Stick, não
          põe transform/filter/clip no caminho do vídeo (era tela
          preta) — o giro do expandir com o celular em pé é o de
-         sempre e não vale na TV, que é deitada. A escolha fica
-         salva no aparelho (localStorage "nostaltv-formato") e o
-         script logo após o <body> aplica antes de pintar. */
-      .formato-grade { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+         sempre e não vale na TV, que é deitada. Qualidade do
+         vídeo continua automática, igual YouTube. A escolha
+         fica salva no aparelho (localStorage
+         "nostaltv-formato") e o script logo após o <body>
+         aplica antes de pintar. Bloco no topo das
+         Configurações, com borda de destaque, pra achar fácil. */
+      .formato-bloco { border: 2.5px solid var(--t-accent); }
+      .formato-bloco .c-nome { font-size: 1.18rem; }
+      body.modo-tvbox .formato-bloco .c-nome { font-size: 1.35rem; }
+      .formato-grade { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      @media (max-width: 600px) {
+        .formato-grade { grid-template-columns: 1fr; } }
       .formato-btn { appearance: none; cursor: pointer; position: relative; text-align: left;
         font-family: inherit; border-radius: 16px; padding: 12px 14px;
         border: 2.5px solid var(--t-card-border); background: var(--t-card);
@@ -1835,6 +1880,38 @@
           width: min(100dvh, 177.78dvw) !important;
           height: min(100vw, 56.25vh) !important;
           height: min(100dvw, 56.25dvh) !important;
+          margin: 0; } }
+
+      /* 4:3 na tela normal: caixa quadrada de TV antiga, sem o
+         zoom que cortava as laterais (o vídeo inteiro aparece,
+         com preto em cima/embaixo dentro da caixa). */
+      body[data-formato="4x3"] .screen { aspect-ratio: 4 / 3; }
+      body[data-formato="4x3"] #player-slot { transform: none; }
+      /* 4:3 no TV Box, tela normal: caixa 4:3 centralizada
+         dentro da moldura (preto/moldura escura nas laterais),
+         com a largura limitada pra altura caber na TV junto do
+         controle embaixo. Especificidade maior que a regra
+         body.modo-tvbox .screen (16:9) mais abaixo. */
+      body.modo-tvbox[data-formato="4x3"]:not(.expandido) .screen {
+        width: min(100%, 84dvh); margin-inline: auto; }
+      /* 4:3 no expandir/tela cheia: maior caixa 4:3 que cabe
+         na viewport, centralizada (inset 0 + margin auto),
+         preto nas laterais. Só largura/altura do contêiner. */
+      body.expandido[data-formato="4x3"] .screen {
+        width: min(100vw, 133.33vh) !important;
+        width: min(100vw, 133.33dvh) !important;
+        height: min(100vh, 75vw) !important;
+        height: min(100dvh, 75vw) !important;
+        margin: auto; }
+      /* Celular em pé expandido: a caixa gira 90° (regra do
+         expandir de sempre), então largura/altura trocam de
+         eixo pra continuar 4:3 deitado, centralizado. */
+      @media (orientation: portrait) {
+        body.expandido[data-formato="4x3"] .screen {
+          width: min(100vh, 133.33vw) !important;
+          width: min(100dvh, 133.33dvw) !important;
+          height: min(100vw, 75vh) !important;
+          height: min(100dvw, 75dvh) !important;
           margin: 0; } }
 
       /* ---------- MODO TV BOX (Fire TV Stick / TV box) ----------
@@ -2308,14 +2385,15 @@
           document.body.setAttribute("data-modo", "celular");
         }
 
-        /* Formato da tela salvo (Configurações): "16x9" deitado
-           como TV ou "original" (padrão, comportamento de
-           sempre). Aplica antes de pintar pra tela já nascer no
-           formato escolhido, sem pulo de layout. */
+        /* Proporção da tela salva (Configurações): "16x9" tela
+           cheia deitada, "4x3" TV antiga quadrada ou "original"
+           (Normal, padrão, comportamento de sempre). Aplica
+           antes de pintar pra tela já nascer na proporção
+           escolhida, sem pulo de layout. */
         var formato = null;
         try { formato = window.localStorage.getItem("nostaltv-formato"); } catch (e) {}
         document.body.setAttribute("data-formato",
-          formato === "16x9" ? "16x9" : "original");
+          formato === "16x9" || formato === "4x3" ? formato : "original");
       })();
     </script>
     <div class="wrap">
@@ -2388,6 +2466,11 @@
               <button class="expand-btn" id="btn-expand" type="button" aria-label="Expandir para tela cheia">
                 <svg viewBox="0 0 24 24" aria-hidden="true" id="expand-icon"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>
               </button>
+              <div class="prop-tela" id="prop-tela" role="group" aria-label="Proporção da tela">
+                <button class="prop-btn ativo" type="button" data-formato="original" aria-pressed="true">Normal</button>
+                <button class="prop-btn" type="button" data-formato="16x9" aria-pressed="false">Tela cheia 16:9</button>
+                <button class="prop-btn" type="button" data-formato="4x3" aria-pressed="false">4:3</button>
+              </div>
 
               <div class="play-overlay hidden" id="play-overlay">
                 <div class="po-ch" id="po-ch">CH 01 — CHAVES</div>
@@ -2894,6 +2977,27 @@
           <button class="guide-close" id="config-close" type="button" aria-label="Fechar configurações">✕</button>
         </div>
         <div class="config-lista">
+          <div class="temas-bloco formato-bloco">
+            <div class="c-nome">Proporção da tela</div>
+            <div class="c-desc">Escolha como o vídeo preenche a tela: Normal é do jeitinho de sempre, Tela cheia 16:9 deixa deitado como TV e 4:3 é a TV antiga, mais quadrada. Vale ao vivo e nos Documentários, na tela normal e no expandir (tela cheia), e a escolha fica salva neste aparelho.</div>
+            <div class="formato-grade" role="group" aria-label="Escolher a proporção da tela: Normal, Tela cheia 16:9 ou 4:3">
+              <button class="formato-btn ativo" type="button" data-formato="original" aria-pressed="true">
+                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3v2H5v3H3zm13-5h3a2 2 0 0 1 2 2v3h-2V5h-3V3zM3 16h2v3h3v2H5a2 2 0 0 1-2-2v-3zm16 0h2v3a2 2 0 0 1-2 2h-3v-2h3v-3zM9 9h6v6H9V9z"/></svg></span>
+                <span class="formato-texto"><span class="formato-nome">Normal</span><span class="formato-desc">Do jeitinho de sempre</span></span>
+                <span class="formato-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="formato-btn" type="button" data-formato="16x9" aria-pressed="false">
+                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v12H2V6zm2 2v8h16V8H4z"/></svg></span>
+                <span class="formato-texto"><span class="formato-nome">Tela cheia 16:9</span><span class="formato-desc">Deitado, preenchendo como TV</span></span>
+                <span class="formato-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="formato-btn" type="button" data-formato="4x3" aria-pressed="false">
+                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4V6zm2 2v8h12V8H6z"/></svg></span>
+                <span class="formato-texto"><span class="formato-nome">4:3</span><span class="formato-desc">TV antiga, mais quadrada</span></span>
+                <span class="formato-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
           <div class="temas-bloco modo-bloco">
             <div class="c-nome">Modo de uso</div>
             <div class="c-desc">Celular: do jeitinho de sempre, no toque. TV Box: tela larga e navegação pelas setas do controle. Na TV Box e no Fire TV Stick o app reconhece sozinho na primeira abertura; se você trocar aqui, a sua escolha fica salva neste aparelho.</div>
@@ -2907,22 +3011,6 @@
                 <span class="modo-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v9h16V7H4z"/></svg></span>
                 <span class="modo-texto"><span class="modo-nome">TV Box</span><span class="modo-desc">Setas do controle, OK e Voltar</span></span>
                 <span class="modo-check" aria-hidden="true">✓</span>
-              </button>
-            </div>
-          </div>
-          <div class="temas-bloco formato-bloco">
-            <div class="c-nome">Formato da tela</div>
-            <div class="c-desc">16:9 deixa o vídeo deitado, preenchendo a tela como TV, sem cortar as laterais. Original é do jeitinho de sempre. Vale ao vivo e nos Documentários, na tela normal e no expandir (tela cheia), e a escolha fica salva neste aparelho.</div>
-            <div class="formato-grade" role="group" aria-label="Escolher o formato da tela: Original ou 16:9">
-              <button class="formato-btn ativo" type="button" data-formato="original" aria-pressed="true">
-                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v12h12V6H6z"/></svg></span>
-                <span class="formato-texto"><span class="formato-nome">Original</span><span class="formato-desc">Automático, como está hoje</span></span>
-                <span class="formato-check" aria-hidden="true">✓</span>
-              </button>
-              <button class="formato-btn" type="button" data-formato="16x9" aria-pressed="false">
-                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h16V7H4z"/></svg></span>
-                <span class="formato-texto"><span class="formato-nome">16:9</span><span class="formato-desc">Tela cheia deitada, como TV</span></span>
-                <span class="formato-check" aria-hidden="true">✓</span>
               </button>
             </div>
           </div>
@@ -5300,6 +5388,9 @@
       /* ---------- tocar na tela: só o botão de expandir ---------- */
       function mostrarExpandir(ms) {
         $("btn-expand").classList.add("visible");
+        /* As opções de proporção aparecem junto do expandir e
+           somem junto com ele (esconderBotaoExpandir). */
+        $("prop-tela").classList.add("visible");
         /* Nos Documentários os controles estilo YouTube (barra,
            centro, −10s/+10s) aparecem junto do expandir, inclusive
            expandido, onde o painel de baixo some. A barra aparece
@@ -5333,6 +5424,7 @@
          faz o OK apertar um botão invisível. */
       function esconderBotaoExpandir() {
         $("btn-expand").classList.remove("visible");
+        $("prop-tela").classList.remove("visible");
         clearTimeout(expandBtnTimer);
         if (estaExpandido() && document.activeElement === $("btn-expand")) {
           $("btn-expand").blur();
@@ -5347,7 +5439,12 @@
         /* Expandido: nenhum controle da tela fica focado e
            invisível sobre o vídeo; a próxima tecla/toque mostra
            tudo de novo por 3s. */
-        if (estaExpandido() && document.activeElement &&
+        if (document.activeElement && document.activeElement.closest &&
+            document.activeElement.closest(".prop-tela")) {
+          /* Foco numa opção que sumiu: solta, senão o OK aperta
+             um botão invisível. A próxima tecla/toque mostra. */
+          document.activeElement.blur();
+        } else if (estaExpandido() && document.activeElement &&
             document.activeElement.closest &&
             document.activeElement.closest(".screen") &&
             document.activeElement.id !== "ativar-som" &&
@@ -5853,7 +5950,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T19:55";
+      var NOSTAL_VERSAO = "2026-12-19T20:05";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -7612,7 +7709,7 @@
       });
       aplicarTema(document.body.getAttribute("data-tema") || "noturno");
 
-      /* ---------- formato da tela: Original / 16:9 (Configurações) ----------
+      /* ---------- proporção da tela: Normal / Tela cheia 16:9 / 4:3 ----------
          Trocar é só o atributo data-formato no body: o CSS
          redimensiona o contêiner (.screen) na hora, na tela
          normal e no expandir, ao vivo e nos Documentários, sem
@@ -7623,9 +7720,9 @@
          os botões e ouvimos a troca (toque no celular, setas +
          OK no controle da TV Box — são botões comuns da folha). */
       function aplicarFormato(formato, salvar, avisar) {
-        if (formato !== "16x9") formato = "original";
+        if (formato !== "16x9" && formato !== "4x3") formato = "original";
         document.body.setAttribute("data-formato", formato);
-        document.querySelectorAll(".formato-btn").forEach(function (btn) {
+        document.querySelectorAll(".formato-btn, .prop-btn").forEach(function (btn) {
           var ativo = btn.getAttribute("data-formato") === formato;
           btn.classList.toggle("ativo", ativo);
           btn.setAttribute("aria-pressed", ativo ? "true" : "false");
@@ -7635,13 +7732,26 @@
         }
         if (avisar) {
           mostrarAviso(formato === "16x9"
-            ? "<strong>Formato 16:9 ligado!</strong> Vídeo deitado preenchendo a tela, como TV — vale ao vivo, nos Documentários e no expandir."
-            : "<strong>Formato original!</strong> A tela voltou do jeitinho de sempre.");
+            ? "<strong>Tela cheia 16:9!</strong> Vídeo deitado preenchendo a tela, como TV — vale ao vivo, nos Documentários e no expandir."
+            : formato === "4x3"
+            ? "<strong>Proporção 4:3!</strong> Caixa de TV antiga, mais quadrada, com preto nas laterais no expandir."
+            : "<strong>Proporção Normal!</strong> A tela voltou do jeitinho de sempre.");
         }
       }
       document.querySelectorAll(".formato-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           aplicarFormato(btn.getAttribute("data-formato"), true, true);
+        });
+      });
+      /* Opções sobre a tela (junto do expandir): escolher aplica
+         na hora e mantém os controles à vista por mais ~3s, pra
+         dar pra comparar as proporções sem recarregar o player.
+         Sem aviso por cima do vídeo: a opção ativa amarela já
+         mostra a escolha. */
+      document.querySelectorAll(".prop-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          aplicarFormato(btn.getAttribute("data-formato"), true, false);
+          mostrarExpandir();
         });
       });
       aplicarFormato(document.body.getAttribute("data-formato") || "original");
@@ -7730,6 +7840,10 @@
            antes de navegar. */
         if (el.id === "btn-expand" && estaExpandido() &&
             !el.classList.contains("visible")) return false;
+        /* Opção de proporção escondida (sumiu junto do expandir)
+           também não é candidata: tecla/toque mostra de novo. */
+        if (el.closest && el.closest(".prop-tela") &&
+            !$("prop-tela").classList.contains("visible")) return false;
         if (el.closest && el.closest("[hidden]")) return false;
         var r = el.getBoundingClientRect();
         if (!r.width || !r.height) return false;
@@ -7769,7 +7883,8 @@
             case "radio-backdrop":
               return primeiroVisivelTv(["#radio-play", ".estacao-btn", "#radio-close"], folha);
             case "config-backdrop":
-              return primeiroVisivelTv([".modo-btn.ativo", ".modo-btn", "#config-close"], folha);
+              return primeiroVisivelTv([".formato-btn.ativo", ".formato-btn",
+                ".modo-btn.ativo", ".modo-btn", "#config-close"], folha);
             case "revista-backdrop":
               return primeiroVisivelTv([".revista-canal.atual .revista-canal-head",
                 ".revista-canal-head", "#revista-close"], folha);
@@ -7915,14 +8030,26 @@
         return atual;
       }
       /* Voltar em camadas, um passo por aperto, nesta ordem:
-         1º sai do expandido (tela cheia) — SEMPRE primeiro, em
-         qualquer estado de foco e mesmo com folha aberta por
-         baixo ou controles escondidos; depois pausa/fecha o
-         jogo, fecha a folha/painel, sai do documentário pra TV
-         ao vivo e sai do cinema. Retorna true se tratou o
-         Voltar; false se não há nada pra voltar (aí quem chamou
-         decide: o APK minimiza, a tecla foca o Início). */
+         1º fecha as opções sobre a tela (proporção + expandir),
+         se estiverem à vista e sem folha aberta; depois sai do
+         expandido (tela cheia), em qualquer estado de foco e
+         mesmo com folha aberta por baixo ou controles
+         escondidos; depois pausa/fecha o jogo, fecha a
+         folha/painel, sai do documentário pra TV ao vivo e sai
+         do cinema. Retorna true se tratou o Voltar; false se
+         não há nada pra voltar (aí quem chamou decide: o APK
+         minimiza, a tecla foca o Início). */
       function voltarEmCamadas() {
+        if (!folhaAbertaTv() &&
+            $("prop-tela").classList.contains("visible")) {
+          esconderExpandir();
+          if (!estaExpandido() && modoTvBox) {
+            setTimeout(function () {
+              focarTv(primeiroVisivelTv([".channel-btn.ativo", "#nav-inicio"]));
+            }, 60);
+          }
+          return true;
+        }
         if (estaExpandido()) {
           sairExpandido(); /* TV Box: já foca o botão expandir */
           if (modoTvBox && folhaAbertaTv()) {
@@ -8063,9 +8190,9 @@
           tecla === "GoBack" || tecla === "Backspace" ||
           ev.keyCode === 27 || ev.keyCode === 4 ||
           ev.keyCode === 461 || ev.keyCode === 10009;
-        /* Expandido: Voltar/Escape SEMPRE sai da tela cheia
-           primeiro — em qualquer modo, qualquer foco, controles
-           visíveis ou escondidos, folha aberta por baixo. */
+        /* Expandido: Voltar/Escape fecha em camadas — primeiro
+           as opções sobre a tela, depois sai da tela cheia — em
+           qualquer modo e qualquer foco. */
         if (voltar && estaExpandido()) {
           ev.preventDefault(); ev.stopPropagation();
           voltarEmCamadas();
@@ -8138,13 +8265,35 @@
             return;
           }
           var atual = document.activeElement;
+          /* Foco nas opções de proporção: ◀ ▶ andam entre elas
+             (não viram −10s/+10s do documentário), ▼ desce pro
+             expandir/sair e ▲ sobe pro centro do documentário. */
+          if (atual && atual.closest && atual.closest(".prop-tela") &&
+              !folhaAbertaTv()) {
+            mostrarExpandir();
+            var opcoes = Array.prototype.slice.call(
+              document.querySelectorAll(".prop-btn"));
+            var iProp = opcoes.indexOf(atual);
+            if (seta[0] && iProp > -1) {
+              var vizinha = opcoes[iProp + seta[0]];
+              if (vizinha) focarTv(vizinha);
+            } else if (seta[1] > 0) {
+              focarTv($("btn-expand"));
+            } else if (seta[1] < 0 && modoOnDemand) {
+              focarTv($("od-yt-centro"));
+            }
+            return;
+          }
           /* Documentário expandido: caminho garantido das setas
              até o sair, que a geometria + o −10s/+10s escondiam:
-             centro ▼ barra, barra ▶/▼ sair, sair ◀/▲ centro.
-             Com o foco no sair, ▶/▼ ficam nele (não viram +10s). */
+             centro ▼ barra, barra ▶/▼ sair, sair ◀ centro e
+             sair ▲ opções de proporção. Com o foco no sair,
+             ▶/▼ ficam nele (não viram +10s). */
           if (estaExpandido() && modoOnDemand && atual && !folhaAbertaTv()) {
             var destinoExpandido = null;
-            if (atual.id === "btn-expand" && (seta[0] < 0 || seta[1] < 0)) {
+            if (atual.id === "btn-expand" && seta[1] < 0) {
+              destinoExpandido = document.querySelector(".prop-btn.ativo");
+            } else if (atual.id === "btn-expand" && seta[0] < 0) {
               destinoExpandido = $("od-yt-centro");
             } else if (atual.id === "od-barra-tela" &&
                 (seta[0] > 0 || seta[1] > 0)) {
@@ -8201,6 +8350,19 @@
           /* Expandido: o OK mostra o botão de sair/controles de
              novo por ~3s, e eles somem sozinhos. */
           if (estaExpandido()) mostrarExpandir();
+          /* OK sobre o vídeo com os controles escondidos (foco
+             no expandir invisível): só mostra expandir + opções
+             de proporção, sem expandir nem pausar. OK de novo,
+             já à vista, expande como sempre. Nos Documentários
+             o OK no centro continua pausando. */
+          if (!estaExpandido() && !folhaAbertaTv() &&
+              document.activeElement &&
+              document.activeElement.id === "btn-expand" &&
+              !$("btn-expand").classList.contains("visible")) {
+            mostrarExpandir();
+            ativarSomTeclaTv(); /* gesto libera o som, sem pausar */
+            return;
+          }
           var alvo = document.activeElement;
           /* Aviso pequeno na tela: OK nele (ou sem foco válido, ou
              no Início/canal atual) dá play+som no player que já
@@ -8238,7 +8400,8 @@
             alternarPausaOnDemand(); mostrarExpandir(6000);
           } else if (alvo && candidatosTv().indexOf(alvo) > -1 && alvo.click) {
             alvo.click();
-            if (modoOnDemand && !folhaAbertaTv()) {
+            if (modoOnDemand && !folhaAbertaTv() &&
+                !(alvo.classList && alvo.classList.contains("prop-btn"))) {
               /* Expandiu (ou saiu) pelo botão: o foco fica no
                  botão de sair/expandir — antes este timeout
                  jogava o foco pro centro e as setas nunca mais
