@@ -1728,8 +1728,17 @@
       body.modo-tvbox .tv { padding: 18px 20px 14px; border-radius: 28px; }
       body.modo-tvbox .bezel { padding: 9px; border-radius: 20px; }
       body.modo-tvbox .screen { aspect-ratio: 16 / 9; border-radius: 16px; }
-      /* Tela já é 16:9: sem o zoom de preenchimento da tela 4:3. */
-      body.modo-tvbox #player-slot { transform: none; }
+      /* Tela já é 16:9: sem o zoom de preenchimento da tela 4:3.
+         Transform/filter em iframe de vídeo (ou nos pais dele)
+         causa TELA PRETA em WebView de TV/Fire OS — o vídeo toca
+         mas a imagem não aparece. No TV Box, nada de transform
+         nem filter no caminho do player, e sem overlays CRT/
+         vinheta sobre o vídeo. */
+      body.modo-tvbox .tv, body.modo-tvbox .bezel,
+      body.modo-tvbox .screen { transform: none !important; filter: none !important; }
+      body.modo-tvbox #player-slot, body.modo-tvbox #player-slot iframe,
+      body.modo-tvbox .screen iframe { transform: none !important; filter: none !important; }
+      body.modo-tvbox .crt, body.modo-tvbox .glass { display: none !important; }
       body.modo-tvbox .remote { margin-top: 12px; }
       body.modo-tvbox .remote .pbtn { font-size: .95rem; gap: 6px; border-radius: 18px; }
       body.modo-tvbox .remote .pbtn .key { width: 64px; height: 64px; }
@@ -2993,6 +3002,16 @@
       var odEsconderTimer = null;    // espera o 2º toque antes de esconder
       var odSkipAcum = 0;            // −10s, −20s… em toques seguidos
       var odSkipTimer = null;
+      /* Vigia da tela preta (só modo TV Box): se em ~8s o vídeo
+         não entrar em PLAYING, recria o player uma vez (iframe
+         novo, sem zoom) e, se ainda assim não tocar, mostra o
+         PLAY grande focável em vez de tela preta muda. */
+      var vigiaTvTimer = null;
+      var vigiaTvRecriou = false;    // já recriou o player nesta carga
+      var vigiaTvTocou = false;      // já tocou nesta carga (pausa é de propósito)
+      function ehTvBox() {
+        return document.body.classList.contains("modo-tvbox");
+      }
 
       var $ = function (id) { return document.getElementById(id); };
       var screenEl = $("screen");
@@ -3266,6 +3285,10 @@
         return "https://www.youtube.com/embed/" + id +
           "?enablejsapi=1&autoplay=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0" +
           "&mute=" + ((muted || !somAtivado || radioAtiva || jogosAtivo) ? "1" : "0") +
+          /* No TV Box (WebView do Fire Stick/APK), declarar a
+             origem ajuda a API do player a responder direito. */
+          (ehTvBox() && /^https?:$/.test(window.location.protocol)
+            ? "&origin=" + encodeURIComponent(window.location.origin) : "") +
           "&start=" + Math.max(0, Math.floor(startSeg));
       }
       /* Sem legenda nenhuma: a preferência salva do YouTube pode ligar
@@ -3283,7 +3306,10 @@
         /* Sem este atributo o YouTube mostra "Erro 153 — erro de
            configuração do player de vídeo" em páginas incorporadas. */
         iframeEl.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        iframeEl.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+        iframeEl.setAttribute("allow", ehTvBox()
+          ? "autoplay; encrypted-media; picture-in-picture; fullscreen"
+          : "autoplay; encrypted-media; picture-in-picture");
+        if (ehTvBox()) iframeEl.setAttribute("allowfullscreen", "");
         iframeEl.title = (modoOnDemand && ondemandAtual)
           ? ondemandAtual.item.titulo + " — " + ondemandAtual.categoria.nome + " NostalTV"
           : CANAIS[canalAtual].rotulo + " " + CANAIS[canalAtual].nome + " — NostalTV";
@@ -3347,6 +3373,61 @@
         } catch (e) {}
       }
 
+      /* ---------- vigia da tela preta (só TV Box) ----------
+         No Fire Stick o player pode ficar preto sem tocar (autoplay
+         bloqueado, superfície de vídeo travada). Se em ~8s não
+         houver PLAYING: 1ª vez recria o player do zero (iframe
+         novo, sem zoom/overlay); se mesmo assim não tocar, mostra
+         o PLAY grande já focado pro OK do controle dar play com
+         som. No modo Celular nada disto roda. */
+      function armarVigiaTv() {
+        if (!ehTvBox()) return;
+        vigiaTvRecriou = false;
+        vigiaTvTocou = false;
+        agendarVigiaTv(8000);
+      }
+      function agendarVigiaTv(ms) {
+        clearTimeout(vigiaTvTimer);
+        vigiaTvTimer = setTimeout(vigiaTvDisparou, ms);
+      }
+      function vigiaTvDisparou() {
+        if (!ehTvBox() || !started || radioAtiva || jogosAtivo) return;
+        if ($("warn-overlay").classList.contains("visible")) return;
+        if (isPlaying) {
+          /* Tocando: nenhum overlay pode ficar preso na frente. */
+          aguardandoCover = false;
+          clearTimeout(coverSafetyTimer);
+          clearTimeout(coverTimer);
+          $("cover").classList.remove("visible");
+          desligarChiadoAposFade();
+          showStatic(false);
+          return;
+        }
+        if (modoOnDemand && (ondemandTerminou || ondemandErro)) return;
+        /* Pausado depois de já ter tocado = pausa de propósito. */
+        if (modoOnDemand && ondemandPausado && vigiaTvTocou) return;
+        if (!vigiaTvRecriou) {
+          vigiaTvRecriou = true;
+          var id, inicio;
+          if (modoOnDemand && ondemandAtual) {
+            id = ondemandAtual.item.id;
+            inicio = posicaoAtual();
+          } else {
+            var g = naGrade(agora());
+            id = g.programa.id;
+            inicio = g.offset;
+            currentId = id;
+          }
+          mostrarCobertura();
+          criarIframe(id, inicio); /* player novo, sem zoom no TV Box */
+          agendarVigiaTv(8000);
+          return;
+        }
+        /* Recriou e continua sem tocar: PLAY grande focável. */
+        mostrarPlayReserva();
+        if (typeof agendarFocoTv === "function") agendarFocoTv($("big-play"));
+      }
+
       /* Sintoniza no ponto exato da grade ao vivo. Sintonizar é
          sempre voltar pra TV ao vivo: se estava no ON DEMAND,
          sai dele antes (quem chama já decidiu voltar). */
@@ -3374,6 +3455,7 @@
         showOsd("▶ PLAY", g.programa.titulo.toUpperCase());
         atualizarPainel(g);
         if ($("guide-backdrop").classList.contains("open")) montarGuia();
+        armarVigiaTv(); /* TV Box: tela preta sem PLAYING se resolve sozinha */
       }
 
       function onPlayerState(ev) {
@@ -3383,6 +3465,8 @@
           desligarLegendas();
           isPlaying = true;
           jaTocou = true;
+          vigiaTvTocou = true;
+          clearTimeout(vigiaTvTimer); /* tocou: vigia da tela preta desarma */
           autoplayBufferingWaits = 0;
           showStatic(false);
           agendarSumirCobertura();
@@ -3887,8 +3971,12 @@
       }
       function mostrarPlayReserva() {
         somRecuperando = false;
-        $("po-hint").textContent = "Toque no PLAY pra assistir com som";
-        $("po-sub").textContent = "O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.";
+        $("po-hint").textContent = ehTvBox()
+          ? "Aperte OK no controle pra assistir com som"
+          : "Toque no PLAY pra assistir com som";
+        $("po-sub").textContent = ehTvBox()
+          ? "O aparelho bloqueou o início automático desta vez. Aperte OK e o vídeo entra tocando com som."
+          : "O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.";
         mostrarCobertura();
         showStatic(true);
         $("ativar-som").classList.add("hidden");
@@ -4008,7 +4096,27 @@
         if ($("warn-overlay").classList.contains("visible")) return;
         if (modoOnDemand) {
           $("play-overlay").classList.add("hidden");
-          continuarOnDemand();
+          if (ehTvBox() && !isPlaying) {
+            /* OK do controle com a tela preta: recria o player já
+               dentro do gesto, com som — playVideo() num player
+               travado/bloqueado não resolve no Fire Stick. */
+            ondemandPausado = false;
+            ondemandTerminou = false;
+            ondemandErro = false;
+            ligarAudio();
+            if (!mudoPeloUsuario) {
+              somAtivado = true; muted = false;
+              $("btn-mute").setAttribute("aria-pressed", "false");
+              lembrarSomAtivado();
+            }
+            $("od-fim").classList.remove("visible");
+            carregarOnDemand();
+            atualizarPainelOnDemand();
+            atualizarOnDemandUI();
+            agendarChecagemSom(900);
+          } else {
+            continuarOnDemand();
+          }
           return;
         }
         ligarAudio();
@@ -4990,6 +5098,7 @@
         } else {
           criarIframe(ondemandAtual.item.id, 0);
         }
+        armarVigiaTv(); /* TV Box: documentário preto sem PLAYING se resolve */
       }
       function tocarOnDemand(categoria, item) {
         if (modoOnDemand && ondemandAtual && ondemandAtual.item.id === item.id && !ondemandErro) {
@@ -6260,7 +6369,14 @@
             ? "<strong>Modo TV Box ligado!</strong> Use as setas do controle pra navegar, OK pra escolher e Voltar pra sair."
             : "<strong>Modo Celular ligado!</strong> Do jeitinho de sempre, no toque.");
         }
-        if (modoTvBox) setTimeout(garantirFocoTv, 80);
+        if (modoTvBox) {
+          setTimeout(garantirFocoTv, 80);
+          /* Ligou o TV Box com o vídeo já na tela: arma o vigia
+             pra tela preta se resolver sozinha. */
+          if (started && !isPlaying) armarVigiaTv();
+        } else {
+          clearTimeout(vigiaTvTimer);
+        }
       }
       document.querySelectorAll(".modo-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -6542,6 +6658,9 @@
           ev.preventDefault(); ev.stopPropagation();
           if (modoOnDemand && !folhaAbertaTv()) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
+          } else if (started && !isPlaying && !folhaAbertaTv() &&
+                     !radioAtiva && !jogosAtivo) {
+            iniciarPeloToque(); /* botão play do controle: play com som */
           } else if (jogando) pausarJogo();
           else if (folhaAbertaTv() && folhaAbertaTv().id === "radio-backdrop") {
             $("radio-play").click();
@@ -6590,6 +6709,22 @@
         if (ok) {
           ev.preventDefault(); ev.stopPropagation();
           var alvo = document.activeElement;
+          /* PLAY de reserva na tela: OK dá play com som, esteja o
+             foco onde estiver. E com a TV ao vivo preta/pausada
+             (autoplay bloqueado), OK no Início ou no canal atual
+             também dá play com som em vez de tela preta muda. */
+          if (!folhaAbertaTv() && !$("play-overlay").classList.contains("hidden")) {
+            iniciarPeloToque();
+            return;
+          }
+          if (!folhaAbertaTv() && started && !isPlaying && !modoOnDemand &&
+              !radioAtiva && !jogosAtivo && alvo &&
+              (alvo.id === "nav-inicio" ||
+               (alvo.classList && alvo.classList.contains("channel-btn") &&
+                alvo.classList.contains("ativo")))) {
+            iniciarPeloToque();
+            return;
+          }
           if (alvo && (alvo.id === "od-barra" || alvo.id === "od-barra-tela")) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
           } else if (alvo && candidatosTv().indexOf(alvo) > -1 && alvo.click) {
