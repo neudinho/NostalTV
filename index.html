@@ -121,6 +121,22 @@
         box-shadow: inset 0 0 52px rgba(0,0,0,.5); }
       @keyframes pulse { 50% { opacity: .3; } }
 
+      /* Logo do canal na tela do vídeo (marca d'água): pequeno,
+         semi-transparente, no canto superior esquerdo, igual logo
+         de canal de TV. Vale ao vivo e Documentários, Celular e
+         TV Box, inclusive expandido (mora dentro da .screen).
+         Fica abaixo do OSD, da rádio, do PLAY/avisos e dos
+         controles, e nunca bloqueia toque. O título do topo da
+         página (.logo) continua como está. */
+      .tela-logo { position: absolute; z-index: 6;
+        top: clamp(8px, 2.4%, 16px); left: clamp(10px, 2.8%, 18px);
+        pointer-events: none; user-select: none; white-space: nowrap;
+        font-weight: 800; line-height: 1; letter-spacing: .14em;
+        font-size: clamp(.62rem, 2.4vmin, 1.1rem);
+        color: rgba(255,255,255,.72);
+        text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 0 10px rgba(0,0,0,.4); }
+      .tela-logo .tl-tv { color: rgba(255,92,82,.85); }
+
       /* Cobertura de chiado: chuvisco preto/branco de TV sem sinal
          sobre a tela enquanto o player mostra título/canal/logo
          nos primeiros segundos de cada vídeo novo. Opaca, sem
@@ -1849,6 +1865,18 @@
          "Sintonizando Canal...", as tentativas silenciosas e, se
          precisar, só o aviso pequeno embaixo da tela. */
       body.modo-tvbox .play-overlay { display: none !important; }
+      /* Reforço pelo atributo do modo (posto antes de pintar a
+         tela): no TV Box o PLAY gigante não aparece nem por um
+         instante, mesmo se a classe do modo se perder. */
+      body[data-modo="tvbox"] .play-overlay { display: none !important; }
+      /* Expandido: o botão de sair some sozinho em ~3s e não
+         fica parado sobre o vídeo — nem com o foco do controle
+         nele. Toque/tecla mostra de novo por 3s (mostrarExpandir). */
+      body.expandido .expand-btn:not(.visible) {
+        opacity: 0 !important; pointer-events: none !important;
+        transform: translateY(8px) scale(.94); }
+      body.modo-tvbox.expandido .od-yt:not(.visible) {
+        opacity: 0; visibility: hidden; }
       body.modo-tvbox .ok-aviso { font-size: 1.05rem; padding: 12px 22px; bottom: 18px; }
       body.modo-tvbox .osd .osd-ch { font-size: 3.2rem; }
       body.modo-tvbox .osd .osd-title { font-size: 1.7rem; }
@@ -2032,6 +2060,7 @@
                 <canvas id="cover-canvas" width="180" height="135" aria-hidden="true"></canvas>
                 <div class="cover-sub">Sintonizando Canal...</div>
               </div>
+              <div class="tela-logo" aria-hidden="true">NOSTAL <span class="tl-tv">TV</span></div>
 
 
               <div class="radio-tela" id="radio-tela" aria-hidden="true">
@@ -3024,6 +3053,7 @@
       /* ---------- estado ---------- */
       var started = false;        // a TV já sintonizou (sozinha, ao abrir a página)
       var expandTimer = null;
+      var expandBtnTimer = null;  // some o botão expandir/sair sozinho (~3s)
       var retomadaTimer = null;
       var somAtivado = true;      // tentativa inicial: abrir já COM som
       var tentandoAutoplayComSom = true; // vira false quando o som confirma ou cai pro mutado
@@ -3052,6 +3082,7 @@
       var apiReady = false;
       var iframeEl = null;
       var currentId = null;       // id do vídeo sintonizado
+      var playerCarregadoId = null; // id que o player já carregou (reusar sem recarregar = sem propaganda nova)
       var failedIds = {};         // vídeos que deram erro de incorporação nesta sessão
       var volume = 100;
       var muted = false;          // abre tentando tocar COM som; se bloquear, cai pro mutado
@@ -3099,19 +3130,23 @@
       var odSkipAcum = 0;            // −10s, −20s… em toques seguidos
       var odSkipTimer = null;
       /* Vigia da tela preta (só modo TV Box): se o vídeo não
-         entrar em PLAYING, tenta de novo em silêncio várias vezes
-         (recriar o player, play, recriar mutado...) atrás do
-         "Sintonizando Canal...". Nada de PLAY grande no meio da
-         tela: se depois de várias tentativas não tocar, aparece
-         só um aviso pequeno embaixo ("Aperte OK no controle"),
-         focável, e as tentativas continuam por trás dele. */
+         entrar em PLAYING, tenta de novo em silêncio atrás do
+         "Sintonizando Canal..." — quase sempre só playVideo no
+         MESMO player, com espera longa entre tentativas (pode
+         ser propaganda carregando/tocando atrás do chiado;
+         PLAYING de propaganda conta como tocando e desarma o
+         vigia). Recriar o player (iframe novo = propaganda nova)
+         é o último recurso: no máximo 1 vez por sintonia, só
+         depois de várias tentativas de play. Nada de PLAY grande
+         no meio da tela: se não tocar, aparece só um aviso
+         pequeno embaixo ("Aperte OK no controle"), focável. */
       var vigiaTvTimer = null;
-      var vigiaTvRecriou = false;    // já recriou o player nesta carga
+      var vigiaTvRecriou = false;    // já recriou o player nesta sintonia (máx. 1 vez)
       var vigiaTvTocou = false;      // já tocou nesta carga (pausa é de propósito)
       var vigiaTvTentativas = 0;     // tentativas silenciosas nesta carga
       var vigiaTvUltimaSilenciosa = 0; // throttle do play imediato
       var vigiaTvUltimoGesto = 0;    // throttle do play+som por seta/OK
-      var vigiaTvUltimaRecriacao = 0; // throttle da recriação pelo OK
+      var vigiaTvUltimaRecriacao = 0; // quando o vigia recriou (último recurso)
       function ehTvBox() {
         return document.body.classList.contains("modo-tvbox");
       }
@@ -3406,6 +3441,7 @@
         var slot = $("player-slot");
         slot.innerHTML = "";
         player = null; playerReady = false;
+        playerCarregadoId = id;
         iframeEl = document.createElement("iframe");
         /* Sem este atributo o YouTube mostra "Erro 153 — erro de
            configuração do player de vídeo" em páginas incorporadas. */
@@ -3479,15 +3515,18 @@
 
       /* ---------- vigia da tela preta (só TV Box) ----------
          No Fire Stick o player pode ficar preto sem tocar (autoplay
-         bloqueado, superfície de vídeo travada, anúncio preso).
+         bloqueado, superfície de vídeo travada, propaganda presa).
          Sem PLAY grande no meio da tela: atrás do "Sintonizando
-         Canal..." o vigia tenta em silêncio várias vezes —
-         recria o player, dá play, recria mutado (imagem primeiro,
-         som se recupera depois), play de novo... Se depois de
-         várias tentativas não tocar, mostra só o aviso pequeno
-         embaixo da tela ("Aperte OK no controle"), já focado, e
-         continua tentando por trás dele em ritmo mais espaçado.
-         OK recria com som; qualquer seta também tenta play+som.
+         Canal..." o vigia espera bastante (a propaganda pode estar
+         carregando/tocando atrás do chiado — PLAYING dela conta
+         como tocando e desarma o vigia) e tenta playVideo no
+         MESMO player várias vezes. Recriar o player é o último
+         recurso, no máximo 1 vez por sintonia: iframe novo é
+         propaganda nova, sempre a mesma. Se depois das tentativas
+         não tocar, mostra só o aviso pequeno embaixo da tela
+         ("Aperte OK no controle"), já focado, e continua tentando
+         play por trás dele em ritmo espaçado. OK/seta só dão
+         play+som no player existente, nunca recriam.
          No modo Celular nada disto roda. */
       function avisoOkVisivelTv() {
         return ehTvBox() && !$("ok-aviso").classList.contains("hidden");
@@ -3522,7 +3561,9 @@
         vigiaTvTentativas = 0;
         esconderAvisoOkTv();
         $("play-overlay").classList.add("hidden");
-        agendarVigiaTv(8000);
+        /* Espera longa antes da 1ª tentativa: propaganda pode
+           estar carregando atrás do chiado. */
+        agendarVigiaTv(12000);
       }
       function agendarVigiaTv(ms) {
         clearTimeout(vigiaTvTimer);
@@ -3554,23 +3595,23 @@
         criarIframe(id, inicio);
         atualizarBotaoSom();
       }
-      /* Uma tentativa silenciosa, variando a estratégia:
-         1 recria como está · 2 play · 3 recria mutado · 4 play ·
-         daí em diante (aviso pequeno já na tela) play na maioria
-         das vezes e recria mutado de vez em quando, pra não
-         reiniciar anúncio à toa a cada poucos segundos. */
+      /* Uma tentativa silenciosa: playVideo no MESMO player,
+         sempre. Só depois de 3 tentativas de play sem tocar é
+         que recria o player mutado (imagem primeiro, som se
+         recupera depois) — e uma única vez por sintonia, porque
+         cada player novo chama a mesma propaganda de novo. */
       function tentarPlaySilenciosoTv(tentativa) {
         if (!podeTentarPlayTv()) return;
         vigiaTvUltimaSilenciosa = Date.now();
         $("play-overlay").classList.add("hidden");
         mostrarCobertura(); /* renova o "Sintonizando Canal..." */
         showStatic(true);
-        if (tentativa === 1) {
-          recriarPlayerTv(false);
-        } else if (tentativa === 3 || (tentativa > 4 && tentativa % 3 === 0)) {
+        if (tentativa >= 4 && !vigiaTvRecriou) {
+          vigiaTvRecriou = true;
+          vigiaTvUltimaRecriacao = Date.now();
           recriarPlayerTv(true);
         } else if (somAtivado && !mudoPeloUsuario) {
-          tentarLigarSom(); /* unMute + volume + play */
+          tentarLigarSom(); /* unMute + volume + play, sem recriar */
         } else {
           tocarAtual();
         }
@@ -3605,88 +3646,85 @@
           return;
         }
         vigiaTvTentativas++;
-        vigiaTvRecriou = true;
         tentarPlaySilenciosoTv(vigiaTvTentativas);
         /* Depois de várias tentativas sem tocar: só o aviso
            pequeno embaixo da tela, focável — e o vigia continua
-           tentando em silêncio por trás dele. */
-        if (vigiaTvTentativas >= 5) mostrarAvisoOkTv();
-        agendarVigiaTv(vigiaTvTentativas >= 5 ? 10000 : 6000);
+           tentando play em silêncio por trás dele, espaçado. */
+        if (vigiaTvTentativas >= 3) mostrarAvisoOkTv();
+        agendarVigiaTv(vigiaTvTentativas >= 4 ? 12000 : 8000);
       }
-      /* Gesto do controle (OK/seta) com a tela sem tocar: tenta
-         play+som na hora, sem botão gigante. OK (recriar=true)
-         recria o player já dentro do gesto, com som — playVideo()
-         num player travado/bloqueado não resolve no Fire Stick.
-         Seta só dá play+som no player atual e segue navegando.
-         A contagem de tentativas é preservada: se continuar sem
-         tocar, o aviso pequeno volta sem esperar tudo de novo. */
+      /* Gesto do controle (OK/seta) com a tela sem tocar: só
+         playVideo + unMute no player que já existe, sem botão
+         gigante e SEM recriar/recarregar — player novo a cada
+         aperto era propaganda nova a cada aperto, sempre a
+         mesma. O parâmetro antigo (recriar) ficou só pra não
+         mexer nos chamadores; ele não recria mais nada. Se mesmo
+         com o gesto não tocar, o vigia segue tentando play em
+         silêncio (e, no limite, recria 1 vez por sintonia). */
       function tentarPlayGestoTv(recriar) {
         if (!podeTentarPlayTv()) return false;
         var agoraMs = Date.now();
         var desdeUltimoGesto = agoraMs - vigiaTvUltimoGesto;
-        var podeRecriar = recriar && agoraMs - vigiaTvUltimaRecriacao > 2500;
         vigiaTvUltimoGesto = agoraMs;
-        if (podeRecriar) vigiaTvUltimaRecriacao = agoraMs;
         ligarAudio();
-        if (!podeRecriar) {
-          /* Setas seguidas navegando: uma tentativa de play+som
-             por vez, sem martelar o player a cada aperto. */
-          if (!recriar && desdeUltimoGesto < 1200) return true;
-          if (!mudoPeloUsuario) ativarSomPeloUsuario();
-          else tocarAtual();
-          /* Não perde a verificação do autoplay ao vivo: se mesmo
-             com o gesto não tocar, ela cai pro mutado/vigia. */
-          if (!modoOnDemand && !jaTocou) agendarVerificacaoAutoplay(6000);
-          agendarVigiaTv(5000);
-          return true;
-        }
-        var tentativas = vigiaTvTentativas;
+        /* Setas seguidas navegando: uma tentativa de play+som
+           por vez, sem martelar o player a cada aperto. OK
+           sempre tenta na hora. */
+        if (!recriar && desdeUltimoGesto < 1200) return true;
         if (modoOnDemand && ondemandAtual) {
-          var pos = posicaoAtual();
           ondemandPausado = false;
-          ondemandTerminou = false;
-          ondemandErro = false;
-          if (!mudoPeloUsuario) {
-            somAtivado = true; muted = false;
-            $("btn-mute").setAttribute("aria-pressed", "false");
-            lembrarSomAtivado();
-          }
           $("od-fim").classList.remove("visible");
-          $("play-overlay").classList.add("hidden");
-          esconderAvisoOkTv();
-          mostrarCobertura();
-          showStatic(true);
-          criarIframe(ondemandAtual.item.id, pos);
-          armarVigiaTv();
           atualizarPainelOnDemand();
           atualizarOnDemandUI();
-          agendarChecagemSom(900);
-        } else {
-          iniciarPeloToque(); /* sintoniza ao vivo, com som */
         }
-        vigiaTvTentativas = tentativas;
-        agendarVigiaTv(6000);
+        esconderAvisoOkTv(); /* volta pelo vigia se continuar sem tocar */
+        if (!mudoPeloUsuario) ativarSomPeloUsuario(); /* unMute + play */
+        else tocarAtual();
+        /* Não perde a verificação do autoplay ao vivo: se mesmo
+           com o gesto não tocar, ela cai pro mutado/vigia. */
+        if (!modoOnDemand && !jaTocou) agendarVerificacaoAutoplay(6000);
+        agendarVigiaTv(8000);
         return true;
       }
 
       /* Sintoniza no ponto exato da grade ao vivo. Sintonizar é
          sempre voltar pra TV ao vivo: se estava no ON DEMAND,
-         sai dele antes (quem chama já decidiu voltar). */
+         sai dele antes (quem chama já decidiu voltar).
+         Se o episódio da grade é o MESMO vídeo que o player já
+         carregou, reusa ele: só seek pro ponto ao vivo + play,
+         sem loadVideoById/iframe novo — recarregar o mesmo vídeo
+         era chamar a mesma propaganda de novo a cada clique,
+         sincronização ou queda pro mutado. Vídeo diferente
+         carrega no mesmo player (loadVideoById), sem recriar o
+         iframe. */
       function sintonizar(motivo) {
         if (modoOnDemand) sairOnDemandSilencioso();
         var g = naGrade(agora());
+        var mesmoVideo = playerReady && player && player.seekTo &&
+          playerCarregadoId === g.programa.id;
+        var jaTocandoMesmo = mesmoVideo && isPlaying;
         currentId = g.programa.id;
-        /* Programa novo ainda NÃO está tocando: sem isto o
-           isPlaying do canal anterior fazia o chiado sair em 8s e
-           revelar a tela preta do vídeo ainda carregando. */
-        isPlaying = false;
-        ultimoEstadoPlayer = 3; /* carregando */
-        mostrarCobertura();
-        burstStatic(480);
-        if (motivo !== "silencioso") noiseBurst();
-        if (playerReady && player && player.loadVideoById) {
+        if (!jaTocandoMesmo) {
+          /* Programa novo ainda NÃO está tocando: sem isto o
+             isPlaying do canal anterior fazia o chiado sair em 8s e
+             revelar a tela preta do vídeo ainda carregando. */
+          isPlaying = false;
+          ultimoEstadoPlayer = 3; /* carregando */
+          mostrarCobertura();
+          burstStatic(480);
+          if (motivo !== "silencioso") noiseBurst();
+        }
+        if (mesmoVideo) {
+          try {
+            player.seekTo(Math.floor(g.offset), true);
+            desligarLegendas();
+            aplicarVolume();
+            if (!radioAtiva && !jogosAtivo) tocarAtual();
+          } catch (e) { criarIframe(g.programa.id, g.offset); }
+        } else if (playerReady && player && player.loadVideoById) {
           try {
             player.loadVideoById({ videoId: g.programa.id, startSeconds: Math.floor(g.offset) });
+            playerCarregadoId = g.programa.id;
             desligarLegendas();
             aplicarVolume();
           } catch (e) { criarIframe(g.programa.id, g.offset); }
@@ -3696,7 +3734,9 @@
         showOsd("▶ PLAY", g.programa.titulo.toUpperCase());
         atualizarPainel(g);
         if ($("guide-backdrop").classList.contains("open")) montarGuia();
-        armarVigiaTv(); /* TV Box: tela preta sem PLAYING se resolve sozinha */
+        /* Já tocando o mesmo vídeo: não rearma o vigia nem zera
+           a contagem dele à toa. */
+        if (!jaTocandoMesmo) armarVigiaTv();
       }
 
       function onPlayerState(ev) {
@@ -3839,6 +3879,7 @@
       }
 
       function onPlayerError() {
+        playerCarregadoId = null; /* vídeo com erro não se reusa com seek */
         if (modoOnDemand) {
           /* Vídeo escolhido não tocou: avisa na tela e oferece
              tentar de novo, escolher outro ou voltar pra TV ao
@@ -3967,6 +4008,11 @@
             if (ch === canalAtual) {
               if (modoOnDemand) { voltarPraTvAoVivo(); return; }
               if (radioAtiva) pararRadio(true, true);
+              else if (started && !jogosAtivo) {
+                /* Mesmo canal: só play+som, sem recarregar. */
+                if (!mudoPeloUsuario) ativarSomPeloUsuario();
+                else tocarAtual();
+              }
               irParaTv(); return;
             }
             trocarCanal(ch);
@@ -4362,8 +4408,8 @@
               if (somAtivado && !mudoPeloUsuario) tentarLigarSom();
               else tocarAtual();
             }
-            if (vigiaTvTentativas >= 5) mostrarAvisoOkTv();
-            else agendarVigiaTv(5000);
+            if (vigiaTvTentativas >= 3) mostrarAvisoOkTv();
+            else agendarVigiaTv(8000);
           }
           return;
         }
@@ -4426,8 +4472,10 @@
         atualizarBotaoSom();
         autoplayBufferingWaits = 0;
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
-        /* Ressincroniza no ponto exato da grade, agora mutado: assim
-           o vídeo pelo menos já abre tocando, sem travar. */
+        /* Ressincroniza no ponto exato da grade, agora mutado, no
+           MESMO player (seek + play, sem recarregar): assim o
+           vídeo pelo menos já abre tocando, sem travar e sem
+           chamar a propaganda de novo. */
         sintonizar("autoplay-mutado");
         agendarVerificacaoAutoplay(6000);
       }
@@ -4484,33 +4532,18 @@
       });
 
       /* Um único toque inicia com som e clareia — em qualquer lugar
-         da tela, sem PLAY e ATIVAR SOM duplicados. */
+         da tela, sem PLAY e ATIVAR SOM duplicados. No TV Box o
+         gesto NUNCA recria/recarrega o player (era propaganda
+         nova a cada aperto): só playVideo + unMute no player que
+         já existe; o vigia cuida do resto em silêncio. */
       function iniciarPeloToque() {
         if ($("warn-overlay").classList.contains("visible")) return;
         esconderAvisoOkTv();
         if (modoOnDemand) {
           $("play-overlay").classList.add("hidden");
-          if (ehTvBox() && !isPlaying) {
-            /* OK do controle com a tela preta: recria o player já
-               dentro do gesto, com som — playVideo() num player
-               travado/bloqueado não resolve no Fire Stick. */
-            ondemandPausado = false;
-            ondemandTerminou = false;
-            ondemandErro = false;
-            ligarAudio();
-            if (!mudoPeloUsuario) {
-              somAtivado = true; muted = false;
-              $("btn-mute").setAttribute("aria-pressed", "false");
-              lembrarSomAtivado();
-            }
-            $("od-fim").classList.remove("visible");
-            carregarOnDemand();
-            atualizarPainelOnDemand();
-            atualizarOnDemandUI();
-            agendarChecagemSom(900);
-          } else {
-            continuarOnDemand();
-          }
+          /* Continuar = play+som no mesmo player; terminou/erro
+             recomeça (seek pro começo ou recarrega só no erro). */
+          continuarOnDemand();
           return;
         }
         ligarAudio();
@@ -4520,12 +4553,21 @@
         ativarSomPeloUsuario();
         tentandoAutoplayComSom = true;
         somTentativaInicio = Date.now();
+        if (ehTvBox() && playerCarregadoId) {
+          /* TV Box: o vídeo já está carregado — nada de sintonizar
+             de novo. Só garante play+som e deixa o vigia de olho. */
+          agendarTentativasSom();
+          if (!jaTocou) agendarVerificacaoAutoplay(8000);
+          if (!isPlaying) agendarVigiaTv(8000);
+          return;
+        }
         sintonizar("play");
         agendarTentativasSom();
         if (!jaTocou) agendarVerificacaoAutoplay(8000);
       }
       $("big-play").addEventListener("click", iniciarPeloToque);
-      /* Aviso pequeno do TV Box: OK/clique nele recria com som. */
+      /* Aviso pequeno do TV Box: OK/clique nele dá play+som no
+         player existente, sem recriar (sem propaganda nova). */
       $("ok-aviso").addEventListener("click", function () {
         tentarPlayGestoTv(true);
       });
@@ -4712,16 +4754,45 @@
         $("od-pause-tela").classList.remove("visible");
         clearTimeout(expandTimer);
         clearTimeout(odEsconderTimer);
-        /* Pausado ou segurando a barra: controles ficam à vista. */
+        clearTimeout(expandBtnTimer);
+        /* Expandido (TV Box e celular): o botão de sair aparece
+           só por ~3s e some sozinho, sem ficar parado sobre o
+           vídeo — mesmo pausado. Toque/tecla mostra de novo. */
+        if (estaExpandido()) {
+          expandBtnTimer = setTimeout(esconderBotaoExpandir, 3000);
+        }
+        /* Pausado ou segurando a barra: controles do documentário
+           ficam à vista (o botão de sair, não: timer acima). */
         if (modoOnDemand && (ondemandPausado || odArrastandoBarra)) return;
-        expandTimer = setTimeout(esconderExpandir, ms || 3500);
+        expandTimer = setTimeout(esconderExpandir,
+          estaExpandido() ? 3000 : (ms || 3000));
+      }
+      /* Some só o botão expandir/sair. Expandido, tira o foco
+         dele junto: foco parado não segura o botão na tela nem
+         faz o OK apertar um botão invisível. */
+      function esconderBotaoExpandir() {
+        $("btn-expand").classList.remove("visible");
+        clearTimeout(expandBtnTimer);
+        if (estaExpandido() && document.activeElement === $("btn-expand")) {
+          $("btn-expand").blur();
+        }
       }
       function esconderExpandir() {
-        $("btn-expand").classList.remove("visible");
+        esconderBotaoExpandir();
         $("od-pause-tela").classList.remove("visible");
         $("od-yt").classList.remove("visible");
         clearTimeout(expandTimer);
         clearTimeout(odEsconderTimer);
+        /* Expandido: nenhum controle da tela fica focado e
+           invisível sobre o vídeo; a próxima tecla/toque mostra
+           tudo de novo por 3s. */
+        if (estaExpandido() && document.activeElement &&
+            document.activeElement.closest &&
+            document.activeElement.closest(".screen") &&
+            document.activeElement.id !== "ativar-som" &&
+            document.activeElement.id !== "ok-aviso") {
+          document.activeElement.blur();
+        }
       }
       /* Fração horizontal do toque na tela (0 = esquerda). Com a
          tela expandida e o celular em pé, a tela gira 90°, então
@@ -4808,6 +4879,11 @@
         else entrarExpandido();
       }
       $("btn-expand").addEventListener("click", alternarExpandido);
+      /* Foco do controle caiu no botão: ele aparece por ~3s e
+         some sozinho de novo (expandido, o timer é o de 3s). */
+      $("btn-expand").addEventListener("focus", function () {
+        if (estaExpandido()) mostrarExpandir();
+      });
       atualizarBotaoExpandir();
       /* Mostra o expandir por uns segundos ao abrir, pra pessoa saber
          que ele existe; depois some e só volta ao tocar na tela. */
@@ -4836,6 +4912,23 @@
          escolhido (cada canal tem sua própria grade pelo relógio).
          O toque é um gesto do usuário, então já entra com som. */
       function trocarCanal(canal) {
+        /* Clicar no canal que já está no ar NÃO recria nem
+           recarrega o player (era a mesma propaganda a cada
+           clique, dez cliques = dez propagandas): só garante
+           play+som no player existente. Rádio/jogos/documentário
+           na tela seguem o caminho normal de troca abaixo. */
+        if (canal === canalAtual && started && !modoOnDemand &&
+            !radioAtiva && !jogosAtivo && playerCarregadoId &&
+            !$("warn-overlay").classList.contains("visible")) {
+          ligarAudio();
+          $("play-overlay").classList.add("hidden");
+          if (!mudoPeloUsuario) ativarSomPeloUsuario();
+          else tocarAtual();
+          showOsd(CANAIS[canal].rotulo + " " + CANAIS[canal].nome.toUpperCase(),
+            naGrade(agora()).programa.titulo.toUpperCase());
+          irParaTv();
+          return;
+        }
         /* Trocar de canal desliga a rádio e a TV volta com som
            (no volume que estava, que a rádio nunca mexeu).
            Também sai do ON DEMAND: canal é TV ao vivo. */
@@ -5244,6 +5337,11 @@
               /* Mesmo canal, mas com a rádio na tela: sair da
                  rádio devolve o vídeo com som, ressincronizado. */
               if (radioAtiva) pararRadio(true, true);
+              else if (started && !jogosAtivo) {
+                /* Mesmo canal: só play+som, sem recarregar. */
+                if (!mudoPeloUsuario) ativarSomPeloUsuario();
+                else tocarAtual();
+              }
               irParaTv(); return;
             }
             trocarCanal(ch);
@@ -5474,8 +5572,13 @@
         $("od-fim").classList.add("visible");
         esconderExpandir();
       }
-      function carregarOnDemand() {
-        /* Toca do começo, sem legenda, com o volume/mudo atuais. */
+      function carregarOnDemand(forcarRecarregar) {
+        /* Toca do começo, sem legenda, com o volume/mudo atuais.
+           Se é o mesmo vídeo que o player já carregou (recomeçar,
+           "do começo", assistir de novo), só seek pro zero + play
+           no mesmo player — recarregar chamava a mesma propaganda
+           de novo. Recarrega de verdade só vídeo diferente ou
+           depois de erro (forcarRecarregar). */
         odArrastandoBarra = false;
         odBarraAlvo = null;
         odBarraPendente = null;
@@ -5487,9 +5590,18 @@
         mostrarCobertura();
         burstStatic(480);
         noiseBurst();
-        if (playerReady && player && player.loadVideoById) {
+        if (!forcarRecarregar && playerReady && player && player.seekTo &&
+            playerCarregadoId === ondemandAtual.item.id) {
+          try {
+            player.seekTo(0, true);
+            desligarLegendas();
+            aplicarVolume();
+            tocarAtual();
+          } catch (e) { criarIframe(ondemandAtual.item.id, 0); }
+        } else if (playerReady && player && player.loadVideoById) {
           try {
             player.loadVideoById({ videoId: ondemandAtual.item.id, startSeconds: 0 });
+            playerCarregadoId = ondemandAtual.item.id;
             desligarLegendas();
             aplicarVolume();
           } catch (e) { criarIframe(ondemandAtual.item.id, 0); }
@@ -5501,14 +5613,21 @@
       function tocarOnDemand(categoria, item) {
         if (modoOnDemand && ondemandAtual && ondemandAtual.item.id === item.id && !ondemandErro) {
           /* Já é o vídeo da tela: continua, recomeça se terminou,
-             ou só volta pra TV se já está tocando. */
+             ou só garante play+som se já está tocando — nunca
+             recarrega (propaganda nova a cada clique). */
           fecharFolha("ondemand-backdrop");
           irParaTv();
           if (ondemandTerminou) recomecarOnDemand();
           else if (ondemandPausado) continuarOnDemand();
-          else mostrarExpandir();
+          else {
+            if (!mudoPeloUsuario) ativarSomPeloUsuario();
+            else tocarAtual();
+            mostrarExpandir();
+          }
           return;
         }
+        var mesmoComErro = modoOnDemand && ondemandAtual &&
+          ondemandAtual.item.id === item.id && ondemandErro;
         /* Uma fonte de áudio por vez. */
         if (jogosAtivo && typeof sairDosJogos === "function") sairDosJogos(false);
         pararRadio(false, false);
@@ -5531,7 +5650,7 @@
         $("play-overlay").classList.add("hidden");
         $("warn-overlay").classList.remove("visible");
         $("od-fim").classList.remove("visible");
-        carregarOnDemand();
+        carregarOnDemand(mesmoComErro);
         showOsd("▶ " + categoria.nome.toUpperCase(), item.titulo.toUpperCase());
         atualizarPainelOnDemand();
         atualizarOnDemandUI();
@@ -5575,6 +5694,7 @@
       }
       function recomecarOnDemand() {
         if (!modoOnDemand || !ondemandAtual) return;
+        var tinhaErro = ondemandErro; /* erro: recarrega; senão, seek */
         ondemandPausado = false;
         ondemandTerminou = false;
         ondemandErro = false;
@@ -5585,7 +5705,7 @@
           lembrarSomAtivado();
         }
         $("od-fim").classList.remove("visible");
-        carregarOnDemand();
+        carregarOnDemand(tinhaErro);
         showOsd("▶ " + ondemandAtual.categoria.nome.toUpperCase(), ondemandAtual.item.titulo.toUpperCase());
         atualizarPainelOnDemand();
         atualizarOnDemandUI();
@@ -6801,6 +6921,11 @@
       }
       function visivelTv(el) {
         if (!el || el.disabled) return false;
+        /* Expandido, botão de sair escondido (sumiu sozinho em
+           3s) não é candidato a foco: tecla/toque mostra de novo
+           antes de navegar. */
+        if (el.id === "btn-expand" && estaExpandido() &&
+            !el.classList.contains("visible")) return false;
         if (el.closest && el.closest("[hidden]")) return false;
         var r = el.getBoundingClientRect();
         if (!r.width || !r.height) return false;
@@ -7100,6 +7225,9 @@
         }
         if (seta) {
           ev.preventDefault(); ev.stopPropagation();
+          /* Expandido: a tecla mostra o botão de sair/controles
+             de novo por ~3s, e eles somem sozinhos. */
+          if (estaExpandido()) mostrarExpandir();
           /* Qualquer seta também é o gesto que libera o som:
              desmuta e esconde o ATIVAR SOM, e a seta segue
              fazendo o papel dela (mover foco / −10s/+10s).
@@ -7132,14 +7260,18 @@
         }
         if (ok) {
           ev.preventDefault(); ev.stopPropagation();
+          /* Expandido: o OK mostra o botão de sair/controles de
+             novo por ~3s, e eles somem sozinhos. */
+          if (estaExpandido()) mostrarExpandir();
           var alvo = document.activeElement;
           /* Aviso pequeno na tela: OK nele (ou sem foco válido, ou
-             no Início/canal atual) recria o player com som. Com
-             outro botão focado, o OK tenta play+som e segue
-             clicando nesse botão, sem sequestrar a navegação.
-             E com a TV ao vivo preta/pausada (autoplay bloqueado),
-             OK no Início ou no canal atual também dá play com som
-             em vez de tela preta muda. */
+             no Início/canal atual) dá play+som no player que já
+             existe, sem recriar (sem propaganda nova). Com outro
+             botão focado, o OK tenta play+som e segue clicando
+             nesse botão, sem sequestrar a navegação. E com a TV
+             ao vivo preta/pausada (autoplay bloqueado), OK no
+             Início ou no canal atual também dá play com som em
+             vez de tela preta muda. */
           if (!folhaAbertaTv() && avisoOkVisivelTv()) {
             if (!alvo || alvo.id === "ok-aviso" || alvo.id === "nav-inicio" ||
                 candidatosTv().indexOf(alvo) === -1 ||
