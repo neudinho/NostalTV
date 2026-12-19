@@ -2229,6 +2229,25 @@
       body.modo-tvbox .od-lista button:focus, body.modo-tvbox .estacao-btn:focus,
       body.modo-tvbox .tema-btn:focus, body.modo-tvbox .modo-btn:focus {
         transform: scale(1.025); position: relative; z-index: 3; }
+      /* Grade da direita no TV Box: só UM item marcado por vez —
+         o do foco do controle, e a marca amarela só existe com
+         o foco em cima do item: saiu, apaga na hora. Era o anel
+         âmbar do canal no ar (.ativo, ex.: card do Chapolin):
+         com o foco nele, a sombra do foco escondia o anel; ao
+         sair pro lado, o anel "acendia" como seleção errada.
+         Aqui o anel some em qualquer tema e o canal no ar
+         continua indicado pelo selo próprio ("● NO AR AGORA" /
+         AO VIVO), sem confundir com o foco. Sem transição na
+         sombra, pra marca não ficar desvanecendo ao sair.
+         No celular nada muda. */
+      body.modo-tvbox .channel-btn, body.modo-tvbox .ondemand-card {
+        transition: transform .08s ease; }
+      body.modo-tvbox .channel-btn.ativo,
+      body.modo-tvbox.tema-alt .channel-btn.ativo {
+        box-shadow: 0 14px 30px rgba(90,52,16,.30); }
+      body.modo-tvbox .ondemand-card.ativo,
+      body.modo-tvbox.tema-alt .ondemand-card.ativo {
+        box-shadow: 0 14px 30px rgba(42,20,84,.38); }
       /* Expandido no modo TV: igual ao expandido de sempre (tela
          inteira), só desfazendo a grade de duas colunas. */
       body.modo-tvbox.expandido .stage { display: block; padding: 0; }
@@ -6182,7 +6201,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T23:59";
+      var NOSTAL_VERSAO = "2026-12-19T23:59:45";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -8340,17 +8359,38 @@
            Configurações, Documentários, Rádio, Jogos) as setas
            ficam presas nela — cima/baixo andam item a item e
            TRAVAM nas pontas, sem pular pra fora nem pra faixa de
-           atualização. No painel da direita (a grade) é igual:
-           cima/baixo só dentro do painel, travando no item do
-           topo e no último — nunca pulam pro botão de expandir.
-           O expandir só recebe foco vindo da área da TV/vídeo:
-           ◀ a partir do painel (sem vizinho na fileira) vai pra
-           ele, já à vista; ▶ na borda do painel trava. */
+           atualização. No painel da direita (a grade): ▲ trava
+           no item do topo e os lados nunca saem pro menu — ◀
+           sem vizinho na fileira vai pro expandir, ▶ na borda
+           trava. Sair da grade pra barra de baixo (Início/Jogos/
+           Canais/Rádio/Configurações) é SÓ apertando ▼ a partir
+           do último item da grade. Do menu, ▲ volta pra grade
+           (último item dela). */
         var folhaZona = folhaAbertaTv();
         if (folhaZona && folhaZona.contains(atual)) {
           cands = cands.filter(function (el) {
             return folhaZona.contains(el);
           });
+        } else if (!estaExpandido() && dy < 0 && atual.closest &&
+                   atual.closest(".bottom-nav")) {
+          /* Menu de baixo + ▲: volta pra grade, no último item
+             dela (o mesmo de onde o ▼ saiu). */
+          var padMenu = document.querySelector(".pad");
+          var itensGrade = cands.filter(function (el) {
+            return padMenu && padMenu.contains(el);
+          });
+          if (itensGrade.length) {
+            var ultimoGrade = itensGrade[0], fundoUltimo = -Infinity;
+            itensGrade.forEach(function (el) {
+              var q = el.getBoundingClientRect();
+              if (q.bottom > fundoUltimo + 4) {
+                fundoUltimo = q.bottom; ultimoGrade = el;
+              }
+            });
+            focarTv(ultimoGrade);
+            return ultimoGrade;
+          }
+          return atual;
         } else if (!estaExpandido() && atual.closest &&
                    atual.closest(".pad")) {
           var padZona = atual.closest(".pad");
@@ -8358,6 +8398,31 @@
             return padZona.contains(el);
           });
           if (dy) {
+            var rAtualPad = atual.getBoundingClientRect();
+            var temNaDirecao = dentroPad.some(function (el) {
+              if (el === atual) return false;
+              var q = el.getBoundingClientRect();
+              return dy > 0 ? q.top >= rAtualPad.bottom - 4
+                            : q.bottom <= rAtualPad.top + 4;
+            });
+            if (!temNaDirecao) {
+              if (dy < 0) return atual; /* topo da grade: trava */
+              /* Último item + ▼: desce pra barra de baixo, no
+                 botão do menu mais alinhado com o item. */
+              var botoesMenu = cands.filter(function (el) {
+                return el.closest && el.closest(".bottom-nav");
+              });
+              if (!botoesMenu.length) return atual;
+              var cxAtualPad = rAtualPad.left + rAtualPad.width / 2;
+              var destinoMenu = botoesMenu[0], distMenu = Infinity;
+              botoesMenu.forEach(function (el) {
+                var q = el.getBoundingClientRect();
+                var dist = Math.abs(q.left + q.width / 2 - cxAtualPad);
+                if (dist < distMenu) { distMenu = dist; destinoMenu = el; }
+              });
+              focarTv(destinoMenu);
+              return destinoMenu;
+            }
             cands = dentroPad;
           } else {
             var rPad = atual.getBoundingClientRect();
