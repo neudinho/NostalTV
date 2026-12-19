@@ -486,6 +486,21 @@
       .play-overlay .po-hint { color: #fff; font-weight: 800; font-size: clamp(.85rem, 2.6vw, 1rem); text-shadow: 0 2px 8px rgba(0,0,0,.8); }
       .play-overlay .po-sub { color: rgba(255,255,255,.88); font-size: .82rem; text-shadow: 0 2px 8px rgba(0,0,0,.8); max-width: 420px; }
 
+      /* Aviso pequeno do TV Box (só depois de várias tentativas
+         silenciosas sem tocar): pílula discreta embaixo da tela,
+         focável pelo controle — nunca o PLAY grande no meio.
+         No celular ele nem existe visualmente. */
+      .ok-aviso { position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: 14px; z-index: 26;
+        display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+        font-family: inherit; font-weight: 800; font-size: .95rem; color: #fff;
+        background: rgba(10,10,14,.78); border: 1.5px solid rgba(255,255,255,.55);
+        border-radius: 999px; padding: 10px 18px; cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0,0,0,.55); }
+      .ok-aviso.hidden { display: none; }
+      .ok-aviso svg { width: 16px; height: 16px; fill: #ffd60a; flex: none; }
+      body:not(.modo-tvbox) .ok-aviso { display: none !important; }
+
       .ativar-som { position: absolute; left: 50%; transform: translateX(-50%);
         bottom: clamp(12px, 3.4vw, 26px); z-index: 25;
         display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
@@ -1830,8 +1845,11 @@
       body.modo-tvbox .ativar-som { font-size: 1.25rem; padding: 16px 36px; }
       /* Focado pelo controle: sem pulsar por cima do contorno. */
       body.modo-tvbox .ativar-som:focus { animation: none; }
-      body.modo-tvbox .big-play { width: 132px; height: 132px; }
-      body.modo-tvbox .play-overlay .po-hint { font-size: 1.15rem; }
+      /* TV Box: nunca o PLAY grande no meio da tela — fica o
+         "Sintonizando Canal...", as tentativas silenciosas e, se
+         precisar, só o aviso pequeno embaixo da tela. */
+      body.modo-tvbox .play-overlay { display: none !important; }
+      body.modo-tvbox .ok-aviso { font-size: 1.05rem; padding: 12px 22px; bottom: 18px; }
       body.modo-tvbox .osd .osd-ch { font-size: 3.2rem; }
       body.modo-tvbox .osd .osd-title { font-size: 1.7rem; }
       /* Folhas viram painéis centrais largos, com letras maiores. */
@@ -2075,6 +2093,11 @@
                 <div class="po-hint" id="po-hint">Toque no PLAY pra assistir com som</div>
                 <div class="po-sub" id="po-sub">O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.</div>
               </div>
+
+              <button class="ok-aviso hidden" id="ok-aviso" type="button" aria-label="Aperte OK no controle pra assistir com som">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8z"/></svg>
+                Aperte OK no controle
+              </button>
 
               <button class="od-pause-tela" id="od-pause-tela" type="button" aria-label="Pausar o vídeo">
                 <svg viewBox="0 0 24 24" aria-hidden="true" id="od-pause-tela-icone"><path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg>
@@ -3075,13 +3098,20 @@
       var odEsconderTimer = null;    // espera o 2º toque antes de esconder
       var odSkipAcum = 0;            // −10s, −20s… em toques seguidos
       var odSkipTimer = null;
-      /* Vigia da tela preta (só modo TV Box): se em ~8s o vídeo
-         não entrar em PLAYING, recria o player uma vez (iframe
-         novo, sem zoom) e, se ainda assim não tocar, mostra o
-         PLAY grande focável em vez de tela preta muda. */
+      /* Vigia da tela preta (só modo TV Box): se o vídeo não
+         entrar em PLAYING, tenta de novo em silêncio várias vezes
+         (recriar o player, play, recriar mutado...) atrás do
+         "Sintonizando Canal...". Nada de PLAY grande no meio da
+         tela: se depois de várias tentativas não tocar, aparece
+         só um aviso pequeno embaixo ("Aperte OK no controle"),
+         focável, e as tentativas continuam por trás dele. */
       var vigiaTvTimer = null;
       var vigiaTvRecriou = false;    // já recriou o player nesta carga
       var vigiaTvTocou = false;      // já tocou nesta carga (pausa é de propósito)
+      var vigiaTvTentativas = 0;     // tentativas silenciosas nesta carga
+      var vigiaTvUltimaSilenciosa = 0; // throttle do play imediato
+      var vigiaTvUltimoGesto = 0;    // throttle do play+som por seta/OK
+      var vigiaTvUltimaRecriacao = 0; // throttle da recriação pelo OK
       function ehTvBox() {
         return document.body.classList.contains("modo-tvbox");
       }
@@ -3265,6 +3295,7 @@
         coverSafetyTimer = setTimeout(function verificarTeto() {
           if (!aguardandoCover) return;
           if (!$("play-overlay").classList.contains("hidden") ||
+              !$("ok-aviso").classList.contains("hidden") ||
               $("warn-overlay").classList.contains("visible") ||
               /* Ainda não está tocando: o chiado
                  "Sintonizando Canal..." fica até tocar de verdade
@@ -3448,26 +3479,114 @@
 
       /* ---------- vigia da tela preta (só TV Box) ----------
          No Fire Stick o player pode ficar preto sem tocar (autoplay
-         bloqueado, superfície de vídeo travada). Se em ~8s não
-         houver PLAYING: 1ª vez recria o player do zero (iframe
-         novo, sem zoom/overlay); se mesmo assim não tocar, mostra
-         o PLAY grande já focado pro OK do controle dar play com
-         som. No modo Celular nada disto roda. */
+         bloqueado, superfície de vídeo travada, anúncio preso).
+         Sem PLAY grande no meio da tela: atrás do "Sintonizando
+         Canal..." o vigia tenta em silêncio várias vezes —
+         recria o player, dá play, recria mutado (imagem primeiro,
+         som se recupera depois), play de novo... Se depois de
+         várias tentativas não tocar, mostra só o aviso pequeno
+         embaixo da tela ("Aperte OK no controle"), já focado, e
+         continua tentando por trás dele em ritmo mais espaçado.
+         OK recria com som; qualquer seta também tenta play+som.
+         No modo Celular nada disto roda. */
+      function avisoOkVisivelTv() {
+        return ehTvBox() && !$("ok-aviso").classList.contains("hidden");
+      }
+      function esconderAvisoOkTv() {
+        $("ok-aviso").classList.add("hidden");
+      }
+      function mostrarAvisoOkTv() {
+        if (!podeTentarPlayTv()) return;
+        $("play-overlay").classList.add("hidden");
+        $("ativar-som").classList.add("hidden");
+        mostrarCobertura(); /* "Sintonizando Canal..." continua atrás */
+        showStatic(true);
+        $("ok-aviso").classList.remove("hidden");
+        if (typeof agendarFocoTv === "function" &&
+            !(typeof folhaAbertaTv === "function" && folhaAbertaTv())) {
+          agendarFocoTv($("ok-aviso"));
+        }
+      }
+      /* Dá pra tentar play agora? (não é pausa de propósito, nem
+         rádio/jogos, nem fim/erro do documentário, nem SEM SINAL) */
+      function podeTentarPlayTv() {
+        return ehTvBox() && started && !isPlaying && !radioAtiva && !jogosAtivo &&
+          !$("warn-overlay").classList.contains("visible") &&
+          !(modoOnDemand && (ondemandTerminou || ondemandErro ||
+            (ondemandPausado && vigiaTvTocou)));
+      }
       function armarVigiaTv() {
         if (!ehTvBox()) return;
         vigiaTvRecriou = false;
         vigiaTvTocou = false;
+        vigiaTvTentativas = 0;
+        esconderAvisoOkTv();
+        $("play-overlay").classList.add("hidden");
         agendarVigiaTv(8000);
       }
       function agendarVigiaTv(ms) {
         clearTimeout(vigiaTvTimer);
         vigiaTvTimer = setTimeout(vigiaTvDisparou, ms);
       }
+      /* Recria o player do zero (iframe novo, sem zoom no TV Box)
+         no ponto certo: grade ao vivo ou posição do documentário.
+         Mutado = imagem primeiro; o som se recupera sozinho ou
+         pelo ATIVAR SOM, igual à queda pro autoplay mutado. */
+      function recriarPlayerTv(mutado) {
+        if (mutado && !mudoPeloUsuario) {
+          somRecuperando = true;
+          somRecuperacaoTentativas = 0;
+          somAtivado = false; muted = true;
+          $("btn-mute").setAttribute("aria-pressed", "true");
+        }
+        var id, inicio;
+        if (modoOnDemand && ondemandAtual) {
+          id = ondemandAtual.item.id;
+          inicio = posicaoAtual();
+        } else {
+          var g = naGrade(agora());
+          id = g.programa.id;
+          inicio = g.offset;
+          currentId = id;
+        }
+        mostrarCobertura();
+        showStatic(true);
+        criarIframe(id, inicio);
+        atualizarBotaoSom();
+      }
+      /* Uma tentativa silenciosa, variando a estratégia:
+         1 recria como está · 2 play · 3 recria mutado · 4 play ·
+         daí em diante (aviso pequeno já na tela) play na maioria
+         das vezes e recria mutado de vez em quando, pra não
+         reiniciar anúncio à toa a cada poucos segundos. */
+      function tentarPlaySilenciosoTv(tentativa) {
+        if (!podeTentarPlayTv()) return;
+        vigiaTvUltimaSilenciosa = Date.now();
+        $("play-overlay").classList.add("hidden");
+        mostrarCobertura(); /* renova o "Sintonizando Canal..." */
+        showStatic(true);
+        if (tentativa === 1) {
+          recriarPlayerTv(false);
+        } else if (tentativa === 3 || (tentativa > 4 && tentativa % 3 === 0)) {
+          recriarPlayerTv(true);
+        } else if (somAtivado && !mudoPeloUsuario) {
+          tentarLigarSom(); /* unMute + volume + play */
+        } else {
+          tocarAtual();
+        }
+      }
       function vigiaTvDisparou() {
-        if (!ehTvBox() || !started || radioAtiva || jogosAtivo) return;
-        if ($("warn-overlay").classList.contains("visible")) return;
+        if (!ehTvBox() || !started || radioAtiva || jogosAtivo) {
+          esconderAvisoOkTv();
+          return;
+        }
+        if ($("warn-overlay").classList.contains("visible")) {
+          esconderAvisoOkTv();
+          return;
+        }
         if (isPlaying) {
           /* Tocando: nenhum overlay pode ficar preso na frente. */
+          esconderAvisoOkTv();
           aguardandoCover = false;
           clearTimeout(coverSafetyTimer);
           clearTimeout(coverTimer);
@@ -3476,29 +3595,78 @@
           showStatic(false);
           return;
         }
-        if (modoOnDemand && (ondemandTerminou || ondemandErro)) return;
-        /* Pausado depois de já ter tocado = pausa de propósito. */
-        if (modoOnDemand && ondemandPausado && vigiaTvTocou) return;
-        if (!vigiaTvRecriou) {
-          vigiaTvRecriou = true;
-          var id, inicio;
-          if (modoOnDemand && ondemandAtual) {
-            id = ondemandAtual.item.id;
-            inicio = posicaoAtual();
-          } else {
-            var g = naGrade(agora());
-            id = g.programa.id;
-            inicio = g.offset;
-            currentId = id;
-          }
-          mostrarCobertura();
-          criarIframe(id, inicio); /* player novo, sem zoom no TV Box */
-          agendarVigiaTv(8000);
+        if (modoOnDemand && (ondemandTerminou || ondemandErro)) {
+          esconderAvisoOkTv();
           return;
         }
-        /* Recriou e continua sem tocar: PLAY grande focável. */
-        mostrarPlayReserva();
-        if (typeof agendarFocoTv === "function") agendarFocoTv($("big-play"));
+        /* Pausado depois de já ter tocado = pausa de propósito. */
+        if (modoOnDemand && ondemandPausado && vigiaTvTocou) {
+          esconderAvisoOkTv();
+          return;
+        }
+        vigiaTvTentativas++;
+        vigiaTvRecriou = true;
+        tentarPlaySilenciosoTv(vigiaTvTentativas);
+        /* Depois de várias tentativas sem tocar: só o aviso
+           pequeno embaixo da tela, focável — e o vigia continua
+           tentando em silêncio por trás dele. */
+        if (vigiaTvTentativas >= 5) mostrarAvisoOkTv();
+        agendarVigiaTv(vigiaTvTentativas >= 5 ? 10000 : 6000);
+      }
+      /* Gesto do controle (OK/seta) com a tela sem tocar: tenta
+         play+som na hora, sem botão gigante. OK (recriar=true)
+         recria o player já dentro do gesto, com som — playVideo()
+         num player travado/bloqueado não resolve no Fire Stick.
+         Seta só dá play+som no player atual e segue navegando.
+         A contagem de tentativas é preservada: se continuar sem
+         tocar, o aviso pequeno volta sem esperar tudo de novo. */
+      function tentarPlayGestoTv(recriar) {
+        if (!podeTentarPlayTv()) return false;
+        var agoraMs = Date.now();
+        var desdeUltimoGesto = agoraMs - vigiaTvUltimoGesto;
+        var podeRecriar = recriar && agoraMs - vigiaTvUltimaRecriacao > 2500;
+        vigiaTvUltimoGesto = agoraMs;
+        if (podeRecriar) vigiaTvUltimaRecriacao = agoraMs;
+        ligarAudio();
+        if (!podeRecriar) {
+          /* Setas seguidas navegando: uma tentativa de play+som
+             por vez, sem martelar o player a cada aperto. */
+          if (!recriar && desdeUltimoGesto < 1200) return true;
+          if (!mudoPeloUsuario) ativarSomPeloUsuario();
+          else tocarAtual();
+          /* Não perde a verificação do autoplay ao vivo: se mesmo
+             com o gesto não tocar, ela cai pro mutado/vigia. */
+          if (!modoOnDemand && !jaTocou) agendarVerificacaoAutoplay(6000);
+          agendarVigiaTv(5000);
+          return true;
+        }
+        var tentativas = vigiaTvTentativas;
+        if (modoOnDemand && ondemandAtual) {
+          var pos = posicaoAtual();
+          ondemandPausado = false;
+          ondemandTerminou = false;
+          ondemandErro = false;
+          if (!mudoPeloUsuario) {
+            somAtivado = true; muted = false;
+            $("btn-mute").setAttribute("aria-pressed", "false");
+            lembrarSomAtivado();
+          }
+          $("od-fim").classList.remove("visible");
+          $("play-overlay").classList.add("hidden");
+          esconderAvisoOkTv();
+          mostrarCobertura();
+          showStatic(true);
+          criarIframe(ondemandAtual.item.id, pos);
+          armarVigiaTv();
+          atualizarPainelOnDemand();
+          atualizarOnDemandUI();
+          agendarChecagemSom(900);
+        } else {
+          iniciarPeloToque(); /* sintoniza ao vivo, com som */
+        }
+        vigiaTvTentativas = tentativas;
+        agendarVigiaTv(6000);
+        return true;
       }
 
       /* Sintoniza no ponto exato da grade ao vivo. Sintonizar é
@@ -3544,6 +3712,7 @@
           showStatic(false);
           agendarSumirCobertura();
           $("play-overlay").classList.add("hidden");
+          esconderAvisoOkTv();
           /* Tocando não quer dizer com som: o navegador pode ter
              liberado só o vídeo mutado. Confere o mudo de verdade
              (isMuted/volume), repete o unMute e só mostra o botão
@@ -3683,6 +3852,7 @@
           $("cover").classList.remove("visible");
           desligarChiadoAposFade();
           showStatic(false);
+          esconderAvisoOkTv();
           mostrarFimOnDemand(true);
           atualizarPainelOnDemand();
           atualizarOnDemandUI();
@@ -3693,6 +3863,7 @@
         var restantes = episodiosDoCanal().filter(function (p) { return !failedIds[p.id]; });
         if (!restantes.length) {
           showStatic(true);
+          esconderAvisoOkTv();
           $("warn-overlay").classList.add("visible");
           return;
         }
@@ -3881,6 +4052,8 @@
           montarRevista();
         }
 
+        if (radioAtiva || jogosAtivo ||
+            $("warn-overlay").classList.contains("visible")) esconderAvisoOkTv();
         if (!started) return;
 
         /* Vigia da tela clara (1x por segundo): episódio tocando
@@ -3889,6 +4062,7 @@
            entrou sozinho. Confere o player real, não só as
            variáveis de estado. */
         if (tocandoDeVerdade()) {
+          esconderAvisoOkTv();
           showStatic(false);
           if (!somConfirmado && !mudoPeloUsuario && !radioAtiva &&
               !jogosAtivo && playerTemSom()) {
@@ -3952,7 +4126,9 @@
         /* Nunca dois pedidos de toque juntos: com o PLAY de reserva
            na tela o ATIVAR SOM fica escondido — ele só aparece
            sobre a imagem já clara. */
-        var playNaTela = !$("play-overlay").classList.contains("hidden");
+        var playNaTela = !$("play-overlay").classList.contains("hidden") ||
+          avisoOkVisivelTv() ||
+          (ehTvBox() && !isPlaying && $("cover").classList.contains("visible"));
         var btnSom = $("ativar-som");
         var estavaEscondido = btnSom.classList.contains("hidden");
         var estavaFocado = document.activeElement === btnSom;
@@ -4037,6 +4213,7 @@
             radioAtiva || jogosAtivo || volume === 0) return false;
         if ($("warn-overlay").classList.contains("visible")) return false;
         if (!$("play-overlay").classList.contains("hidden")) return false;
+        if (avisoOkVisivelTv()) return false;
         if (modoOnDemand && (ondemandPausado || ondemandTerminou || ondemandErro)) {
           return false;
         }
@@ -4151,6 +4328,7 @@
         if (modoOnDemand && (ondemandPausado || ondemandTerminou || ondemandErro)) return;
         if ($("warn-overlay").classList.contains("visible")) return;
         if (!$("play-overlay").classList.contains("hidden")) return; /* PLAY de reserva na tela */
+        if (avisoOkVisivelTv()) return; /* aviso pequeno: OK/seta + vigia resolvem */
         if (isPlaying && playerTemSom()) { confirmarSom(); return; }
         if (isPlaying && (somAtivado || somRecuperando)) {
           somRecuperacaoTentativas++;
@@ -4169,12 +4347,28 @@
       }
       function mostrarPlayReserva() {
         somRecuperando = false;
-        $("po-hint").textContent = ehTvBox()
-          ? "Aperte OK no controle pra assistir com som"
-          : "Toque no PLAY pra assistir com som";
-        $("po-sub").textContent = ehTvBox()
-          ? "O aparelho bloqueou o início automático desta vez. Aperte OK e o vídeo entra tocando com som."
-          : "O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.";
+        if (ehTvBox()) {
+          /* TV Box: nada de PLAY grande no meio da tela. Fica o
+             "Sintonizando Canal...", uma tentativa de play agora
+             e o vigia seguindo em silêncio; o aviso pequeno embaixo
+             só aparece depois de várias tentativas sem tocar. */
+          $("play-overlay").classList.add("hidden");
+          $("ativar-som").classList.add("hidden");
+          mostrarCobertura();
+          showStatic(true);
+          if (podeTentarPlayTv()) {
+            if (Date.now() - vigiaTvUltimaSilenciosa > 4000) {
+              vigiaTvUltimaSilenciosa = Date.now();
+              if (somAtivado && !mudoPeloUsuario) tentarLigarSom();
+              else tocarAtual();
+            }
+            if (vigiaTvTentativas >= 5) mostrarAvisoOkTv();
+            else agendarVigiaTv(5000);
+          }
+          return;
+        }
+        $("po-hint").textContent = "Toque no PLAY pra assistir com som";
+        $("po-sub").textContent = "O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.";
         mostrarCobertura();
         showStatic(true);
         $("ativar-som").classList.add("hidden");
@@ -4293,6 +4487,7 @@
          da tela, sem PLAY e ATIVAR SOM duplicados. */
       function iniciarPeloToque() {
         if ($("warn-overlay").classList.contains("visible")) return;
+        esconderAvisoOkTv();
         if (modoOnDemand) {
           $("play-overlay").classList.add("hidden");
           if (ehTvBox() && !isPlaying) {
@@ -4330,6 +4525,10 @@
         if (!jaTocou) agendarVerificacaoAutoplay(8000);
       }
       $("big-play").addEventListener("click", iniciarPeloToque);
+      /* Aviso pequeno do TV Box: OK/clique nele recria com som. */
+      $("ok-aviso").addEventListener("click", function () {
+        tentarPlayGestoTv(true);
+      });
       /* Toque em qualquer parte da tela do PLAY (não só no botão)
          também inicia. O botão em si entra pelo click acima. */
       $("play-overlay").addEventListener("pointerdown", function (ev) {
@@ -6570,8 +6769,10 @@
         }
         if (modoTvBox) {
           setTimeout(garantirFocoTv, 80);
-          /* Ligou o TV Box com o vídeo já na tela: arma o vigia
-             pra tela preta se resolver sozinha. */
+          /* Ligou o TV Box com o vídeo já na tela: sem PLAY grande
+             (se ele estava na tela no celular, some) e arma o vigia
+             pra tela preta se resolver sozinha em silêncio. */
+          $("play-overlay").classList.add("hidden");
           if (started && !isPlaying) armarVigiaTv();
           /* ATIVAR SOM já na tela ao entrar no TV Box: foca nele
              e retoma as tentativas automáticas de desmutar. */
@@ -6582,6 +6783,7 @@
         } else {
           clearTimeout(vigiaTvTimer);
           pararRetrySomTv();
+          esconderAvisoOkTv(); /* aviso pequeno é só do TV Box */
         }
       }
       document.querySelectorAll(".modo-btn").forEach(function (btn) {
@@ -6653,7 +6855,7 @@
           }
         }
         if ($("od-fim").classList.contains("visible")) return $("od-fim-recomecar");
-        if (!$("play-overlay").classList.contains("hidden")) return $("big-play");
+        if (avisoOkVisivelTv()) return $("ok-aviso");
         if ($("warn-overlay").classList.contains("visible")) return $("warn-retry");
         if (visivelTv($("ativar-som"))) return $("ativar-som");
         if (estaExpandido()) {
@@ -6817,8 +7019,8 @@
               agendarFocoTv($("jogo-overlay-btn"));
             } else if (el.id === "od-fim" && el.classList.contains("visible")) {
               agendarFocoTv($("od-fim-recomecar"));
-            } else if (el.id === "play-overlay" && !el.classList.contains("hidden")) {
-              agendarFocoTv($("big-play"));
+            } else if (el.id === "ok-aviso" && !el.classList.contains("hidden")) {
+              if (!folhaAbertaTv()) agendarFocoTv($("ok-aviso"));
             } else if (el.id === "warn-overlay" && el.classList.contains("visible")) {
               agendarFocoTv($("warn-retry"));
             } else if (el.id === "od-actions" && !el.hidden) {
@@ -6835,7 +7037,7 @@
             { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
         });
         ["jogo-overlay", "jogo-tela", "jogos-lista-wrap", "od-fim",
-         "play-overlay", "warn-overlay", "od-actions"].forEach(function (id) {
+         "ok-aviso", "warn-overlay", "od-actions"].forEach(function (id) {
           observadorTv.observe($(id),
             { attributes: true, attributeFilter: ["class", "hidden"] });
         });
@@ -6900,8 +7102,11 @@
           ev.preventDefault(); ev.stopPropagation();
           /* Qualquer seta também é o gesto que libera o som:
              desmuta e esconde o ATIVAR SOM, e a seta segue
-             fazendo o papel dela (mover foco / −10s/+10s). */
+             fazendo o papel dela (mover foco / −10s/+10s).
+             Com a tela sem tocar, a seta também tenta play+som
+             no player atual, sem mostrar botão gigante. */
           ativarSomTeclaTv();
+          if (!folhaAbertaTv()) tentarPlayGestoTv(false);
           var atual = document.activeElement;
           /* Documentários com os controles na tela: ◀ ▶ são
              −10s/+10s (expandido ou com o foco na tela). No painel
@@ -6918,7 +7123,7 @@
           }
           /* O foco estava no ATIVAR SOM e ele sumiu ao desmutar:
              parte de um controle válido pra seta mover daí. */
-          if (atual && atual.id === "ativar-som" &&
+          if (atual && (atual.id === "ativar-som" || atual.id === "ok-aviso") &&
               atual.classList.contains("hidden")) {
             focarTv(focoInicialTv());
           }
@@ -6928,20 +7133,29 @@
         if (ok) {
           ev.preventDefault(); ev.stopPropagation();
           var alvo = document.activeElement;
-          /* PLAY de reserva na tela: OK dá play com som, esteja o
-             foco onde estiver. E com a TV ao vivo preta/pausada
-             (autoplay bloqueado), OK no Início ou no canal atual
-             também dá play com som em vez de tela preta muda. */
-          if (!folhaAbertaTv() && !$("play-overlay").classList.contains("hidden")) {
-            iniciarPeloToque();
-            return;
+          /* Aviso pequeno na tela: OK nele (ou sem foco válido, ou
+             no Início/canal atual) recria o player com som. Com
+             outro botão focado, o OK tenta play+som e segue
+             clicando nesse botão, sem sequestrar a navegação.
+             E com a TV ao vivo preta/pausada (autoplay bloqueado),
+             OK no Início ou no canal atual também dá play com som
+             em vez de tela preta muda. */
+          if (!folhaAbertaTv() && avisoOkVisivelTv()) {
+            if (!alvo || alvo.id === "ok-aviso" || alvo.id === "nav-inicio" ||
+                candidatosTv().indexOf(alvo) === -1 ||
+                (alvo.classList && alvo.classList.contains("channel-btn") &&
+                 alvo.classList.contains("ativo"))) {
+              tentarPlayGestoTv(true);
+              return;
+            }
+            tentarPlayGestoTv(false);
           }
           if (!folhaAbertaTv() && started && !isPlaying && !modoOnDemand &&
               !radioAtiva && !jogosAtivo && alvo &&
               (alvo.id === "nav-inicio" ||
                (alvo.classList && alvo.classList.contains("channel-btn") &&
                 alvo.classList.contains("ativo")))) {
-            iniciarPeloToque();
+            tentarPlayGestoTv(true);
             return;
           }
           /* Qualquer OK também libera o som e esconde o botão,
