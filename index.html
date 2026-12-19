@@ -173,9 +173,6 @@
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: clamp(8px, 2.6vw, 16px); text-align: center; padding: 16px;
         background: #0a0a0a; overflow: hidden;
-        background-image:
-          repeating-linear-gradient(0deg, rgba(255,255,255,.20) 0 1px, transparent 1px 3px),
-          repeating-linear-gradient(90deg, rgba(255,255,255,.13) 0 1px, transparent 1px 4px);
         opacity: 0; visibility: hidden;
         transition: opacity .6s ease, visibility 0s linear .6s; }
       .cover.visible { opacity: 1; visibility: visible;
@@ -1506,6 +1503,43 @@
       body.tema-alt .atualizacao-status.nova { color: var(--t-selo2); }
       body.modo-tvbox .atualizacao-status { font-size: 1.08rem; }
 
+      /* Faixa "Atualização disponível" do APK: aparece no topo
+         da tela quando há aplicativo novo pra baixar. É só uma
+         faixa (sem fundo escurecendo a tela): o vídeo continua
+         tocando atrás e dá pra ignorar e seguir usando. Fica
+         acima de tudo, inclusive do expandido e das folhas. */
+      .apk-aviso {
+        position: fixed; z-index: 100000;
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        left: 50%; transform: translateX(-50%);
+        width: min(94vw, 660px);
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+        padding: 14px 16px; border-radius: 20px;
+        background: linear-gradient(180deg, #2e3350, #171b2a);
+        border: 3px solid var(--amber); color: #fff6e0;
+        box-shadow: 0 18px 44px rgba(0,0,0,.55); }
+      .apk-aviso[hidden] { display: none; }
+      .apk-aviso-texto { flex: 1 1 240px; min-width: 0; }
+      .apk-aviso-texto strong { display: block; color: var(--yellow);
+        font-size: 1.18rem; line-height: 1.2; }
+      .apk-aviso-texto span { display: block; margin-top: 3px;
+        font-weight: 600; line-height: 1.45; }
+      .apk-aviso-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+      .apk-aviso .rbtn, body.tema-alt .apk-aviso .rbtn {
+        background: rgba(255,255,255,.12); border-color: rgba(255,194,28,.75);
+        color: #fff6e0; box-shadow: none; }
+      .apk-aviso .rbtn.destaque, body.tema-alt .apk-aviso .rbtn.destaque {
+        background: linear-gradient(180deg, #ffd34d, var(--amber));
+        border-color: #b97a00; color: #3d2410; }
+      .apk-aviso .rbtn:focus-visible { outline: 3px solid #fff6e0; outline-offset: 2px; }
+      body.modo-tvbox .apk-aviso { width: min(92vw, 840px); padding: 18px 22px; }
+      body.modo-tvbox .apk-aviso-texto strong { font-size: 1.45rem; }
+      body.modo-tvbox .apk-aviso-texto span { font-size: 1.08rem; }
+      @media (max-width: 560px) {
+        .apk-aviso-acoes { flex: 1 1 100%; }
+        .apk-aviso-acoes .rbtn { flex: 1 1 140px; }
+      }
+
       @media (max-width: 640px) {
         .guide-list li { flex-direction: column; gap: 3px; }
         .guide-list .g-time { font-size: 1.2rem; }
@@ -2254,7 +2288,8 @@
 
         /* A opção de proporção da tela saiu do app: limpa a
            escolha salva de versões anteriores. O vídeo sempre
-           preenche a tela/moldura (tela completa ao iniciar). */
+           preenche a moldura da tela, mas a abertura é na tela
+           normal — expandir, só apertando o botão. */
         try { window.localStorage.removeItem("nostaltv-formato"); } catch (e) {}
       })();
     </script>
@@ -2562,6 +2597,21 @@
     </nav>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Faixa de atualização do APK: só aparece dentro do
+         aplicativo, quando o apk-version.json publicado traz uma
+         versão maior que a instalada. No navegador/celular (sem a
+         ponte do APK) ela nunca aparece. -->
+    <div class="apk-aviso" id="apk-aviso" role="status" aria-live="polite" hidden>
+      <div class="apk-aviso-texto">
+        <strong>Atualização disponível</strong>
+        <span id="apk-aviso-desc">Tem uma versão nova do aplicativo. É só baixar e instalar por cima.</span>
+      </div>
+      <div class="apk-aviso-acoes">
+        <button class="rbtn destaque" id="btn-apk-baixar" type="button">Atualizar agora</button>
+        <button class="rbtn" id="btn-apk-agora-nao" type="button">Agora não</button>
+      </div>
+    </div>
 
     <div class="guide-backdrop" id="guide-backdrop">
       <section class="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title">
@@ -2919,6 +2969,7 @@
             <div class="atualizacoes-acoes">
               <button class="rbtn" id="btn-procurar-atualizacao" type="button">Procurar atualizações</button>
               <button class="rbtn destaque" id="btn-atualizar-agora" type="button" hidden>Atualizar agora</button>
+              <button class="rbtn destaque" id="btn-baixar-apk" type="button" aria-label="Atualizar agora o aplicativo" hidden>Atualizar agora</button>
             </div>
             <p class="atualizacao-status" id="atualizacao-status" role="status" aria-live="polite"></p>
           </div>
@@ -3495,28 +3546,39 @@
 
       /* ---------- estática / chiado ---------- */
       var staticCtx = $("static-canvas").getContext("2d");
-      var staticRaf = null, lastStaticFrame = 0;
+      var staticTimerAnim = null;
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var staticImg = null;
       function drawStatic() {
         var w = 180, h = 102;
-        var img = staticCtx.createImageData(w, h);
-        var data = img.data;
+        if (!staticImg) staticImg = staticCtx.createImageData(w, h);
+        var data = staticImg.data;
         for (var i = 0; i < data.length; i += 4) {
           var v = (Math.random() * 255) | 0;
           data[i] = data[i + 1] = data[i + 2] = v;
           data[i + 3] = 255;
         }
-        staticCtx.putImageData(img, 0, 0);
+        staticCtx.putImageData(staticImg, 0, 0);
       }
-      function staticLoop(ts) {
-        if (!screenEl.classList.contains("show-static")) { staticRaf = null; return; }
-        if (ts - lastStaticFrame > 70) { drawStatic(); lastStaticFrame = ts; }
-        staticRaf = requestAnimationFrame(staticLoop);
-      }
+      /* Chiado ANIMADO de verdade, igual TV antiga fora do ar:
+         timer (não requestAnimationFrame, que no WebView do
+         Fire Stick pode ficar parado e deixar só o padrão
+         congelado na tela) e sem trava de reduced-motion —
+         o chiado se mexendo é o pedido, é o conteúdo da tela
+         enquanto sintoniza. */
       function showStatic(on) {
         screenEl.classList.toggle("show-static", !!on);
-        if (on && !reducedMotion && !staticRaf) staticRaf = requestAnimationFrame(staticLoop);
-        if (on && reducedMotion) drawStatic();
+        if (on) {
+          drawStatic();
+          if (!staticTimerAnim) {
+            staticTimerAnim = setInterval(function () {
+              if (screenEl.classList.contains("show-static")) drawStatic();
+            }, 60);
+          }
+        } else if (staticTimerAnim) {
+          clearInterval(staticTimerAnim);
+          staticTimerAnim = null;
+        }
       }
       function burstStatic(ms) {
         showStatic(true);
@@ -3532,37 +3594,43 @@
          intactos); ela só some com fade ~4s depois do PLAYING,
          quando o título/logo já sumiram. */
       var coverCtx = $("cover-canvas").getContext("2d");
-      var coverRaf = null, lastCoverFrame = 0, chiadoAtivo = false;
+      var coverTimerAnim = null, chiadoAtivo = false;
+      var coverImg = null;
       function drawChiado() {
         var w = 180, h = 135;
-        var img = coverCtx.createImageData(w, h);
-        var data = img.data;
+        if (!coverImg) coverImg = coverCtx.createImageData(w, h);
+        var data = coverImg.data;
         for (var i = 0; i < data.length; i += 4) {
           var v = (Math.random() * 255) | 0;
           data[i] = data[i + 1] = data[i + 2] = v;
           data[i + 3] = 255;
         }
-        coverCtx.putImageData(img, 0, 0);
+        coverCtx.putImageData(coverImg, 0, 0);
         /* Faixa clara rolando na tela, igual TV antiga sem sinal. */
         var bandY = ((Date.now() / 14) % (h + 36)) - 18;
         coverCtx.fillStyle = "rgba(255,255,255,.16)";
         coverCtx.fillRect(0, bandY, w, 11);
       }
-      function chiadoLoop(ts) {
-        if (!chiadoAtivo) { coverRaf = null; return; }
-        if (ts - lastCoverFrame > 50) { drawChiado(); lastCoverFrame = ts; }
-        coverRaf = requestAnimationFrame(chiadoLoop);
-      }
       function ligarChiado() {
         chiadoAtivo = true;
         drawChiado();
-        if (!reducedMotion && !coverRaf) coverRaf = requestAnimationFrame(chiadoLoop);
+        if (!coverTimerAnim) {
+          coverTimerAnim = setInterval(function () {
+            if (chiadoAtivo) drawChiado();
+          }, 50);
+        }
       }
       function desligarChiadoAposFade() {
         /* O chiado continua animando durante o fade de saída e só
            para se a cobertura não tiver voltado nesse meio-tempo. */
         setTimeout(function () {
-          if (!$("cover").classList.contains("visible")) chiadoAtivo = false;
+          if (!$("cover").classList.contains("visible")) {
+            chiadoAtivo = false;
+            if (coverTimerAnim) {
+              clearInterval(coverTimerAnim);
+              coverTimerAnim = null;
+            }
+          }
         }, 650);
       }
       var coverDesde = 0;
@@ -3636,6 +3704,7 @@
         clearTimeout(coverSafetyTimer);
         $("cover").classList.add("visible");
         ligarChiado();
+        iniciarChiadoSonoro(); /* som junto, enquanto estiver chiando */
         /* Vigia do teto: tocando, revela no alvo curto; sem
            tocar, expira em COVER_TETO_MS desde o começo desta
            cobertura — sem renovação empurrando o prazo. */
@@ -3656,10 +3725,10 @@
            (alvoRevelarCobertura), só o suficiente pro título/
            logo do player sumir atrás dele. O prazo conta do 1º
            PLAYING e não reagenda a cada retomada das tentativas
-           de desmutar. O chiado sonoro para já, junto com a
-           entrada do vídeo; o visual sai no alvo. */
+           de desmutar. Enquanto estiver chiando na tela, o som
+           do chiado CONTINUA junto: ele só para quando a
+           cobertura sai e o vídeo entra (esconderCobertura). */
         if (!$("cover").classList.contains("visible")) return;
-        pararChiadoSonoro();
         if (!coverPlayDesde) coverPlayDesde = Date.now();
         aguardandoCover = false;
         clearTimeout(coverSafetyTimer);
@@ -3687,18 +3756,29 @@
         showStatic(false);
         agendarSumirCobertura();
       }
-      /* Chiado SONORO breve, junto do visual: estática audível
-         de TV sintonizando, só enquanto o vídeo não entrou.
-         Para junto quando o vídeo toca (agendarSumirCobertura)
-         ou no teto de ~1,8s. Respeita mudo/volume e rádio/
-         jogos. Som bloqueado (AudioContext suspenso, sem gesto
-         ainda): não toca nada — quando o som ativar com a
-         cobertura ainda na tela e o vídeo sem tocar, aí sim
-         entra o chiado breve (ativarSomPeloUsuario/ligarAudio). */
-      var chiadoSrc = null, chiadoGain = null, chiadoTimer = null;
-      function pararChiadoSonoro() {
-        clearTimeout(chiadoTimer);
-        chiadoTimer = null;
+      /* Chiado SONORO contínuo, junto do visual: estática
+         audível de TV sintonizando, do começo da cobertura até
+         ela sair e o vídeo entrar — sem parar no meio enquanto
+         estiver chiando (nada de rajada curta). No APK, quem
+         toca é a ponte nativa window.NostalAndroid.chiado(true/
+         false), garantida sem depender de gesto; no navegador,
+         WebAudio de reserva (só toca com o áudio liberado —
+         ligarAudio tenta de novo quando liberar). Respeita
+         mudo/volume e rádio/jogos: uma fonte de áudio por vez. */
+      var chiadoSrc = null, chiadoGain = null, chiadoPonteLigado = false;
+      function ponteChiado() {
+        try {
+          var ponte = window.NostalAndroid;
+          return (ponte && typeof ponte.chiado === "function") ? ponte : null;
+        } catch (e) { return null; }
+      }
+      function podeChiadoSonoro() {
+        return $("cover").classList.contains("visible") &&
+          !muted && !mudoPeloUsuario && volume > 0 &&
+          !radioAtiva && !jogosAtivo &&
+          !$("warn-overlay").classList.contains("visible");
+      }
+      function pararChiadoWebAudio() {
         if (!chiadoSrc) return;
         var src = chiadoSrc, gain = chiadoGain;
         chiadoSrc = null; chiadoGain = null;
@@ -3710,11 +3790,36 @@
           src.stop(t + 0.1);
         } catch (e) { try { src.stop(); } catch (e2) {} }
       }
-      function noiseBurst() {
-        if (!audioCtx || audioCtx.state !== "running") return;
-        if (muted || !somAtivado || volume === 0 || radioAtiva || jogosAtivo) return;
-        if (isPlaying) return; /* vídeo já entrou: sem chiado por cima */
-        pararChiadoSonoro();
+      function pararChiadoSonoro() {
+        if (chiadoPonteLigado) {
+          chiadoPonteLigado = false;
+          var ponte = ponteChiado();
+          if (ponte) { try { ponte.chiado(false); } catch (e) {} }
+        }
+        pararChiadoWebAudio();
+      }
+      function iniciarChiadoSonoro() {
+        if (!podeChiadoSonoro()) return;
+        var ponte = ponteChiado();
+        if (ponte) {
+          pararChiadoWebAudio(); /* nativo manda: sem dobrar o som */
+          if (!chiadoPonteLigado) {
+            try { ponte.chiado(true); chiadoPonteLigado = true; } catch (e) {}
+          }
+          return;
+        }
+        if (!audioCtx || audioCtx.state !== "running") {
+          ligarAudio(); /* tenta liberar; ao liberar, entra junto */
+          return;
+        }
+        if (chiadoSrc) {
+          /* Já chiando: só acompanha o volume atual. */
+          try {
+            chiadoGain.gain.setTargetAtTime(
+              0.05 * (volume / 100), audioCtx.currentTime, 0.03);
+          } catch (e) {}
+          return;
+        }
         try {
           var rate = audioCtx.sampleRate;
           var buffer = audioCtx.createBuffer(1, rate, rate);
@@ -3724,15 +3829,23 @@
           src.buffer = buffer; src.loop = true;
           var gain = audioCtx.createGain();
           var t = audioCtx.currentTime;
-          var alvoGain = 0.045 * (volume / 100);
           gain.gain.setValueAtTime(0, t);
-          gain.gain.linearRampToValueAtTime(alvoGain, t + 0.06);
+          gain.gain.linearRampToValueAtTime(0.05 * (volume / 100), t + 0.06);
           src.connect(gain); gain.connect(audioCtx.destination);
           src.start();
           chiadoSrc = src; chiadoGain = gain;
-          chiadoTimer = setTimeout(pararChiadoSonoro, 1800);
+          /* Sem timer de parar: continua enquanto estiver
+             chiando; para em esconderCobertura (vídeo entrou),
+             no mudo/volume zero, rádio/jogos ou no teto. */
         } catch (e) { /* sem chiado, sem problema */ }
       }
+      /* Abertura: a cobertura já nasce visível no HTML
+         ("Sintonizando Canal..."), então o chiado animado e o
+         som dele começam AGORA, antes mesmo de sintonizar —
+         cobrindo título/logo do YouTube desde o primeiro
+         instante. mostrarCobertura mantém os dois ligados. */
+      ligarChiado();
+      iniciarChiadoSonoro();
 
       /* ---------- OSD ---------- */
       function showOsd(stateText, titleText, volText) {
@@ -4268,9 +4381,8 @@
              revelar a tela preta do vídeo ainda carregando. */
           isPlaying = false;
           ultimoEstadoPlayer = 3; /* carregando */
-          mostrarCobertura(true);
+          mostrarCobertura(true); /* chiado animado + som contínuo */
           burstStatic(480);
-          if (motivo !== "silencioso") noiseBurst();
         }
         /* Player deste canal: mesmo episódio já carregado nele
            = seek pro ponto ao vivo; episódio mudou desde a
@@ -4653,6 +4765,18 @@
 
         if (radioAtiva || jogosAtivo ||
             $("warn-overlay").classList.contains("visible")) esconderAvisoOkTv();
+        /* Vigia do chiado (1x por segundo): cobertura na tela =
+           chiado ANIMADO e som contínuo junto, até o vídeo
+           entrar; cobertura fora/mudo/rádio/jogos = som parado.
+           Recupera qualquer corrida que tenha parado um dos
+           dois no meio da sintonia. */
+        if ($("cover").classList.contains("visible")) {
+          if (!chiadoAtivo) ligarChiado();
+          if (podeChiadoSonoro()) iniciarChiadoSonoro();
+          else pararChiadoSonoro();
+        } else {
+          pararChiadoSonoro();
+        }
         if (!started) return;
 
         /* Vigia da tela clara (1x por segundo): episódio tocando
@@ -4712,12 +4836,12 @@
         if (audioCtx && audioCtx.state === "suspended") {
           var promessa = audioCtx.resume();
           /* Som liberado agora (gesto ou APK sem trava) com o
-             chiado visual ainda na tela e o vídeo sem entrar:
-             entra o chiado sonoro breve junto. Bloqueado de
+             chiado ainda na tela: o som do chiado entra junto e
+             continua enquanto estiver chiando. Bloqueado de
              verdade, nada toca até ativar. */
           if (promessa && promessa.then) {
             promessa.then(function () {
-              if ($("cover").classList.contains("visible")) noiseBurst();
+              iniciarChiadoSonoro();
             }).catch(function () {});
           }
         }
@@ -4907,6 +5031,7 @@
         clearTimeout(autoplayTimer);
         lembrarSomAtivado();
         atualizarBotaoSom();
+        iniciarChiadoSonoro(); /* chiando: som continua até o vídeo entrar */
       }
       /* Desistiu do som automático: o vídeo continua tocando mutado
          (sem travar) e só agora o botão ATIVAR SOM aparece, como
@@ -4922,6 +5047,7 @@
         tentandoAutoplayComSom = false;
         somRecuperando = false;
         somAtivado = false; muted = true;
+        pararChiadoSonoro(); /* mutado: sem som de chiado por cima */
         $("btn-mute").setAttribute("aria-pressed", "true");
         limparTentativasSom();
         aplicarVolume(); /* garante o player mutado */
@@ -5070,10 +5196,9 @@
         $("btn-mute").setAttribute("aria-pressed", "false");
         $("play-overlay").classList.add("hidden");
         atualizarBotaoSom();
-        /* Tela completa desde a abertura (TV Box) e tentativa de
-           liberar o áudio pro chiado sonoro: no APK costuma
-           liberar sem toque; bloqueado, o chiado espera ativar. */
-        iniciarTelaCompleta();
+        /* Abre na tela normal, sem expandir sozinho. Tentativa
+           de liberar o áudio pro chiado sonoro: no APK a ponte
+           nativa toca garantido; bloqueado, espera ativar. */
         ligarAudio();
         sintonizar("autoplay");
         agendarTentativasSom();
@@ -5085,9 +5210,6 @@
          próxima abertura. */
       function ativarSomPeloUsuario() {
         ligarAudio();
-        /* Som ativado com a cobertura na tela e o vídeo ainda
-           sem entrar: chiado sonoro breve junto do visual. */
-        if ($("cover").classList.contains("visible")) noiseBurst();
         pararRetrySomTv(); /* gesto da pessoa: param as tentativas automáticas */
         somConfirmadoNaSessao = true;
         clarearTelaTocando(); /* imagem tocando clareia na hora, sem chiado na frente */
@@ -5100,6 +5222,9 @@
         $("btn-mute").setAttribute("aria-pressed", "false");
         atualizarBotaoSom();
         aplicarVolume();
+        /* Som ativado com o chiado ainda na tela: o som do
+           chiado entra junto e continua até o vídeo entrar. */
+        iniciarChiadoSonoro();
         if (!(modoOnDemand && ondemandPausado)) tocarAtual(); /* play() dentro do gesto: entra com som */
         clarearTelaTocando();
         lembrarSomAtivado();
@@ -5130,7 +5255,6 @@
         started = true;
         $("play-overlay").classList.add("hidden");
         $("ativar-som").classList.add("hidden");
-        iniciarTelaCompleta();
         ativarSomPeloUsuario();
         tentandoAutoplayComSom = true;
         somTentativaInicio = Date.now();
@@ -5188,6 +5312,7 @@
         }
         volume = Math.max(0, Math.min(100, volume + delta));
         if (volume === 0) pararChiadoSonoro();
+        else iniciarChiadoSonoro(); /* chiando: som acompanha o volume */
         if (volume > 0) {
           muted = false; mudoPeloUsuario = false;
           $("btn-mute").setAttribute("aria-pressed", "false");
@@ -5207,6 +5332,7 @@
         }
         muted = !muted;
         if (muted) pararChiadoSonoro();
+        else iniciarChiadoSonoro(); /* desmutou chiando: som volta junto */
         /* MUDO de propósito: nenhum toque nem tentativa automática
            desfaz. Desmutando, lembra o som pra próxima abertura. */
         mudoPeloUsuario = muted;
@@ -5480,16 +5606,13 @@
         if (estaExpandido()) mostrarExpandir();
       });
       atualizarBotaoExpandir();
-      /* Sempre iniciar o play com a tela completa, sem opção de
-         proporção pra escolher: no TV Box o vídeo já nasce
-         expandido, preenchendo a TV inteira em 16:9 (só CSS,
-         sem transform/filter/clip novo no caminho do player);
-         no celular preenche a tela da TV de tubo com o zoom de
-         sempre. O botão expandir/sair continua: Voltar ou o
-         botão voltam pra tela normal com painel e menu. */
-      function iniciarTelaCompleta() {
-        if (ehTvBox() && !estaExpandido()) entrarExpandido();
-      }
+      /* Abertura SEMPRE na tela normal (TV + painel no TV Box,
+         TV de tubo no celular), sem opção de proporção: o
+         vídeo preenche a moldura da tela, mas NÃO abre já
+         expandido. Expandir é só apertando o botão expandir
+         (ou OK/toque mostrando o botão); Voltar ou o botão de
+         sair voltam pra tela normal. Nada aqui expande sozinho
+         — nem na abertura, nem trocando de canal/documentário. */
       /* Mostra o expandir por uns segundos ao abrir, pra pessoa saber
          que ele existe; depois some e só volta ao tocar na tela. */
       mostrarExpandir(5000);
@@ -5533,8 +5656,7 @@
             !radioAtiva && !jogosAtivo && playerCarregadoId &&
             chavePlayerAtiva === canal &&
             !$("warn-overlay").classList.contains("visible")) {
-          iniciarTelaCompleta();
-          ligarAudio();
+            ligarAudio();
           $("play-overlay").classList.add("hidden");
           if (!mudoPeloUsuario) ativarSomPeloUsuario();
           else tocarAtual();
@@ -5550,7 +5672,6 @@
         pararRadio(false, false);
         sairOnDemandSilencioso();
         canalAtual = canal;
-        iniciarTelaCompleta();
         ligarAudio();
         started = true;
         somTentativaInicio = Date.now();
@@ -5899,7 +6020,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T20:15";
+      var NOSTAL_VERSAO = "2026-12-19T21:20";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -5947,19 +6068,141 @@
         } catch (e) {}
       })();
 
+      /* ---------- atualização do APK (aplicativo) ----------
+         Dentro do aplicativo, a ponte window.NostalAndroid expõe
+         versaoApk() com a versão instalada (número). Ao abrir, a
+         página busca apk-version.json (sem cache) ao lado dela e
+         compara: se o publicado for maior, aparece a faixa
+         "Atualização disponível" no topo da tela, com "Atualizar
+         agora" e "Agora não". Sem a ponte (navegador/celular),
+         nada é buscado e nada aparece. "Agora não" fecha a faixa
+         e ela não volta nesta abertura; o aviso continua nas
+         Configurações, no Procurar atualizações. */
+      var apkInfoNovo = null;      // { versao, nome, url } quando há APK novo
+      var faixaApkDispensada = false;
+
+      function versaoApkInstalada() {
+        try {
+          var ponte = window.NostalAndroid;
+          if (!ponte || typeof ponte.versaoApk !== "function") return null;
+          var v = Number(ponte.versaoApk());
+          return isFinite(v) && v > 0 ? v : null;
+        } catch (e) { return null; }
+      }
+      function verificarApkNovo() {
+        var instalada = versaoApkInstalada();
+        if (instalada === null) return Promise.resolve(null);
+        var urlJson;
+        try {
+          urlJson = new URL("apk-version.json", window.location.href);
+          urlJson.searchParams.set("atualizar", String(Date.now()));
+        } catch (e) { return Promise.resolve(null); }
+        var opcoes = { cache: "no-store", credentials: "same-origin" };
+        var controlador = null, timer = null;
+        if (window.AbortController) {
+          controlador = new AbortController();
+          opcoes.signal = controlador.signal;
+          timer = setTimeout(function () { controlador.abort(); }, 15000);
+        }
+        return fetch(urlJson.toString(), opcoes).then(function (resp) {
+          if (!resp.ok) throw new Error("http " + resp.status);
+          return resp.json();
+        }).then(function (dados) {
+          if (!dados) return null;
+          var versao = Number(dados.versao != null ? dados.versao
+            : (dados.versionCode != null ? dados.versionCode : dados.codigo));
+          var apkUrl = dados.apkUrl || dados.url;
+          if (!isFinite(versao) || versao <= instalada ||
+              typeof apkUrl !== "string" || !apkUrl) return null;
+          var url;
+          try { url = new URL(apkUrl, window.location.href); }
+          catch (e) { return null; }
+          if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+          var nome = dados.versaoNome || dados.nome || dados.versionName;
+          apkInfoNovo = {
+            versao: versao,
+            nome: nome != null && String(nome) ? String(nome) : String(versao),
+            url: url.toString()
+          };
+          return apkInfoNovo;
+        }).catch(function () {
+          /* Sem internet, sem json ou json inválido: silêncio.
+             Se já sabíamos de um APK novo, ele continua valendo. */
+          return apkInfoNovo;
+        }).then(function (info) {
+          clearTimeout(timer);
+          return info;
+        });
+      }
+      function faixaApkVisivel() {
+        var faixa = $("apk-aviso");
+        return !!faixa && !faixa.hidden;
+      }
+      function mostrarFaixaApk(info) {
+        if (!info || faixaApkDispensada) return;
+        $("apk-aviso-desc").textContent =
+          "Tem uma versão nova do aplicativo (versão " + info.nome +
+          "). Aperte em Atualizar agora pra baixar e instalar por cima.";
+        $("apk-aviso").hidden = false;
+        /* O mesmo aviso fica nas Configurações, mesmo se a
+           faixa for fechada no "Agora não". */
+        $("btn-baixar-apk").hidden = false;
+        /* TV Box: foco já no "Atualizar agora", pro OK do
+           controle funcionar direto — sem roubar o foco de quem
+           está numa folha, num jogo ou no expandido. */
+        if (ehTvBox() && !folhaAbertaTv() && !estaExpandido()) {
+          setTimeout(function () { focarTv($("btn-apk-baixar")); }, 80);
+        }
+      }
+      function fecharFaixaApk() {
+        faixaApkDispensada = true;
+        $("apk-aviso").hidden = true;
+        /* Foco estava na faixa: devolve pra página, senão as
+           setas do controle ficam sem lugar. */
+        if (ehTvBox()) setTimeout(garantirFocoTv, 60);
+      }
+      function atualizarApkAgora() {
+        if (!apkInfoNovo) return;
+        var btn = $("btn-apk-baixar");
+        btn.textContent = "Baixando...";
+        $("apk-aviso-desc").textContent =
+          "Baixando a versão " + apkInfoNovo.nome +
+          "... quando terminar, é só confirmar a instalação por cima.";
+        /* Ponte do APK: ele baixa e já abre a tela de instalar.
+           Sem a ponte (ou se ela falhar), abre o apkUrl direto. */
+        try {
+          var ponte = window.NostalAndroid;
+          if (ponte && typeof ponte.baixarEInstalar === "function") {
+            ponte.baixarEInstalar();
+            return;
+          }
+        } catch (e) {}
+        window.location.href = apkInfoNovo.url;
+      }
+      $("btn-apk-baixar").addEventListener("click", atualizarApkAgora);
+      $("btn-baixar-apk").addEventListener("click", atualizarApkAgora);
+      $("btn-apk-agora-nao").addEventListener("click", fecharFaixaApk);
+      /* Ao abrir: confere se tem aplicativo novo e avisa na tela. */
+      verificarApkNovo().then(function (info) {
+        if (info) mostrarFaixaApk(info);
+      });
+
       $("btn-procurar-atualizacao").addEventListener("click", function () {
         if (procurandoAtualizacao) return;
         var btn = this;
         var btnAtualizar = $("btn-atualizar-agora");
+        var btnApk = $("btn-baixar-apk");
         /* Tenta buscar mesmo se o aparelho disser que está
            offline (esse aviso às vezes erra); se falhar, o
-           catch abaixo mostra o aviso certo. */
+           resultado abaixo mostra o aviso certo. Procura as
+           duas coisas juntas: página nova e APK novo. */
         procurandoAtualizacao = true;
         /* aria-disabled em vez de disabled: no TV Box o foco do
            controle continua no botão enquanto procura. */
         btn.setAttribute("aria-disabled", "true");
         btn.textContent = "Procurando...";
         btnAtualizar.hidden = true;
+        btnApk.hidden = true;
         statusAtualizacao("Procurando atualização...");
         if (impressaoCodigoAtual === null) {
           impressaoCodigoAtual = impressaoCodigo(document);
@@ -5971,7 +6214,7 @@
           opcoes.signal = controlador.signal;
           timer = setTimeout(function () { controlador.abort(); }, 20000);
         }
-        fetch(urlSemCache(), opcoes).then(function (resp) {
+        var promessaPagina = fetch(urlSemCache(), opcoes).then(function (resp) {
           if (!resp.ok) throw new Error("http " + resp.status);
           return resp.text();
         }).then(function (html) {
@@ -5996,21 +6239,40 @@
           }
           /* Versão buscada mais antiga (ou sem marcador): a que
              está aberta já é a mais nova, nada pra atualizar. */
-          if (temNova) {
-            statusAtualizacao("Atualização encontrada!" +
-              (versaoBuscada && versaoBuscada > NOSTAL_VERSAO
-                ? " Nova versão de " + formatarVersao(versaoBuscada) + "."
-                : " Aperte em Atualizar agora pra pegar a versão nova."), true);
-            btnAtualizar.hidden = false;
-            if (ehTvBox()) focarTv(btnAtualizar);
-          } else {
-            statusAtualizacao("Você já está na versão mais recente (" +
-              formatarVersao(NOSTAL_VERSAO) + ").");
-          }
+          return { temNova: temNova, versaoBuscada: versaoBuscada };
         }).catch(function () {
-          statusAtualizacao(navigator.onLine === false
-            ? "Sem internet agora. Conecte e tente de novo."
-            : "Não consegui procurar agora. Tente de novo daqui a pouco.");
+          return { erro: true };
+        });
+        Promise.all([promessaPagina, verificarApkNovo()]).then(function (res) {
+          var pagina = res[0], apk = res[1];
+          var texto = "";
+          if (apk) {
+            /* APK novo: avisa aqui nas Configurações também,
+               mesmo se a faixa da tela foi fechada no
+               "Agora não". */
+            texto = "Atualização disponível! Tem uma versão nova do " +
+              "aplicativo (versão " + apk.nome + "). Aperte em " +
+              "Atualizar agora pra baixar e instalar por cima.";
+            btnApk.hidden = false;
+          }
+          if (pagina.erro) {
+            if (!apk) {
+              texto = navigator.onLine === false
+                ? "Sem internet agora. Conecte e tente de novo."
+                : "Não consegui procurar agora. Tente de novo daqui a pouco.";
+            }
+          } else if (pagina.temNova) {
+            texto += (texto ? " " : "") + "Atualização encontrada!" +
+              (pagina.versaoBuscada && pagina.versaoBuscada > NOSTAL_VERSAO
+                ? " Nova versão de " + formatarVersao(pagina.versaoBuscada) + "."
+                : " Aperte em Atualizar agora pra pegar a versão nova.");
+            btnAtualizar.hidden = false;
+          } else if (!apk) {
+            texto = "Você já está na versão mais recente (" +
+              formatarVersao(NOSTAL_VERSAO) + ").";
+          }
+          statusAtualizacao(texto, !!(apk || pagina.temNova));
+          if (ehTvBox()) focarTv(apk ? btnApk : btnAtualizar);
         }).then(function () {
           clearTimeout(timer);
           procurandoAtualizacao = false;
@@ -6350,9 +6612,8 @@
         isPlaying = false;
         ultimoEstadoPlayer = 3; /* carregando */
         wasPaused = false;
-        mostrarCobertura(true);
+        mostrarCobertura(true); /* chiado animado + som contínuo */
         burstStatic(480);
-        noiseBurst();
         /* Player dos Documentários: mesmo vídeo = seek pro
            começo; outro documentário = loadVideoById nele, do
            começo; player ainda não pronto = fila pro onReady.
@@ -6366,8 +6627,7 @@
              ou só garante play+som se já está tocando — nunca
              recarrega (propaganda nova a cada clique). */
           fecharFolha("ondemand-backdrop");
-          iniciarTelaCompleta();
-          irParaTv();
+            irParaTv();
           if (ondemandTerminou) recomecarOnDemand();
           else if (ondemandPausado) continuarOnDemand();
           else {
@@ -6401,7 +6661,6 @@
         $("play-overlay").classList.add("hidden");
         $("warn-overlay").classList.remove("visible");
         $("od-fim").classList.remove("visible");
-        iniciarTelaCompleta();
         carregarOnDemand(mesmoComErro);
         showOsd("▶ " + categoria.nome.toUpperCase(), item.titulo.toUpperCase());
         atualizarPainelOnDemand();
@@ -6457,7 +6716,6 @@
           lembrarSomAtivado();
         }
         $("od-fim").classList.remove("visible");
-        iniciarTelaCompleta();
         carregarOnDemand(tinhaErro);
         showOsd("▶ " + ondemandAtual.categoria.nome.toUpperCase(), ondemandAtual.item.titulo.toUpperCase());
         atualizarPainelOnDemand();
@@ -6594,7 +6852,6 @@
         $("btn-mute").setAttribute("aria-pressed", "false");
         $("play-overlay").classList.add("hidden");
         $("warn-overlay").classList.remove("visible");
-        iniciarTelaCompleta();
         sintonizar("canal");
         showOsd(CANAIS[canalAtual].rotulo + " " + CANAIS[canalAtual].nome.toUpperCase(),
           naGrade(agora()).programa.titulo.toUpperCase());
@@ -7763,6 +8020,14 @@
         escopo.querySelectorAll('button, input[type="range"], a[href]').forEach(function (el) {
           if (visivelTv(el)) lista.push(el);
         });
+        /* A faixa "Atualização disponível" fica acima de tudo
+           (folha, expandido): os botões dela são sempre
+           alcançáveis pelas setas e pelo OK do controle. */
+        if (faixaApkVisivel()) {
+          [$("btn-apk-baixar"), $("btn-apk-agora-nao")].forEach(function (el) {
+            if (visivelTv(el) && lista.indexOf(el) === -1) lista.push(el);
+          });
+        }
         return lista;
       }
       function primeiroVisivelTv(seletores, raiz) {
@@ -7801,6 +8066,7 @@
               return primeiroVisivelTv([".guide-close", "button"], folha);
           }
         }
+        if (faixaApkVisivel()) return $("btn-apk-baixar");
         if ($("od-fim").classList.contains("visible")) return $("od-fim-recomecar");
         if (avisoOkVisivelTv()) return $("ok-aviso");
         if ($("warn-overlay").classList.contains("visible")) return $("warn-retry");
@@ -7865,7 +8131,8 @@
         el.focus({ preventScroll: true });
         /* A rolagem acompanha o foco (painel lateral, folhas e
            página). Menu fixo e tela expandida não rolam. */
-        if (!el.closest(".bottom-nav") && !el.closest(".screen") && !estaExpandido()) {
+        if (!el.closest(".bottom-nav") && !el.closest(".screen") &&
+            !el.closest(".apk-aviso") && !estaExpandido()) {
           rolarParaFocoTv(el);
         }
         return document.activeElement === el;
@@ -7941,6 +8208,12 @@
          não há nada pra voltar (aí quem chamou decide: o APK
          minimiza, a tecla foca o Início). */
       function voltarEmCamadas() {
+        /* Faixa de atualização na tela: Voltar fecha só ela
+           (igual ao "Agora não"), sem sair de mais nada. */
+        if (faixaApkVisivel()) {
+          fecharFaixaApk();
+          return true;
+        }
         if (estaExpandido()) {
           sairExpandido(); /* TV Box: já foca o botão expandir */
           if (modoTvBox && folhaAbertaTv()) {
@@ -8204,6 +8477,14 @@
         }
         if (ok) {
           ev.preventDefault(); ev.stopPropagation();
+          /* Foco na faixa "Atualização disponível": OK escolhe o
+             botão dela direto, mesmo expandido/jogando por trás. */
+          var focoFaixa = document.activeElement;
+          if (focoFaixa && focoFaixa.closest &&
+              focoFaixa.closest(".apk-aviso") && focoFaixa.click) {
+            focoFaixa.click();
+            return;
+          }
           /* Expandido com os controles escondidos: o OK só mostra
              os controles de novo, com o foco no botão de sair —
              NÃO pausa o documentário sem querer. Pausar é só com
