@@ -1947,27 +1947,152 @@
       body.modo-tvbox .modo-btn { min-height: 78px; padding: 14px 18px; }
       body.modo-tvbox .modo-btn .modo-nome { font-size: 1.18rem; }
       body.modo-tvbox .modo-btn .modo-desc { font-size: .92rem; }
-      /* Jogos na TV: sem botões de toque (joga nas setas do
-         controle), canvas maior e instrução à vista. */
+      /* ---------- Jogos na TV Box: TELA TODA ----------
+         Antes o jogo abria pequeno, "como celular": cabeçalho,
+         barra de botões, instrução e placar empilhados comiam
+         ~300px da altura e o canvas tinha teto de largura.
+         Agora, SÓ no modo TV Box: a lista de jogos é grande
+         (3 cards lado a lado) e, ao jogar, o aparelho toma os
+         100vw x 100dvh da TV — título e botões numa faixa fina
+         no topo, instrução numa faixa fina embaixo, placar
+         grande na lateral esquerda, próxima peça grande na
+         direita (Tetris) e o tabuleiro o maior que a altura
+         deixar, sem teto de largura. Sem botões de toque
+         (joga nas setas do controle), sem menu inferior.
+         Modo Celular dos jogos: intocado. */
+      /* Lista de jogos grande e focável na TV. */
+      body.modo-tvbox:not(.jogo-inteiro) #jogos-backdrop {
+        padding: 2.5vh 2.5vw; }
+      body.modo-tvbox:not(.jogo-inteiro) .guide.jogos-guide {
+        width: min(1500px, 96vw); height: 94dvh; max-height: 94dvh;
+        display: flex; flex-direction: column; }
+      body.modo-tvbox:not(.jogo-inteiro) .guide.jogos-guide .guide-head h2 {
+        font-size: clamp(1.9rem, 4.5vh, 2.6rem); }
+      body.modo-tvbox:not(.jogo-inteiro) .guide.jogos-guide .g-sub {
+        font-size: clamp(1.02rem, 2.4vh, 1.25rem); }
+      body.modo-tvbox .jogos-lista-wrap {
+        flex: 1; min-height: 0; display: flex; align-items: center; }
+      /* Jogando, a lista some de verdade (o display:flex acima
+         não pode anular o hidden). */
+      body.modo-tvbox .jogos-lista-wrap[hidden] { display: none; }
+      body.modo-tvbox .jogos-lista {
+        width: 100%; margin-top: 0;
+        grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2vw, 28px); }
+      body.modo-tvbox .jogos-lista li { display: flex; }
+      body.modo-tvbox .jogo-card {
+        flex-direction: column; align-items: center; text-align: center;
+        justify-content: center; gap: clamp(12px, 2.4vh, 22px);
+        min-height: min(56vh, 560px); padding: clamp(20px, 4vh, 38px) 24px;
+        border-radius: 28px; }
+      body.modo-tvbox .jogo-card .j-arte {
+        width: clamp(120px, 24vh, 190px); height: clamp(120px, 24vh, 190px);
+        border-radius: 22px; }
+      body.modo-tvbox .jogo-card .j-nome {
+        font-size: clamp(1.7rem, 4.2vh, 2.4rem); }
+      body.modo-tvbox .jogo-card .j-desc {
+        font-size: clamp(1rem, 2.3vh, 1.18rem); margin-top: 8px; }
+      body.modo-tvbox .jogo-card .j-recorde {
+        font-size: clamp(1.3rem, 3vh, 1.7rem); margin-top: 10px; }
+      body.modo-tvbox .jogo-card .j-jogar {
+        font-size: 1.02rem; padding: 14px 34px; }
+      /* Jogando: tela toda da TV, menu inferior escondido. */
+      body.modo-tvbox.jogo-inteiro .bottom-nav { display: none; }
+      body.modo-tvbox.jogo-inteiro #jogos-backdrop { padding: 0; }
+      body.modo-tvbox.jogo-inteiro .guide.jogos-guide {
+        position: relative; width: 100vw; height: 100dvh;
+        max-height: none; border-radius: 0; border: none;
+        padding: 0 clamp(14px, 2vw, 36px); }
+      /* Título na faixa fina do topo, à esquerda; o ✕ sai
+         (quem sai é o Voltar do controle / botão ◀ Jogos). */
+      body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head {
+        position: absolute; top: clamp(10px, 2vh, 22px);
+        left: clamp(18px, 2.6vw, 48px); z-index: 6; }
+      body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head h2 {
+        font-size: clamp(1.7rem, 4.4vh, 2.6rem); }
+      body.modo-tvbox.jogo-inteiro #jogos-close { display: none; }
+      /* Botões na mesma faixa do topo, à direita, grandes. */
+      body.modo-tvbox.jogo-inteiro .jogo-barra {
+        position: absolute; top: clamp(10px, 2vh, 22px);
+        right: clamp(14px, 2vw, 36px); z-index: 6;
+        margin-top: 0; gap: clamp(8px, 1vw, 16px); }
+      body.modo-tvbox.jogo-inteiro .jogo-barra .rbtn {
+        min-height: clamp(50px, 7.5vh, 66px);
+        padding: 10px clamp(16px, 1.8vw, 30px);
+        font-size: clamp(1rem, 2.5vh, 1.25rem); border-radius: 16px; }
+      body.modo-tvbox.jogo-inteiro .jogo-barra #jogo-som { margin-left: 0; }
+      /* Instrução grande numa faixa fina embaixo, sem comer
+         a altura do tabuleiro. */
+      body.modo-tvbox.jogo-inteiro .jogo-instrucao {
+        display: block; position: absolute; z-index: 6;
+        bottom: clamp(8px, 1.8vh, 20px); left: 50%;
+        transform: translateX(-50%); margin: 0;
+        width: max-content; max-width: 95vw;
+        font-size: clamp(1.02rem, 2.6vh, 1.4rem); color: #f5ecd9;
+        background: rgba(0,0,0,.5); padding: 9px 24px;
+        border-radius: 999px; }
+      /* O aparelho ocupa o resto inteiro da tela (16:9),
+         reservando só as faixas do topo e de baixo. */
+      body.modo-tvbox.jogo-inteiro .jogo-tela {
+        padding-top: clamp(72px, 11vh, 104px);
+        padding-bottom: clamp(54px, 9vh, 84px);
+        box-sizing: border-box; }
+      body.modo-tvbox.jogo-inteiro .jogo-aparelho {
+        position: relative; margin-top: 0;
+        padding: clamp(10px, 2vh, 20px); border-radius: 26px; }
       body.modo-tvbox.jogo-inteiro .jogo-controles { display: none; }
-      body.modo-tvbox.jogo-inteiro .jogo-lateral { width: 98px; }
-      body.modo-tvbox.jogo-inteiro #tetris-proxima { width: 98px; height: 98px; }
-      body.modo-tvbox.jogo-inteiro .jogo-lateral .l-info { font-size: 1rem; }
-      body.modo-tvbox.jogo-inteiro .jogo-instrucao { display: block; font-size: 1.02rem; }
-      body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head h2 { font-size: 1.7rem; }
+      /* Placar grande na lateral esquerda, legível de longe,
+         fora do caminho do tabuleiro. */
+      body.modo-tvbox.jogo-inteiro .jogo-placar {
+        position: absolute; z-index: 5; margin: 0;
+        left: clamp(16px, 2.6vw, 52px); top: 50%;
+        transform: translateY(-50%);
+        flex-direction: column; align-items: flex-start;
+        gap: clamp(10px, 2.4vh, 22px); max-width: 24vw; }
+      body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos {
+        font-size: clamp(2.8rem, 9vh, 5.2rem); }
+      body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos::before {
+        display: block; font-size: clamp(1.05rem, 2.8vh, 1.5rem);
+        margin-bottom: 4px; }
+      body.modo-tvbox.jogo-inteiro .jogo-placar .p-extra {
+        font-size: clamp(1.25rem, 3.4vh, 2rem); line-height: 1.35;
+        white-space: normal; text-align: left; }
+      /* Próxima peça do Tetris grande, na lateral direita. */
+      body.modo-tvbox.jogo-inteiro .jogo-lateral {
+        width: clamp(130px, 13vw, 200px); gap: 12px;
+        align-self: center; }
+      body.modo-tvbox.jogo-inteiro .jogo-lateral .l-rotulo {
+        font-size: clamp(1.2rem, 3vh, 1.7rem); }
+      body.modo-tvbox.jogo-inteiro #tetris-proxima {
+        width: clamp(130px, 13vw, 200px);
+        height: clamp(130px, 13vw, 200px); border-radius: 16px; }
+      body.modo-tvbox.jogo-inteiro .jogo-lateral .l-info {
+        font-size: clamp(1.15rem, 3vh, 1.65rem); line-height: 1.45; }
+      /* Overlay PRONTO?/PAUSADO/FIM grande, de longe. */
+      body.modo-tvbox.jogo-inteiro .jogo-overlay { gap: clamp(14px, 3vh, 26px); }
+      body.modo-tvbox.jogo-inteiro .jogo-overlay .o-titulo {
+        font-size: clamp(2.6rem, 8vh, 4.6rem); }
+      body.modo-tvbox.jogo-inteiro .jogo-overlay .o-texto {
+        font-size: clamp(1.1rem, 2.8vh, 1.45rem); max-width: 520px; }
+      body.modo-tvbox.jogo-inteiro .jogo-overlay .rbtn {
+        min-height: clamp(58px, 8.5vh, 76px);
+        padding: 14px clamp(34px, 4vw, 56px);
+        font-size: clamp(1.15rem, 3vh, 1.5rem); border-radius: 18px; }
+      /* Tabuleiro sem teto: o maior que couber na altura
+         (e na largura) do palco, na proporção de cada jogo. */
       body.modo-tvbox.jogo-inteiro #jogo-canvas.tetris {
-        width: min(430px, calc(100vw - 160px), calc((100dvh - 300px) * 0.5)); }
+        width: min(calc(100vw - 340px), calc((100dvh - 190px) * 0.5)); }
       body.modo-tvbox.jogo-inteiro #jogo-canvas.arkanoid {
-        width: min(820px, calc(100vw - 60px), calc((100dvh - 300px) * 0.8182)); }
+        width: min(calc(100vw - 80px), calc((100dvh - 190px) * 0.8182)); }
       body.modo-tvbox.jogo-inteiro #jogo-canvas.cobra {
-        width: min(760px, calc(100vw - 60px), calc(100dvh - 330px)); }
+        width: min(calc(100vw - 80px), calc(100dvh - 190px)); }
       @supports (width: 1cqw) {
         body.modo-tvbox.jogo-inteiro #jogo-canvas.tetris {
-          width: min(430px, calc(100cqw - 96px), calc((100cqh - 6px) * 0.5)); }
+          width: min(calc(100cqw - clamp(150px, 14.5vw, 224px)),
+            calc((100cqh - 6px) * 0.5)); }
         body.modo-tvbox.jogo-inteiro #jogo-canvas.arkanoid {
-          width: min(820px, calc(100cqw - 6px), calc((100cqh - 6px) * 0.8182)); }
+          width: min(calc(100cqw - 6px), calc((100cqh - 6px) * 0.8182)); }
         body.modo-tvbox.jogo-inteiro #jogo-canvas.cobra {
-          width: min(760px, calc(100cqw - 6px), calc(100cqh - 6px)); }
+          width: min(calc(100cqw - 6px), calc(100cqh - 6px)); }
       }
       /* Foco do controle: destaque forte, sempre visível de longe. */
       body.modo-tvbox button:focus, body.modo-tvbox input[type="range"]:focus {
@@ -1999,6 +2124,37 @@
         body.modo-tvbox .temas-grade { grid-template-columns: 1fr 1fr; }
         body.modo-tvbox .revista-canais { grid-template-columns: 1fr; }
         body.modo-tvbox .od-lista .od-capa { width: 132px; }
+        /* Jogos na TV em tela estreita: lista em coluna e
+           placar/instrução de volta ao fluxo, sem sobrepor
+           o tabuleiro (a tela toda é pra TV larga). */
+        body.modo-tvbox .jogos-lista { grid-template-columns: 1fr; }
+        body.modo-tvbox .jogo-card {
+          flex-direction: row; text-align: left; justify-content: flex-start;
+          min-height: 0; padding: 16px; }
+        body.modo-tvbox .jogo-card .j-arte { width: 84px; height: 84px; }
+        body.modo-tvbox .jogo-card .j-nome { font-size: 1.4rem; }
+        body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head {
+          position: static; }
+        body.modo-tvbox.jogo-inteiro .jogo-barra {
+          position: static; margin-top: 8px; flex-wrap: wrap; }
+        body.modo-tvbox.jogo-inteiro .jogo-tela {
+          padding-top: 0; padding-bottom: 0; }
+        body.modo-tvbox.jogo-inteiro .jogo-instrucao {
+          position: static; transform: none; width: auto;
+          margin-top: 8px; border-radius: 16px; }
+        body.modo-tvbox.jogo-inteiro .jogo-placar {
+          position: static; transform: none; max-width: none;
+          flex-direction: row; align-items: baseline;
+          margin: 0 2px 8px; }
+        body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos {
+          font-size: 1.9rem; }
+        body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos::before {
+          display: inline; font-size: 1rem; }
+        body.modo-tvbox.jogo-inteiro .jogo-placar .p-extra {
+          font-size: 1.05rem; text-align: right; }
+        body.modo-tvbox.jogo-inteiro .jogo-lateral { width: 84px; }
+        body.modo-tvbox.jogo-inteiro #tetris-proxima {
+          width: 84px; height: 84px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -5594,7 +5750,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T19:15";
+      var NOSTAL_VERSAO = "2026-12-19T19:28";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -6439,9 +6595,9 @@
         $("jogos-title").textContent = info.titulo;
         $("jogos-sub").textContent = "A TV está muda enquanto você joga. Boa partida!";
         $("jogo-instrucao").textContent = document.body.classList.contains("modo-tvbox")
-          ? ({ tetris: "Setas ◀ ▶ movem, ▲ ou OK gira, ▼ desce rápido. Complete linhas pra pontuar! Voltar pausa.",
-               arkanoid: "Setas ◀ ▶ movem a raquete, OK lança a bolinha. Voltar pausa.",
-               cobra: "Setas do controle viram a cobra. Coma as maçãs pra crescer! Voltar pausa." })[nome]
+          ? ({ tetris: "Setas ◀ ▶ movem, ▲ ou OK gira, ▼ desce rápido. Complete linhas pra pontuar! Voltar volta pra lista.",
+               arkanoid: "Setas ◀ ▶ movem a raquete, OK lança a bolinha. Voltar volta pra lista.",
+               cobra: "Setas do controle viram a cobra, OK pausa. Coma as maçãs pra crescer! Voltar volta pra lista." })[nome]
           : info.instrucao;
         $("jogos-lista-wrap").hidden = true;
         $("jogo-tela").hidden = false;
@@ -7534,15 +7690,13 @@
         var folha = folhaAbertaTv();
         if (folha) {
           if (folha.id === "jogos-backdrop" && jogoAtual) {
-            if (jogoEstado === "jogando") {
-              pausarJogo();
-              setTimeout(function () { focarTv($("jogo-overlay-btn")); }, 60);
-            } else {
-              mostrarListaJogos();
-              setTimeout(function () {
-                focarTv(primeiroVisivelTv([".jogo-card"]));
-              }, 60);
-            }
+            /* Voltar dentro do jogo (jogando, pausado ou no
+               PRONTO?): sai direto pra lista de jogos, sem
+               fechar o app e sem fechar o painel. */
+            mostrarListaJogos();
+            setTimeout(function () {
+              focarTv(primeiroVisivelTv([".jogo-card"]));
+            }, 60);
             return true;
           }
           if (folha.id === "guide-backdrop") fecharGuia();
@@ -7700,11 +7854,11 @@
         }
         if (jogando) {
           /* Jogando, as setas são do jogo (teclado que já existia).
-             OK gira/lança; Voltar pausa. */
+             OK gira/lança/pausa; Voltar sai pra lista de jogos
+             (voltarEmCamadas), sem fechar o app. */
           if (voltar) {
             ev.preventDefault(); ev.stopPropagation();
-            pausarJogo();
-            setTimeout(function () { focarTv($("jogo-overlay-btn")); }, 60);
+            voltarEmCamadas();
           } else if (ok) {
             ev.preventDefault(); ev.stopPropagation();
             if (jogoAtual === "tetris") tetrisGirar();
