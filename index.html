@@ -1728,18 +1728,64 @@
       body.modo-tvbox.cinema .stage { grid-template-columns: minmax(0, 1fr);
         max-width: 1500px; margin: 0 auto; }
       body.modo-tvbox .tv { padding: 18px 20px 14px; border-radius: 28px; }
-      body.modo-tvbox .bezel { padding: 9px; border-radius: 20px; }
-      body.modo-tvbox .screen { aspect-ratio: 16 / 9; border-radius: 16px; }
+      body.modo-tvbox .bezel { padding: 9px; border-radius: 20px;
+        box-shadow: 0 2px 0 rgba(255,255,255,.14); }
+      body.modo-tvbox .screen { aspect-ratio: 16 / 9; height: auto; }
       /* Tela já é 16:9: sem o zoom de preenchimento da tela 4:3.
-         Transform/filter em iframe de vídeo (ou nos pais dele)
-         causa TELA PRETA em WebView de TV/Fire OS — o vídeo toca
-         mas a imagem não aparece. No TV Box, nada de transform
-         nem filter no caminho do player, e sem overlays CRT/
-         vinheta sobre o vídeo. */
+         TELA PRETA no WebView do Fire Stick (som toca, imagem
+         não aparece): a superfície de vídeo de TV/Fire OS quebra
+         com qualquer efeito de composição no caminho do iframe —
+         transform, filter, border-radius com overflow hidden
+         cortando os cantos, clip-path, máscara, opacity,
+         will-change, contain etc. nos pais do player. Por isso,
+         no TV Box o caminho inteiro (.wrap → .stage → .tv →
+         .bezel → .screen → #player-slot → iframe) fica o mais
+         simples possível: tudo isso desligado com !important,
+         raio só na moldura externa (.tv/.bezel, sem overflow),
+         tela/slot/iframe quadrados e sem corte, iframe em bloco
+         com largura/altura 100% explícitas e fundo preto só
+         atrás do vídeo. Sem overlays CRT/vinheta sobre o vídeo.
+         No modo Celular nada disto vale. */
+      body.modo-tvbox:not(.expandido):not(.jogo-inteiro) { overflow-x: visible; }
+      body.modo-tvbox .wrap, body.modo-tvbox .stage,
       body.modo-tvbox .tv, body.modo-tvbox .bezel,
-      body.modo-tvbox .screen { transform: none !important; filter: none !important; }
-      body.modo-tvbox #player-slot, body.modo-tvbox #player-slot iframe,
-      body.modo-tvbox .screen iframe { transform: none !important; filter: none !important; }
+      body.modo-tvbox .screen, body.modo-tvbox #player-slot,
+      body.modo-tvbox #player-slot iframe,
+      body.modo-tvbox .screen iframe {
+        overflow: visible !important;
+        clip-path: none !important; -webkit-clip-path: none !important;
+        mask: none !important; -webkit-mask: none !important;
+        mask-image: none !important; -webkit-mask-image: none !important;
+        opacity: 1 !important;
+        transform: none !important; -webkit-transform: none !important;
+        filter: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        will-change: auto !important;
+        contain: none !important;
+        content-visibility: visible !important;
+        perspective: none !important;
+        mix-blend-mode: normal !important;
+        isolation: auto !important;
+        animation: none !important; transition: none !important; }
+      body.modo-tvbox .screen, body.modo-tvbox #player-slot,
+      body.modo-tvbox #player-slot iframe,
+      body.modo-tvbox .screen iframe { border-radius: 0 !important; }
+      body.modo-tvbox .screen { background: #000; box-shadow: none !important; }
+      body.modo-tvbox #player-slot {
+        display: block; position: absolute; inset: 0;
+        width: 100%; height: 100%; margin: 0; padding: 0;
+        background: #000; box-shadow: none !important; }
+      body.modo-tvbox #player-slot iframe,
+      body.modo-tvbox .screen iframe {
+        display: block !important; position: absolute; inset: 0;
+        width: 100% !important; height: 100% !important;
+        min-width: 0 !important; min-height: 0 !important;
+        max-width: none !important; max-height: none !important;
+        aspect-ratio: auto !important;
+        margin: 0 !important; padding: 0 !important;
+        border: 0 !important; background: #000;
+        box-shadow: none !important; }
       body.modo-tvbox .crt, body.modo-tvbox .glass { display: none !important; }
       body.modo-tvbox .remote { margin-top: 12px; }
       body.modo-tvbox .remote .pbtn { font-size: .95rem; gap: 6px; border-radius: 18px; }
