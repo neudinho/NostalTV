@@ -106,6 +106,17 @@
          as barras (e as laterais do quadro 16:9), sem distorcer.
          Vale igual pra todos os canais; a tela corta o excesso. */
       #player-slot { transform: scale(1.3334); transform-origin: center center; }
+      /* Um player persistente por canal (CH 01–CH 05) + um dos
+         Documentários, cada um na sua caixinha dentro do
+         #player-slot: só a do canal atual fica visível; as
+         outras ficam escondidas (visibility, nunca opacity/
+         transform no caminho do iframe — tela preta no Fire
+         Stick), pausadas e mutadas. Trocar de canal mostra a
+         caixinha do destino e só dá seek no episódio já
+         carregado nela, sem recarregar vídeo (recarregar =
+         propaganda nova a cada troca). */
+      .player-canal { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .player-canal iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
       #static-canvas { position: absolute; inset: 0; width: 100%; height: 100%;
         image-rendering: pixelated; display: none; z-index: 3; }
       .screen.show-static #static-canvas { display: block; }
@@ -1781,6 +1792,7 @@
       body.modo-tvbox .wrap, body.modo-tvbox .stage,
       body.modo-tvbox .tv, body.modo-tvbox .bezel,
       body.modo-tvbox .screen, body.modo-tvbox #player-slot,
+      body.modo-tvbox .player-canal,
       body.modo-tvbox #player-slot iframe,
       body.modo-tvbox .screen iframe {
         overflow: visible !important;
@@ -1800,6 +1812,7 @@
         isolation: auto !important;
         animation: none !important; transition: none !important; }
       body.modo-tvbox .screen, body.modo-tvbox #player-slot,
+      body.modo-tvbox .player-canal,
       body.modo-tvbox #player-slot iframe,
       body.modo-tvbox .screen iframe { border-radius: 0 !important; }
       body.modo-tvbox .screen { background: #000; box-shadow: none !important; }
@@ -3077,22 +3090,40 @@
       var jaTocou = false;        // o vídeo já chegou a tocar nesta visita
       var ultimoEstadoPlayer = null;
       var autoplayTimer = null;
-      var player = null;          // YT.Player
+      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 05) + um dos
+         Documentários ("ondemand"), criados na primeira visita
+         a cada um e mantidos vivos: os que não estão na tela
+         ficam pausados, mutados e escondidos atrás do
+         chiado/moldura. Trocar de canal mostra o player do
+         destino e, se o episódio da grade é o mesmo já
+         carregado nele, só dá seek pro ponto sincronizado +
+         play — seek no mesmo vídeo não chama propaganda nova.
+         Vídeo novo só carrega (loadVideoById) quando o episódio
+         da grade mudou desde a última visita àquele canal:
+         propaganda no máximo 1 vez por canal/episódio, não a
+         cada troca (loadVideoById de vídeo monetizado chamava
+         a mesma propaganda a cada troca, mesmo reaproveitando
+         um player só). As variáveis abaixo (player, playerReady,
+         iframeEl, playerCarregadoId, cargaPendente) apontam
+         sempre pro slot ATIVO — ativarSlot() troca o apontamento
+         e pausa/esconde o anterior, então o resto do código
+         (som, vigia, rádio, jogos, controles) segue mexendo só
+         no player da tela, e só um áudio toca por vez. */
+      var playersPorChave = {};   // chave do canal/"ondemand" -> slot
+      var chavePlayerAtiva = null; // chave do slot que está na tela
+      var player = null;          // YT.Player do slot ativo
       var playerReady = false;
       var apiReady = false;
       var iframeEl = null;
       var currentId = null;       // id do vídeo sintonizado
-      var playerCarregadoId = null; // id que o player já carregou (reusar sem recarregar = sem propaganda nova)
-      /* UM único player pra tudo: troca de canal, virada de
-         episódio, Documentários e volta pra TV ao vivo carregam
-         o vídeo novo NO MESMO player (loadVideoById), sem
-         recriar o iframe — iframe novo é propaganda nova, sempre
-         a mesma. Se o player ainda não ficou pronto (API do
+      var playerCarregadoId = null; // id já carregado no slot ativo (seek sem recarregar = sem propaganda nova)
+      /* Se o player do slot ativo ainda não ficou pronto (API do
          YouTube carregando, comum no Fire Stick), a carga fica
-         nesta fila e entra no mesmo player assim que ele
-         responder (onReady), em vez de recriar o iframe na hora.
-         Recriar só como último recurso: vigia da tela preta
-         (máx. 1 vez por sintonia) ou se a API nunca responder. */
+         nesta fila e entra nele assim que ele responder
+         (onReady), em vez de recriar o iframe na hora. Recriar
+         iframe só como último recurso, e só no slot ativo:
+         vigia da tela preta (máx. 1 vez por sintonia) ou se a
+         API nunca responder. */
       var cargaPendente = null;   // { id, inicio, forcar, aoVivo } aguardando o player
       var cargaPendenteTimer = null; // prazo do último recurso da fila
       var failedIds = {};         // vídeos que deram erro de incorporação nesta sessão
@@ -3443,25 +3474,110 @@
           "&start=" + Math.max(0, Math.floor(startSeg));
       }
       /* Sem legenda nenhuma: a preferência salva do YouTube pode ligar
-         a legenda automática sozinha, então desliga de verdade. */
-      function desligarLegendas() {
-        if (!player) return;
-        try { player.unloadModule("captions"); } catch (e) {}
-        try { player.setOption("captions", "track", {}); } catch (e) {}
+         a legenda automática sozinha, então desliga de verdade.
+         Sem argumento, desliga no player da tela (slot ativo). */
+      function desligarLegendas(p) {
+        p = p || player;
+        if (!p) return;
+        try { p.unloadModule("captions"); } catch (e) {}
+        try { p.setOption("captions", "track", {}); } catch (e) {}
       }
-      /* Cria o iframe do player. Só acontece na primeiríssima
-         sintonia e como último recurso (vigia da tela preta,
-         máx. 1 vez por sintonia, ou API que nunca respondeu):
-         todo o resto carrega no player que já existe, via
-         carregarVideoNoPlayer(), porque iframe novo chama a
-         mesma propaganda de novo a cada troca. */
+      /* ---------- slots: um player persistente por canal ----------
+         Cada slot guarda o seu iframe/player e o episódio já
+         carregado nele. ativarSlot(chave) é a troca de canal de
+         verdade: salva o estado do slot que sai nas variáveis
+         dele, pausa + muta + esconde ele, mostra o slot do
+         destino (criando na primeira visita) e aponta as
+         variáveis globais pra ele. Quem chama em seguida
+         (sintonizar/carregarOnDemand) decide seek ou carga:
+         mesmo episódio já carregado = só seek + play, sem
+         propaganda nova; episódio mudou = loadVideoById só
+         naquele slot. Evento de slot escondido nunca mexe na
+         tela: se ele tentar tocar escondido, pausa de novo. */
+      function slotAtivo() {
+        return chavePlayerAtiva ? playersPorChave[chavePlayerAtiva] : null;
+      }
+      function chaveDoPlayerAtual() {
+        return modoOnDemand ? "ondemand" : canalAtual;
+      }
+      function salvarSlotAtivo() {
+        var s = slotAtivo();
+        if (!s) return;
+        s.player = player;
+        s.ready = playerReady;
+        s.iframe = iframeEl;
+        s.carregadoId = playerCarregadoId;
+        s.pendente = cargaPendente;
+        s.pendenteTimer = cargaPendenteTimer;
+      }
+      function pausarSlot(s) {
+        if (!s || !s.player) return;
+        try { s.player.mute(); } catch (e) {}
+        try { s.player.pauseVideo(); } catch (e) {}
+      }
+      function ativarSlot(chave) {
+        if (chavePlayerAtiva === chave && playersPorChave[chave]) {
+          return playersPorChave[chave]; /* já é o da tela: nada muda */
+        }
+        var anterior = slotAtivo();
+        salvarSlotAtivo();
+        if (anterior) {
+          /* Sai da tela pausado e mutado: um áudio só por vez e
+             nenhum vídeo escondido gastando banda. O episódio
+             fica carregado nele pra volta ser só seek + play. */
+          pausarSlot(anterior);
+          anterior.wrap.style.visibility = "hidden";
+          anterior.wrap.style.zIndex = "1";
+        }
+        var slot = playersPorChave[chave];
+        if (!slot) {
+          slot = {
+            chave: chave,
+            wrap: document.createElement("div"),
+            iframe: null, player: null, ready: false,
+            carregadoId: null, pendente: null, pendenteTimer: null
+          };
+          slot.wrap.className = "player-canal";
+          slot.wrap.setAttribute("aria-hidden", "true");
+          $("player-slot").appendChild(slot.wrap);
+          playersPorChave[chave] = slot;
+        }
+        chavePlayerAtiva = chave;
+        slot.wrap.style.visibility = "visible";
+        slot.wrap.style.zIndex = "2";
+        player = slot.player;
+        playerReady = slot.ready;
+        iframeEl = slot.iframe;
+        playerCarregadoId = slot.carregadoId;
+        cargaPendente = slot.pendente;
+        cargaPendenteTimer = slot.pendenteTimer;
+        /* O slot que entra estava pausado: quem sintoniza em
+           seguida mostra o chiado e arma o vigia até o PLAYING
+           dele, igual a uma troca de canal de TV. */
+        isPlaying = false;
+        wasPaused = false;
+        ultimoEstadoPlayer = null;
+        return slot;
+      }
+      /* Cria o iframe dentro do slot ATIVO. Só acontece na
+         primeira visita àquele canal/Documentários e como
+         último recurso (vigia da tela preta, máx. 1 vez por
+         sintonia, ou API que nunca respondeu): todo o resto
+         reaproveita o player do slot, via
+         carregarVideoNoPlayer(), porque iframe novo (ou
+         loadVideoById) chama a mesma propaganda de novo. Os
+         outros slots nem são tocados: seguem pausados e
+         escondidos com o episódio deles carregado. */
       function criarIframe(id, startSeg) {
-        var slot = $("player-slot");
-        slot.innerHTML = "";
+        var slot = slotAtivo() || ativarSlot(chaveDoPlayerAtual());
+        slot.wrap.innerHTML = "";
         player = null; playerReady = false;
+        slot.player = null; slot.ready = false;
         cargaPendente = null; /* o iframe novo já nasce com este vídeo */
+        slot.pendente = null;
         clearTimeout(cargaPendenteTimer);
         playerCarregadoId = id;
+        slot.carregadoId = id;
         iframeEl = document.createElement("iframe");
         /* Sem este atributo o YouTube mostra "Erro 153 — erro de
            configuração do player de vídeo" em páginas incorporadas. */
@@ -3474,16 +3590,33 @@
           ? ondemandAtual.item.titulo + " — " + ondemandAtual.categoria.nome + " NostalTV"
           : CANAIS[canalAtual].rotulo + " " + CANAIS[canalAtual].nome + " — NostalTV";
         iframeEl.src = embedUrl(id, startSeg);
-        slot.appendChild(iframeEl);
-        if (apiReady) envolverPlayer();
+        slot.iframe = iframeEl;
+        slot.wrap.appendChild(iframeEl);
+        if (apiReady) envolverPlayer(slot);
       }
-      function envolverPlayer() {
-        if (!iframeEl || player || !window.YT || !YT.Player) return;
-        player = new YT.Player(iframeEl, {
+      /* Liga a API do YouTube no iframe de UM slot. Os eventos
+         carregam o slot junto: evento de slot escondido não
+         mexe na tela nem no som (só garante ele pausado/mutado
+         se tentar tocar escondido); evento do slot ativo segue
+         o caminho de sempre. */
+      function envolverPlayer(slot) {
+        slot = slot || slotAtivo();
+        if (!slot || !slot.iframe || slot.player || !window.YT || !YT.Player) return;
+        slot.player = new YT.Player(slot.iframe, {
           events: {
             onReady: function () {
+              slot.ready = true;
+              desligarLegendas(slot.player);
+              if (slot !== slotAtivo()) {
+                /* Ficou pronto já escondido (trocou de canal
+                   enquanto carregava): pausa e muta, sem tocar
+                   escondido nem gastar banda. O episódio fica
+                   carregado pra volta ser só seek + play. */
+                pausarSlot(slot);
+                return;
+              }
+              player = slot.player;
               playerReady = true;
-              desligarLegendas();
               /* Carga que ficou na fila enquanto o player não
                  respondia (troca de canal/documentário nesse
                  meio-tempo): entra agora, neste mesmo player,
@@ -3517,14 +3650,20 @@
               agendarTentativasSom();
               if (!jaTocou) agendarVerificacaoAutoplay(somLembrado ? 10000 : 8000);
             },
-            onStateChange: onPlayerState,
-            onError: onPlayerError
+            onStateChange: function (ev) { onPlayerState(slot, ev); },
+            onError: function (ev) { onPlayerError(slot, ev); }
           }
         });
+        if (slot === slotAtivo()) player = slot.player;
       }
       window.onYouTubeIframeAPIReady = function () {
         apiReady = true;
-        envolverPlayer();
+        /* Envolve todos os slots que já têm iframe (normalmente
+           só o primeiro canal); slot escondido que ficar pronto
+           pausa/muta sozinho no onReady dele. */
+        Object.keys(playersPorChave).forEach(function (chave) {
+          envolverPlayer(playersPorChave[chave]);
+        });
       };
       (function loadApi() {
         var s = document.createElement("script");
@@ -3532,20 +3671,24 @@
         document.head.appendChild(s);
       })();
 
-      /* Carrega um vídeo NO ÚNICO player que já existe — é o
-         caminho de toda troca: canal, virada de episódio,
-         Documentários (do começo) e volta pra TV ao vivo (no
-         ponto sincronizado). Mesmo vídeo já carregado = só seek
-         + play; vídeo diferente = loadVideoById no mesmo
-         player. Nunca recria o iframe aqui: iframe novo é
-         propaganda nova a cada troca, sempre a mesma.
-         Player ainda não pronto (API carregando): a carga fica
-         na fila (cargaPendente) e o onReady aplica ela neste
-         mesmo player. Só se a API nunca responder (prazo abaixo)
-         é que recria o iframe, uma única vez nesta sintonia —
-         e marca o vigia pra ele não recriar de novo. */
+      /* Carrega um vídeo no player DO CANAL (ou dos
+         Documentários) — é o caminho de toda troca: canal,
+         virada de episódio, Documentários (do começo) e volta
+         pra TV ao vivo (no ponto sincronizado). Primeiro
+         ativarSlot() mostra o slot do destino e pausa/esconde
+         o anterior. Mesmo episódio já carregado naquele slot =
+         só seek + play (seek não chama propaganda); episódio
+         diferente do que estava nele = loadVideoById só
+         naquele slot (propaganda no máximo 1 vez por
+         canal/episódio). Nunca recria o iframe aqui.
+         Player do slot ainda não pronto (API carregando): a
+         carga fica na fila (cargaPendente) e o onReady aplica
+         ela nele. Só se a API nunca responder (prazo abaixo) é
+         que recria o iframe do slot ativo, uma única vez nesta
+         sintonia — e marca o vigia pra ele não recriar de novo. */
       function carregarVideoNoPlayer(id, inicio, forcarRecarregar, aoVivo) {
-        if (!iframeEl) { criarIframe(id, inicio); return; } /* primeiríssima vez */
+        ativarSlot(chaveDoPlayerAtual());
+        if (!iframeEl) { criarIframe(id, inicio); return; } /* primeira visita a este canal */
         if (playerReady && player && player.loadVideoById) {
           cargaPendente = null;
           clearTimeout(cargaPendenteTimer);
@@ -3573,15 +3716,21 @@
           }
           return;
         }
-        /* Player ainda não respondeu: fila, sem recriar nada.
-           O áudio do vídeo anterior não vaza atrás do chiado. */
+        /* Player deste slot ainda não respondeu: fila, sem
+           recriar nada. O áudio dele não vaza atrás do chiado. */
         if (player && playerCarregadoId !== id) {
           try { player.mute(); } catch (e) {}
         }
-        if (apiReady && !player) envolverPlayer();
+        if (apiReady && !player) envolverPlayer(slotAtivo());
         cargaPendente = { id: id, inicio: inicio, forcar: !!forcarRecarregar, aoVivo: !!aoVivo };
         clearTimeout(cargaPendenteTimer);
+        var slotDaFila = slotAtivo();
         cargaPendenteTimer = setTimeout(function () {
+          /* Trocou de canal nesse meio-tempo: não recria iframe
+             escondido (tocaria propaganda atrás da tela). A
+             fila fica guardada no slot e a volta a ele
+             sintoniza de novo pelo relógio. */
+          if (slotDaFila !== slotAtivo()) return;
           if (!cargaPendente || playerReady) return;
           /* A API nunca respondeu: último recurso, uma única
              vez nesta sintonia, no ponto certo do relógio. */
@@ -3799,15 +3948,17 @@
       /* Sintoniza no ponto exato da grade ao vivo. Sintonizar é
          sempre voltar pra TV ao vivo: se estava no ON DEMAND,
          sai dele antes (quem chama já decidiu voltar).
-         Se o episódio da grade é o MESMO vídeo que o player já
-         carregou, reusa ele: só seek pro ponto ao vivo + play,
-         sem loadVideoById/iframe novo — recarregar o mesmo vídeo
-         era chamar a mesma propaganda de novo a cada clique,
-         sincronização ou queda pro mutado. Vídeo diferente
-         carrega no mesmo player (loadVideoById), sem recriar o
-         iframe. */
+         Mostra o player persistente DESTE canal (pausando e
+         escondendo o do canal/Documentários que sai). Se o
+         episódio da grade é o MESMO já carregado nele, reusa:
+         só seek pro ponto ao vivo + play, sem loadVideoById/
+         iframe novo — recarregar chamava a mesma propaganda a
+         cada troca de canal. Só carrega vídeo novo nele
+         (loadVideoById) se o episódio da grade mudou desde a
+         última visita a este canal. */
       function sintonizar(motivo) {
         if (modoOnDemand) sairOnDemandSilencioso();
+        ativarSlot(canalAtual);
         var g = naGrade(agora());
         var mesmoVideo = playerReady && player && player.seekTo &&
           playerCarregadoId === g.programa.id;
@@ -3823,10 +3974,10 @@
           burstStatic(480);
           if (motivo !== "silencioso") noiseBurst();
         }
-        /* Mesmo player sempre: mesmo vídeo = seek pro ponto ao
-           vivo; episódio/canal diferente = loadVideoById nele;
-           player ainda não pronto = fila pro onReady. Sem
-           recriar iframe (propaganda nova a cada troca). */
+        /* Player deste canal: mesmo episódio já carregado nele
+           = seek pro ponto ao vivo; episódio mudou desde a
+           última visita = loadVideoById nele; player ainda não
+           pronto = fila pro onReady. Sem recriar iframe. */
         carregarVideoNoPlayer(g.programa.id, g.offset, false, true);
         showOsd("▶ PLAY", g.programa.titulo.toUpperCase());
         atualizarPainel(g);
@@ -3836,7 +3987,15 @@
         if (!jaTocandoMesmo) armarVigiaTv();
       }
 
-      function onPlayerState(ev) {
+      function onPlayerState(slot, ev) {
+        if (slot !== slotAtivo()) {
+          /* Player escondido (outro canal/Documentários): não
+             mexe em tela, som nem estado — só garante que ele
+             continua pausado e mutado se tentar tocar sozinho
+             (autoplay atrasado, fim de propaganda etc.). */
+          if (ev.data === 1) pausarSlot(slot);
+          return;
+        }
         var st = ev.data;
         ultimoEstadoPlayer = st;
         if (st === 1) { /* tocando */
@@ -3975,7 +4134,14 @@
         }
       }
 
-      function onPlayerError() {
+      function onPlayerError(slot) {
+        if (slot !== slotAtivo()) {
+          /* Erro em player escondido: só marca o episódio dele
+             como não-reusável (na volta a esse canal carrega de
+             novo); a tela atual não é afetada. */
+          slot.carregadoId = null;
+          return;
+        }
         playerCarregadoId = null; /* vídeo com erro não se reusa com seek */
         if (modoOnDemand) {
           /* Vídeo escolhido não tocou: avisa na tela e oferece
@@ -5016,6 +5182,7 @@
            na tela seguem o caminho normal de troca abaixo. */
         if (canal === canalAtual && started && !modoOnDemand &&
             !radioAtiva && !jogosAtivo && playerCarregadoId &&
+            chavePlayerAtiva === canal &&
             !$("warn-overlay").classList.contains("visible")) {
           ligarAudio();
           $("play-overlay").classList.add("hidden");
@@ -5670,12 +5837,16 @@
         esconderExpandir();
       }
       function carregarOnDemand(forcarRecarregar) {
-        /* Toca do começo, sem legenda, com o volume/mudo atuais.
-           Se é o mesmo vídeo que o player já carregou (recomeçar,
-           "do começo", assistir de novo), só seek pro zero + play
-           no mesmo player — recarregar chamava a mesma propaganda
-           de novo. Recarrega de verdade só vídeo diferente ou
-           depois de erro (forcarRecarregar). */
+        /* Toca do começo, sem legenda, com o volume/mudo atuais,
+           no player persistente dos Documentários (o do canal
+           ao vivo pausa e fica escondido com o episódio dele
+           carregado — voltar pra TV é só seek + play nele, sem
+           recarregar). Se é o mesmo vídeo já carregado aqui
+           (recomeçar, "do começo", assistir de novo), só seek
+           pro zero + play — recarregar chamava a mesma
+           propaganda de novo. Recarrega de verdade só vídeo
+           diferente ou depois de erro (forcarRecarregar). */
+        ativarSlot("ondemand");
         odArrastandoBarra = false;
         odBarraAlvo = null;
         odBarraPendente = null;
@@ -5687,10 +5858,10 @@
         mostrarCobertura();
         burstStatic(480);
         noiseBurst();
-        /* Mesmo player sempre: mesmo vídeo = seek pro começo;
-           outro documentário = loadVideoById nele, do começo;
-           player ainda não pronto = fila pro onReady. Sem
-           recriar iframe (propaganda nova a cada abertura). */
+        /* Player dos Documentários: mesmo vídeo = seek pro
+           começo; outro documentário = loadVideoById nele, do
+           começo; player ainda não pronto = fila pro onReady.
+           Sem recriar iframe (propaganda nova a cada abertura). */
         carregarVideoNoPlayer(ondemandAtual.item.id, 0, forcarRecarregar, false);
         armarVigiaTv(); /* TV Box: documentário preto sem PLAYING se resolve */
       }
