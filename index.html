@@ -3083,6 +3083,18 @@
       var iframeEl = null;
       var currentId = null;       // id do vídeo sintonizado
       var playerCarregadoId = null; // id que o player já carregou (reusar sem recarregar = sem propaganda nova)
+      /* UM único player pra tudo: troca de canal, virada de
+         episódio, Documentários e volta pra TV ao vivo carregam
+         o vídeo novo NO MESMO player (loadVideoById), sem
+         recriar o iframe — iframe novo é propaganda nova, sempre
+         a mesma. Se o player ainda não ficou pronto (API do
+         YouTube carregando, comum no Fire Stick), a carga fica
+         nesta fila e entra no mesmo player assim que ele
+         responder (onReady), em vez de recriar o iframe na hora.
+         Recriar só como último recurso: vigia da tela preta
+         (máx. 1 vez por sintonia) ou se a API nunca responder. */
+      var cargaPendente = null;   // { id, inicio, forcar, aoVivo } aguardando o player
+      var cargaPendenteTimer = null; // prazo do último recurso da fila
       var failedIds = {};         // vídeos que deram erro de incorporação nesta sessão
       var volume = 100;
       var muted = false;          // abre tentando tocar COM som; se bloquear, cai pro mutado
@@ -3437,10 +3449,18 @@
         try { player.unloadModule("captions"); } catch (e) {}
         try { player.setOption("captions", "track", {}); } catch (e) {}
       }
+      /* Cria o iframe do player. Só acontece na primeiríssima
+         sintonia e como último recurso (vigia da tela preta,
+         máx. 1 vez por sintonia, ou API que nunca respondeu):
+         todo o resto carrega no player que já existe, via
+         carregarVideoNoPlayer(), porque iframe novo chama a
+         mesma propaganda de novo a cada troca. */
       function criarIframe(id, startSeg) {
         var slot = $("player-slot");
         slot.innerHTML = "";
         player = null; playerReady = false;
+        cargaPendente = null; /* o iframe novo já nasce com este vídeo */
+        clearTimeout(cargaPendenteTimer);
         playerCarregadoId = id;
         iframeEl = document.createElement("iframe");
         /* Sem este atributo o YouTube mostra "Erro 153 — erro de
@@ -3464,6 +3484,24 @@
             onReady: function () {
               playerReady = true;
               desligarLegendas();
+              /* Carga que ficou na fila enquanto o player não
+                 respondia (troca de canal/documentário nesse
+                 meio-tempo): entra agora, neste mesmo player,
+                 sem recriar iframe. Ao vivo, o ponto é
+                 recalculado pelo relógio na hora de aplicar. */
+              if (cargaPendente) {
+                var pendente = cargaPendente;
+                cargaPendente = null;
+                clearTimeout(cargaPendenteTimer);
+                if (pendente.aoVivo && !modoOnDemand) {
+                  var gPend = naGrade(agora());
+                  pendente.id = gPend.programa.id;
+                  pendente.inicio = gPend.offset;
+                  currentId = pendente.id;
+                }
+                carregarVideoNoPlayer(pendente.id, pendente.inicio,
+                  pendente.forcar, pendente.aoVivo);
+              }
               aplicarVolume(); /* volume 100 e unMute() na tentativa com som */
               if (started && !(modoOnDemand && ondemandPausado)) {
                 try {
@@ -3493,6 +3531,73 @@
         s.src = "https://www.youtube.com/iframe_api";
         document.head.appendChild(s);
       })();
+
+      /* Carrega um vídeo NO ÚNICO player que já existe — é o
+         caminho de toda troca: canal, virada de episódio,
+         Documentários (do começo) e volta pra TV ao vivo (no
+         ponto sincronizado). Mesmo vídeo já carregado = só seek
+         + play; vídeo diferente = loadVideoById no mesmo
+         player. Nunca recria o iframe aqui: iframe novo é
+         propaganda nova a cada troca, sempre a mesma.
+         Player ainda não pronto (API carregando): a carga fica
+         na fila (cargaPendente) e o onReady aplica ela neste
+         mesmo player. Só se a API nunca responder (prazo abaixo)
+         é que recria o iframe, uma única vez nesta sintonia —
+         e marca o vigia pra ele não recriar de novo. */
+      function carregarVideoNoPlayer(id, inicio, forcarRecarregar, aoVivo) {
+        if (!iframeEl) { criarIframe(id, inicio); return; } /* primeiríssima vez */
+        if (playerReady && player && player.loadVideoById) {
+          cargaPendente = null;
+          clearTimeout(cargaPendenteTimer);
+          if (!forcarRecarregar && playerCarregadoId === id && player.seekTo) {
+            try {
+              player.seekTo(Math.floor(inicio), true);
+              desligarLegendas();
+              aplicarVolume();
+              if (!radioAtiva && !jogosAtivo) tocarAtual();
+              return;
+            } catch (e) { /* seek falhou: tenta carregar no mesmo player */ }
+          }
+          try {
+            player.loadVideoById({ videoId: id, startSeconds: Math.floor(inicio) });
+            playerCarregadoId = id;
+            desligarLegendas();
+            aplicarVolume();
+          } catch (e) {
+            /* Player quebrado de verdade: último recurso, 1 vez
+               nesta sintonia (o vigia não recria outra). */
+            vigiaTvRecriou = true;
+            vigiaTvUltimaRecriacao = Date.now();
+            criarIframe(id, inicio);
+            armarVigiaTv(); /* vigia de olho no player novo, sem recriar */
+          }
+          return;
+        }
+        /* Player ainda não respondeu: fila, sem recriar nada.
+           O áudio do vídeo anterior não vaza atrás do chiado. */
+        if (player && playerCarregadoId !== id) {
+          try { player.mute(); } catch (e) {}
+        }
+        if (apiReady && !player) envolverPlayer();
+        cargaPendente = { id: id, inicio: inicio, forcar: !!forcarRecarregar, aoVivo: !!aoVivo };
+        clearTimeout(cargaPendenteTimer);
+        cargaPendenteTimer = setTimeout(function () {
+          if (!cargaPendente || playerReady) return;
+          /* A API nunca respondeu: último recurso, uma única
+             vez nesta sintonia, no ponto certo do relógio. */
+          var pendente = cargaPendente;
+          cargaPendente = null;
+          vigiaTvRecriou = true; /* vigia não recria de novo */
+          vigiaTvUltimaRecriacao = Date.now();
+          if (pendente.aoVivo && !modoOnDemand) {
+            var g = naGrade(agora());
+            currentId = g.programa.id;
+            criarIframe(g.programa.id, g.offset);
+          } else {
+            criarIframe(pendente.id, pendente.inicio);
+          }
+        }, 6000);
+      }
 
       function posicaoAtual() {
         if (playerReady && player) {
@@ -3556,7 +3661,11 @@
       }
       function armarVigiaTv() {
         if (!ehTvBox()) return;
-        vigiaTvRecriou = false;
+        /* Se o último recurso acabou de recriar o player nesta
+           sintonia (exceção/API muda), o vigia não recria outra
+           vez: no máximo 1 iframe novo por sintonia. */
+        vigiaTvRecriou = vigiaTvRecriou &&
+          (Date.now() - vigiaTvUltimaRecriacao < 20000);
         vigiaTvTocou = false;
         vigiaTvTentativas = 0;
         esconderAvisoOkTv();
@@ -3714,23 +3823,11 @@
           burstStatic(480);
           if (motivo !== "silencioso") noiseBurst();
         }
-        if (mesmoVideo) {
-          try {
-            player.seekTo(Math.floor(g.offset), true);
-            desligarLegendas();
-            aplicarVolume();
-            if (!radioAtiva && !jogosAtivo) tocarAtual();
-          } catch (e) { criarIframe(g.programa.id, g.offset); }
-        } else if (playerReady && player && player.loadVideoById) {
-          try {
-            player.loadVideoById({ videoId: g.programa.id, startSeconds: Math.floor(g.offset) });
-            playerCarregadoId = g.programa.id;
-            desligarLegendas();
-            aplicarVolume();
-          } catch (e) { criarIframe(g.programa.id, g.offset); }
-        } else {
-          criarIframe(g.programa.id, g.offset);
-        }
+        /* Mesmo player sempre: mesmo vídeo = seek pro ponto ao
+           vivo; episódio/canal diferente = loadVideoById nele;
+           player ainda não pronto = fila pro onReady. Sem
+           recriar iframe (propaganda nova a cada troca). */
+        carregarVideoNoPlayer(g.programa.id, g.offset, false, true);
         showOsd("▶ PLAY", g.programa.titulo.toUpperCase());
         atualizarPainel(g);
         if ($("guide-backdrop").classList.contains("open")) montarGuia();
@@ -5590,24 +5687,11 @@
         mostrarCobertura();
         burstStatic(480);
         noiseBurst();
-        if (!forcarRecarregar && playerReady && player && player.seekTo &&
-            playerCarregadoId === ondemandAtual.item.id) {
-          try {
-            player.seekTo(0, true);
-            desligarLegendas();
-            aplicarVolume();
-            tocarAtual();
-          } catch (e) { criarIframe(ondemandAtual.item.id, 0); }
-        } else if (playerReady && player && player.loadVideoById) {
-          try {
-            player.loadVideoById({ videoId: ondemandAtual.item.id, startSeconds: 0 });
-            playerCarregadoId = ondemandAtual.item.id;
-            desligarLegendas();
-            aplicarVolume();
-          } catch (e) { criarIframe(ondemandAtual.item.id, 0); }
-        } else {
-          criarIframe(ondemandAtual.item.id, 0);
-        }
+        /* Mesmo player sempre: mesmo vídeo = seek pro começo;
+           outro documentário = loadVideoById nele, do começo;
+           player ainda não pronto = fila pro onReady. Sem
+           recriar iframe (propaganda nova a cada abertura). */
+        carregarVideoNoPlayer(ondemandAtual.item.id, 0, forcarRecarregar, false);
         armarVigiaTv(); /* TV Box: documentário preto sem PLAYING se resolve */
       }
       function tocarOnDemand(categoria, item) {
