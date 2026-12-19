@@ -1479,6 +1479,16 @@
         min-width: 3.2em; text-align: center; }
       .config-acoes { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
       .config-acoes .rbtn { flex: 1 1 170px; }
+      /* Atualizações (Configurações) */
+      .atualizacoes-acoes { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+      .atualizacoes-acoes .rbtn { flex: 1 1 190px; }
+      .atualizacoes-acoes .rbtn[aria-disabled="true"] { opacity: .55; cursor: default; }
+      .atualizacoes-acoes .rbtn[hidden] { display: none; }
+      .atualizacao-status { margin: 11px 0 0; font-weight: 800; line-height: 1.45; }
+      .atualizacao-status:empty { display: none; }
+      .atualizacao-status.nova { color: var(--green-dark); }
+      body.tema-alt .atualizacao-status.nova { color: var(--t-selo2); }
+      body.modo-tvbox .atualizacao-status { font-size: 1.08rem; }
 
       @media (max-width: 640px) {
         .guide-list li { flex-direction: column; gap: 3px; }
@@ -1882,9 +1892,11 @@
          tela): no TV Box o PLAY gigante não aparece nem por um
          instante, mesmo se a classe do modo se perder. */
       body[data-modo="tvbox"] .play-overlay { display: none !important; }
-      /* Expandido: o botão de sair some sozinho em ~3s e não
-         fica parado sobre o vídeo — nem com o foco do controle
-         nele. Toque/tecla mostra de novo por 3s (mostrarExpandir). */
+      /* Expandido: o botão de sair aparece junto dos controles
+         do documentário e some junto com eles em ~3s, sem ficar
+         parado sobre o vídeo — nem com o foco do controle nele.
+         Toque/tecla mostra de novo por 3s (mostrarExpandir) e o
+         Voltar sai do expandido mesmo com ele escondido. */
       body.expandido .expand-btn:not(.visible) {
         opacity: 0 !important; pointer-events: none !important;
         transform: translateY(8px) scale(.94); }
@@ -2021,6 +2033,13 @@
          se é TV Box / Fire TV Stick e já entra no modo TV Box,
          salvando a detecção. Celular não cai em TV Box: a tela
          larga só conta sem toque (pointer coarse ausente). */
+      /* Voltar do APK (Fire Stick): o botão Voltar do Android
+         não vira tecla na página, então o APK chama esta função
+         e só minimiza se ela retornar false. Aqui é só um
+         reserva enquanto a página carrega (nada pra voltar);
+         o script principal troca pela versão de verdade, em
+         camadas: expandido, folha/jogo, documentário. */
+      window.nostalVoltar = function () { return false; };
       (function () {
         document.body.setAttribute("data-tema", "noturno");
         document.body.classList.add("tema-alt");
@@ -2711,6 +2730,15 @@
               <span class="vol-valor" id="config-vol-valor">100</span>
               <button class="vol-btn" id="config-vol-up" type="button" aria-label="Aumentar o volume">+</button>
             </div>
+          </div>
+          <div class="temas-bloco atualizacoes-bloco">
+            <div class="c-nome">Atualizações</div>
+            <div class="c-desc"><span id="versao-atual">Versão atual: 19/12/2026</span>. Procure pra ver se já saiu uma versão nova do app; se tiver, é só apertar em Atualizar agora.</div>
+            <div class="atualizacoes-acoes">
+              <button class="rbtn" id="btn-procurar-atualizacao" type="button">Procurar atualizações</button>
+              <button class="rbtn destaque" id="btn-atualizar-agora" type="button" hidden>Atualizar agora</button>
+            </div>
+            <p class="atualizacao-status" id="atualizacao-status" role="status" aria-live="polite"></p>
           </div>
         </div>
         <div class="config-acoes">
@@ -3585,7 +3613,14 @@
         iframeEl.setAttribute("allow", ehTvBox()
           ? "autoplay; encrypted-media; picture-in-picture; fullscreen"
           : "autoplay; encrypted-media; picture-in-picture");
-        if (ehTvBox()) iframeEl.setAttribute("allowfullscreen", "");
+        if (ehTvBox()) {
+          iframeEl.setAttribute("allowfullscreen", "");
+          /* TV Box: o foco do controle nunca entra no iframe do
+             YouTube — lá dentro as teclas (setas, OK, Voltar) não
+             chegam na página e a pessoa fica presa na tela cheia
+             sem conseguir chegar no botão de sair. */
+          iframeEl.setAttribute("tabindex", "-1");
+        }
         iframeEl.title = (modoOnDemand && ondemandAtual)
           ? ondemandAtual.item.titulo + " — " + ondemandAtual.categoria.nome + " NostalTV"
           : CANAIS[canalAtual].rotulo + " " + CANAIS[canalAtual].nome + " — NostalTV";
@@ -5018,15 +5053,19 @@
         clearTimeout(expandTimer);
         clearTimeout(odEsconderTimer);
         clearTimeout(expandBtnTimer);
+        /* Pausado ou segurando a barra: os controles do
+           documentário ficam à vista — e o botão de sair junto
+           com eles, pra dar pra chegar nele pelo controle. */
+        var controlesFicam = modoOnDemand &&
+          (ondemandPausado || odArrastandoBarra);
         /* Expandido (TV Box e celular): o botão de sair aparece
-           só por ~3s e some sozinho, sem ficar parado sobre o
-           vídeo — mesmo pausado. Toque/tecla mostra de novo. */
-        if (estaExpandido()) {
+           junto dos controles e some junto com eles em ~3s, sem
+           ficar parado sobre o vídeo. Toque/tecla mostra de
+           novo; o Voltar sai mesmo com ele escondido. */
+        if (estaExpandido() && !controlesFicam) {
           expandBtnTimer = setTimeout(esconderBotaoExpandir, 3000);
         }
-        /* Pausado ou segurando a barra: controles do documentário
-           ficam à vista (o botão de sair, não: timer acima). */
-        if (modoOnDemand && (ondemandPausado || odArrastandoBarra)) return;
+        if (controlesFicam) return;
         expandTimer = setTimeout(esconderExpandir,
           estaExpandido() ? 3000 : (ms || 3000));
       }
@@ -5131,11 +5170,19 @@
         document.body.classList.add("expandido");
         atualizarBotaoExpandir();
         mostrarExpandir(); /* mostra o botão pra poder sair; some sozinho */
+        /* TV Box: o foco do controle vai direto pro botão de
+           sair — sem isso ele ficava no centro/barra do
+           documentário e as setas nunca chegavam no sair
+           (◀ ▶ são −10s/+10s). OK aqui sai da tela cheia. */
+        if (ehTvBox()) $("btn-expand").focus({ preventScroll: true });
       }
       function sairExpandido() {
         document.body.classList.remove("expandido");
         atualizarBotaoExpandir();
         mostrarExpandir();
+        /* TV Box: foco de volta no botão expandir, no tamanho
+           normal, pronto pra expandir de novo ou navegar. */
+        if (ehTvBox()) $("btn-expand").focus({ preventScroll: true });
       }
       function alternarExpandido() {
         if (estaExpandido()) sairExpandido();
@@ -5534,6 +5581,149 @@
       $("config-vol-up").addEventListener("click", function () { mudarVolume(10); });
       $("config-vol-down").addEventListener("click", function () { mudarVolume(-10); });
       atualizarConfigVolume();
+
+      /* ---------- configurações: procurar atualizações ----------
+         Busca a própria página de novo, sem cache, e compara com
+         a versão que está carregada:
+         1) o marcador de versão abaixo (data/hora da edição);
+         2) uma impressão simples (hash) do código carregado —
+            textos dos <script> e <style> embutidos, que o uso do
+            app não altera — contra a mesma impressão da página
+            buscada. Assim, mesmo se o marcador não for trocado,
+            uma edição nova no código é percebida.
+         ATENÇÃO ao publicar uma edição nova: troque a data/hora
+         do marcador abaixo. É ele que mostra a versão atual nas
+         Configurações e anuncia a versão nova encontrada. */
+      var NOSTAL_VERSAO = "2026-12-19T19:15";
+      var procurandoAtualizacao = false;
+      var impressaoCodigoAtual = null;
+      var impressaoPaginaBuscada = null;
+
+      function formatarVersao(v) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || "");
+        return m ? m[3] + "/" + m[2] + "/" + m[1] : (v || "");
+      }
+      function hashTexto(texto) {
+        var h = 5381;
+        for (var i = 0; i < texto.length; i++) {
+          h = ((h << 5) + h + texto.charCodeAt(i)) | 0;
+        }
+        return texto.length + ":" + (h >>> 0).toString(36);
+      }
+      function impressaoCodigo(doc) {
+        var partes = [];
+        doc.querySelectorAll("script:not([src]), style").forEach(function (el) {
+          partes.push(el.textContent.replace(/\s+/g, " "));
+        });
+        return hashTexto(partes.join("\n"));
+      }
+      function urlSemCache() {
+        var u = new URL(window.location.href);
+        u.searchParams.set("atualizar", String(Date.now()));
+        u.hash = "";
+        return u.toString();
+      }
+      function statusAtualizacao(texto, ehNova) {
+        var el = $("atualizacao-status");
+        el.textContent = texto;
+        el.classList.toggle("nova", !!ehNova);
+      }
+      (function mostrarVersaoAtual() {
+        $("versao-atual").textContent =
+          "Versão atual: " + formatarVersao(NOSTAL_VERSAO);
+        /* Chegou aqui pelo "Atualizar agora": limpa o parâmetro
+           de cache do endereço, pra ele não ficar na URL. */
+        try {
+          var u = new URL(window.location.href);
+          if (u.searchParams.has("atualizar")) {
+            u.searchParams.delete("atualizar");
+            window.history.replaceState(null, "", u.toString());
+          }
+        } catch (e) {}
+      })();
+
+      $("btn-procurar-atualizacao").addEventListener("click", function () {
+        if (procurandoAtualizacao) return;
+        var btn = this;
+        var btnAtualizar = $("btn-atualizar-agora");
+        /* Tenta buscar mesmo se o aparelho disser que está
+           offline (esse aviso às vezes erra); se falhar, o
+           catch abaixo mostra o aviso certo. */
+        procurandoAtualizacao = true;
+        /* aria-disabled em vez de disabled: no TV Box o foco do
+           controle continua no botão enquanto procura. */
+        btn.setAttribute("aria-disabled", "true");
+        btn.textContent = "Procurando...";
+        btnAtualizar.hidden = true;
+        statusAtualizacao("Procurando atualização...");
+        if (impressaoCodigoAtual === null) {
+          impressaoCodigoAtual = impressaoCodigo(document);
+        }
+        var opcoes = { cache: "no-store", credentials: "same-origin" };
+        var controlador = null, timer = null;
+        if (window.AbortController) {
+          controlador = new AbortController();
+          opcoes.signal = controlador.signal;
+          timer = setTimeout(function () { controlador.abort(); }, 20000);
+        }
+        fetch(urlSemCache(), opcoes).then(function (resp) {
+          if (!resp.ok) throw new Error("http " + resp.status);
+          return resp.text();
+        }).then(function (html) {
+          /* Só confia se a resposta for a página do app mesmo. */
+          if (html.indexOf('id="config-backdrop"') === -1) {
+            throw new Error("resposta inesperada");
+          }
+          var m = /NOSTAL_VERSAO\s*=\s*"([^"]+)"/.exec(html);
+          var versaoBuscada = m ? m[1] : null;
+          var docBuscado = new DOMParser().parseFromString(html, "text/html");
+          var codigoBuscado = impressaoCodigo(docBuscado);
+          var paginaBuscada = hashTexto(html);
+          var mudouDesdeUltimaBusca = impressaoPaginaBuscada !== null &&
+            paginaBuscada !== impressaoPaginaBuscada;
+          impressaoPaginaBuscada = paginaBuscada;
+          var temNova = false;
+          if (versaoBuscada && versaoBuscada > NOSTAL_VERSAO) {
+            temNova = true; /* marcador mais novo publicado */
+          } else if (versaoBuscada === NOSTAL_VERSAO &&
+              (codigoBuscado !== impressaoCodigoAtual || mudouDesdeUltimaBusca)) {
+            temNova = true; /* mesmo marcador, código/página mudou */
+          }
+          /* Versão buscada mais antiga (ou sem marcador): a que
+             está aberta já é a mais nova, nada pra atualizar. */
+          if (temNova) {
+            statusAtualizacao("Atualização encontrada!" +
+              (versaoBuscada && versaoBuscada > NOSTAL_VERSAO
+                ? " Nova versão de " + formatarVersao(versaoBuscada) + "."
+                : " Aperte em Atualizar agora pra pegar a versão nova."), true);
+            btnAtualizar.hidden = false;
+            if (ehTvBox()) focarTv(btnAtualizar);
+          } else {
+            statusAtualizacao("Você já está na versão mais recente (" +
+              formatarVersao(NOSTAL_VERSAO) + ").");
+          }
+        }).catch(function () {
+          statusAtualizacao(navigator.onLine === false
+            ? "Sem internet agora. Conecte e tente de novo."
+            : "Não consegui procurar agora. Tente de novo daqui a pouco.");
+        }).then(function () {
+          clearTimeout(timer);
+          procurandoAtualizacao = false;
+          btn.removeAttribute("aria-disabled");
+          btn.textContent = "Procurar atualizações";
+        });
+      });
+
+      $("btn-atualizar-agora").addEventListener("click", function () {
+        if (this.getAttribute("aria-disabled") === "true") return;
+        this.setAttribute("aria-disabled", "true");
+        this.textContent = "Atualizando...";
+        statusAtualizacao("Atualizando... já volta na versão nova.", true);
+        /* Recarrega pegando a página nova, sem o cache velho. */
+        setTimeout(function () {
+          window.location.replace(urlSemCache());
+        }, 350);
+      });
 
       /* ---------- lista de canais (menu Canais) ----------
          Montada a partir da ORDEM_CANAIS/CANAIS: todos os canais
@@ -7132,8 +7322,14 @@
         });
         var dica = document.querySelector(".od-yt-dica");
         if (dica) dica.textContent = modoTvBox
-          ? "◀ ▶ −10s / +10s · OK pausa"
+          ? "◀ ▶ −10s / +10s · OK no centro pausa · Voltar sai"
           : "2 toques nos lados: −10s / +10s";
+        /* Players já criados acompanham o modo: no TV Box o
+           iframe fica fora do caminho do foco do controle. */
+        document.querySelectorAll(".screen iframe").forEach(function (f) {
+          if (modoTvBox) f.setAttribute("tabindex", "-1");
+          else f.removeAttribute("tabindex");
+        });
         if (salvar) {
           try { window.localStorage.setItem("nostaltv-modo", modo); } catch (e) {}
         }
@@ -7237,11 +7433,11 @@
         if ($("od-fim").classList.contains("visible")) return $("od-fim-recomecar");
         if (avisoOkVisivelTv()) return $("ok-aviso");
         if ($("warn-overlay").classList.contains("visible")) return $("warn-retry");
+        /* Expandido: foco inicial é o botão de sair da tela
+           cheia (antes era o centro do documentário, de onde as
+           setas não alcançavam o sair). */
+        if (estaExpandido()) return $("btn-expand");
         if (visivelTv($("ativar-som"))) return $("ativar-som");
-        if (estaExpandido()) {
-          return (modoOnDemand && $("od-yt").classList.contains("visible"))
-            ? $("od-yt-centro") : $("btn-expand");
-        }
         return primeiroVisivelTv([".channel-btn.ativo", "#btn-ondemand", "#nav-inicio"]);
       }
       function focarTv(el) {
@@ -7317,10 +7513,24 @@
         }
         return atual;
       }
-      /* Voltar do controle: fecha a folha, pausa o jogo, sai do
-         expandido, sai do documentário pra TV ao vivo, sai do
-         cinema — nessa ordem, um passo por aperto. */
-      function voltarTv() {
+      /* Voltar em camadas, um passo por aperto, nesta ordem:
+         1º sai do expandido (tela cheia) — SEMPRE primeiro, em
+         qualquer estado de foco e mesmo com folha aberta por
+         baixo ou controles escondidos; depois pausa/fecha o
+         jogo, fecha a folha/painel, sai do documentário pra TV
+         ao vivo e sai do cinema. Retorna true se tratou o
+         Voltar; false se não há nada pra voltar (aí quem chamou
+         decide: o APK minimiza, a tecla foca o Início). */
+      function voltarEmCamadas() {
+        if (estaExpandido()) {
+          sairExpandido(); /* TV Box: já foca o botão expandir */
+          if (modoTvBox && folhaAbertaTv()) {
+            /* Folha aberta por baixo do expandido: o foco vai
+               pra ela, não pro botão atrás dela. */
+            setTimeout(function () { focarTv(focoInicialTv()); }, 60);
+          }
+          return true;
+        }
         var folha = folhaAbertaTv();
         if (folha) {
           if (folha.id === "jogos-backdrop" && jogoAtual) {
@@ -7333,36 +7543,52 @@
                 focarTv(primeiroVisivelTv([".jogo-card"]));
               }, 60);
             }
-            return;
+            return true;
           }
           if (folha.id === "guide-backdrop") fecharGuia();
           else if (folha.id === "revista-backdrop") fecharRevista();
           else if (folha.id === "jogos-backdrop") fecharJogos();
           else fecharFolha(folha.id);
-          setTimeout(garantirFocoTv, 60);
-          return;
-        }
-        if (estaExpandido()) {
-          sairExpandido();
-          setTimeout(function () { focarTv($("btn-expand")); }, 60);
-          return;
+          if (modoTvBox) setTimeout(garantirFocoTv, 60);
+          return true;
         }
         if (modoOnDemand) {
           voltarPraTvAoVivo();
-          setTimeout(function () {
+          if (modoTvBox) setTimeout(function () {
             focarTv(primeiroVisivelTv([".channel-btn.ativo", "#nav-inicio"]));
           }, 90);
-          return;
+          return true;
         }
         if (document.body.classList.contains("cinema")) {
           $("btn-cinema").click();
-          setTimeout(garantirFocoTv, 60);
-          return;
+          if (modoTvBox) setTimeout(garantirFocoTv, 60);
+          return true;
         }
-        focarTv($("nav-inicio"));
+        return false;
+      }
+      /* O APK do Fire Stick chama isto no botão Voltar do
+         Android (que não vira tecla Escape na página) e só
+         minimiza o aplicativo se retornar false. */
+      window.nostalVoltar = function () { return voltarEmCamadas(); };
+      function voltarTv() {
+        if (!voltarEmCamadas()) focarTv($("nav-inicio"));
       }
       document.addEventListener("focusin", function (ev) {
-        if (modoTvBox && !folhaAbertaTv() && ev.target !== document.body) {
+        if (!modoTvBox) return;
+        /* Foco caiu dentro do iframe do YouTube: resgata na
+           hora, senão setas/OK/Voltar param de chegar na página
+           e a pessoa fica presa (era o "não consigo chegar no
+           botão de sair" da tela cheia dos Documentários). */
+        if (ev.target && ev.target.tagName === "IFRAME") {
+          if (estaExpandido()) {
+            mostrarExpandir();
+            focarTv($("btn-expand"));
+          } else {
+            garantirFocoTv();
+          }
+          return;
+        }
+        if (!folhaAbertaTv() && ev.target !== document.body) {
           ultimoFocoForaFolha = ev.target;
         }
       });
@@ -7405,8 +7631,10 @@
               agendarFocoTv($("warn-retry"));
             } else if (el.id === "od-actions" && !el.hidden) {
               /* Documentário começou: foco nos controles da tela,
-                 pra ◀ ▶ serem −10s/+10s e OK pausar. */
-              agendarFocoTv($("od-yt-centro"));
+                 pra ◀ ▶ serem −10s/+10s e OK pausar. Expandido,
+                 o foco fica no botão de sair. */
+              agendarFocoTv(estaExpandido() ? $("btn-expand")
+                : $("od-yt-centro"));
             } else {
               agendarFocoTv(null);
             }
@@ -7426,13 +7654,25 @@
       }
       /* Teclas do controle (captura, antes dos outros ouvintes,
          pra seta/Escape não fazerem duas coisas). No modo
-         Celular este ouvinte nem age. */
+         Celular este ouvinte só age no Voltar expandido (abaixo);
+         o resto é exatamente como sempre, no toque. O Voltar do
+         Fire Stick nem sempre vira tecla: o APK chama
+         window.nostalVoltar() direto (voltarEmCamadas). */
       document.addEventListener("keydown", function (ev) {
-        if (!modoTvBox) return;
         var tecla = ev.key || "";
         var voltar = tecla === "Escape" || tecla === "BrowserBack" ||
           tecla === "GoBack" || tecla === "Backspace" ||
+          ev.keyCode === 27 || ev.keyCode === 4 ||
           ev.keyCode === 461 || ev.keyCode === 10009;
+        /* Expandido: Voltar/Escape SEMPRE sai da tela cheia
+           primeiro — em qualquer modo, qualquer foco, controles
+           visíveis ou escondidos, folha aberta por baixo. */
+        if (voltar && estaExpandido()) {
+          ev.preventDefault(); ev.stopPropagation();
+          voltarEmCamadas();
+          return;
+        }
+        if (!modoTvBox) return;
         var ok = tecla === "Enter" || ev.keyCode === 13;
         var seta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0],
                      ArrowUp: [0, -1], ArrowDown: [0, 1] }[tecla];
@@ -7480,8 +7720,12 @@
         }
         if (seta) {
           ev.preventDefault(); ev.stopPropagation();
-          /* Expandido: a tecla mostra o botão de sair/controles
-             de novo por ~3s, e eles somem sozinhos. */
+          /* Expandido com os controles escondidos (sumiram
+             sozinhos): a primeira seta só mostra os controles de
+             novo, com o foco no botão de sair — sem avançar/
+             voltar 10s sem querer. A próxima seta navega. */
+          var acordouExpandido = estaExpandido() &&
+            !$("btn-expand").classList.contains("visible");
           if (estaExpandido()) mostrarExpandir();
           /* Qualquer seta também é o gesto que libera o som:
              desmuta e esconde o ATIVAR SOM, e a seta segue
@@ -7490,7 +7734,32 @@
              no player atual, sem mostrar botão gigante. */
           ativarSomTeclaTv();
           if (!folhaAbertaTv()) tentarPlayGestoTv(false);
+          if (acordouExpandido) {
+            focarTv($("btn-expand"));
+            return;
+          }
           var atual = document.activeElement;
+          /* Documentário expandido: caminho garantido das setas
+             até o sair, que a geometria + o −10s/+10s escondiam:
+             centro ▼ barra, barra ▶/▼ sair, sair ◀/▲ centro.
+             Com o foco no sair, ▶/▼ ficam nele (não viram +10s). */
+          if (estaExpandido() && modoOnDemand && atual && !folhaAbertaTv()) {
+            var destinoExpandido = null;
+            if (atual.id === "btn-expand" && (seta[0] < 0 || seta[1] < 0)) {
+              destinoExpandido = $("od-yt-centro");
+            } else if (atual.id === "od-barra-tela" &&
+                (seta[0] > 0 || seta[1] > 0)) {
+              destinoExpandido = $("btn-expand");
+            } else if (atual.id === "od-yt-centro" && seta[1] > 0) {
+              destinoExpandido = $("od-barra-tela");
+            }
+            if (destinoExpandido) {
+              mostrarExpandir();
+              focarTv(destinoExpandido);
+              return;
+            }
+            if (atual.id === "btn-expand") return; /* borda: fica no sair */
+          }
           /* Documentários com os controles na tela: ◀ ▶ são
              −10s/+10s (expandido ou com o foco na tela). No painel
              lateral, ◀ ▶ andam entre os botões (tem −10s/+10s lá). */
@@ -7500,7 +7769,10 @@
             pularOnDemand(seta[0] * 10);
             mostrarExpandir(6000);
             if (!atual || atual === document.body) {
-              setTimeout(function () { focarTv($("od-yt-centro")); }, 60);
+              setTimeout(function () {
+                focarTv(estaExpandido() ? $("btn-expand")
+                  : $("od-yt-centro"));
+              }, 60);
             }
             return;
           }
@@ -7515,6 +7787,18 @@
         }
         if (ok) {
           ev.preventDefault(); ev.stopPropagation();
+          /* Expandido com os controles escondidos: o OK só mostra
+             os controles de novo, com o foco no botão de sair —
+             NÃO pausa o documentário sem querer. Pausar é só com
+             o foco no centro (ou na barra), com controles à vista;
+             sair é OK no botão de sair já focado, ou Voltar. */
+          if (estaExpandido() &&
+              !$("btn-expand").classList.contains("visible")) {
+            mostrarExpandir();
+            ativarSomTeclaTv(); /* gesto libera o som, sem pausar */
+            focarTv($("btn-expand"));
+            return;
+          }
           /* Expandido: o OK mostra o botão de sair/controles de
              novo por ~3s, e eles somem sozinhos. */
           if (estaExpandido()) mostrarExpandir();
@@ -7556,8 +7840,21 @@
           } else if (alvo && candidatosTv().indexOf(alvo) > -1 && alvo.click) {
             alvo.click();
             if (modoOnDemand && !folhaAbertaTv()) {
-              setTimeout(function () { focarTv($("od-yt-centro")); }, 90);
+              /* Expandiu (ou saiu) pelo botão: o foco fica no
+                 botão de sair/expandir — antes este timeout
+                 jogava o foco pro centro e as setas nunca mais
+                 alcançavam o sair. Nos outros cliques do
+                 documentário, foco no centro como sempre. */
+              setTimeout(function () {
+                focarTv((estaExpandido() || alvo.id === "btn-expand")
+                  ? $("btn-expand") : $("od-yt-centro"));
+              }, 90);
             }
+          } else if (estaExpandido() && !folhaAbertaTv()) {
+            /* Controles à vista mas foco perdido: OK mostra e
+               foca o sair, sem pausar (pausa é no centro). */
+            mostrarExpandir();
+            focarTv($("btn-expand"));
           } else if (modoOnDemand && !folhaAbertaTv()) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
             setTimeout(function () { focarTv($("od-yt-centro")); }, 60);
@@ -7568,6 +7865,14 @@
         }
         if (tecla === "Tab") {
           ev.preventDefault(); ev.stopPropagation();
+          /* Expandido escondido: Tab acorda os controles com o
+             foco no sair, igual seta/OK. */
+          if (estaExpandido() &&
+              !$("btn-expand").classList.contains("visible")) {
+            mostrarExpandir();
+            focarTv($("btn-expand"));
+            return;
+          }
           var cands = candidatosTv();
           if (!cands.length) return;
           var i = cands.indexOf(document.activeElement);
