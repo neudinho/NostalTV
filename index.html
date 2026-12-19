@@ -6201,7 +6201,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T23:59:45";
+      var NOSTAL_VERSAO = "2026-12-19T23:59:59";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -8360,12 +8360,13 @@
            ficam presas nela — cima/baixo andam item a item e
            TRAVAM nas pontas, sem pular pra fora nem pra faixa de
            atualização. No painel da direita (a grade): ▲ trava
-           no item do topo e os lados nunca saem pro menu — ◀
-           sem vizinho na fileira vai pro expandir, ▶ na borda
-           trava. Sair da grade pra barra de baixo (Início/Jogos/
+           no item do topo, ◀ anda na fileira mas não sai da
+           grade (não vai pro expandir/vídeo) e ▶ trava na borda.
+           Sair da grade pra barra de baixo (Início/Jogos/
            Canais/Rádio/Configurações) é SÓ apertando ▼ a partir
            do último item da grade. Do menu, ▲ volta pra grade
-           (último item dela). */
+           (último item dela) — menos no Início: do Início, ▲
+           sobe pra tela da TV (botão expandir). */
         var folhaZona = folhaAbertaTv();
         if (folhaZona && folhaZona.contains(atual)) {
           cands = cands.filter(function (el) {
@@ -8373,6 +8374,14 @@
           });
         } else if (!estaExpandido() && dy < 0 && atual.closest &&
                    atual.closest(".bottom-nav")) {
+          /* Início + ▲: sobe pra tela da TV (botão expandir).
+             É o único caminho do menu pra tela: dos outros
+             itens, ▲ volta pra grade (abaixo). */
+          if (atual.id === "nav-inicio") {
+            mostrarExpandir(6000);
+            if (focarTv($("btn-expand"))) return $("btn-expand");
+            return atual;
+          }
           /* Menu de baixo + ▲: volta pra grade, no último item
              dela (o mesmo de onde o ▼ saiu). */
           var padMenu = document.querySelector(".pad");
@@ -8438,10 +8447,9 @@
               }
             });
             if (vizinho) { focarTv(vizinho); return vizinho; }
-            if (dx < 0) {
-              mostrarExpandir(6000);
-              if (focarTv($("btn-expand"))) return $("btn-expand");
-            }
+            /* ◀ na grade não sai pra tela da TV: trava. Pra
+               chegar no expandir, desce até a barra de baixo,
+               vai até o Início e aperta ▲. */
             return atual;
           }
         }
