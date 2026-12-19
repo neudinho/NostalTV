@@ -131,8 +131,18 @@
          propaganda nova a cada troca). */
       .player-canal { position: absolute; inset: 0; width: 100%; height: 100%; }
       .player-canal iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-      #static-canvas { position: absolute; inset: 0; width: 100%; height: 100%;
-        image-rendering: pixelated; display: none; z-index: 3; }
+      /* Chuvisco visual: camada SÓLIDA acima do iframe do vídeo
+         em todos os modos (Celular, TV Box e expandido) — z alto
+         (acima do player/rádio/OSD, abaixo de ATIVAR SOM/OK/
+         PLAY/expandir), posição e tamanho explícitos, opacidade
+         total e fundo opaco. No Fire Stick a superfície de vídeo
+         pode passar por cima de camada fraca/transparente, e o
+         som do chiado tocava sem o chuvisco aparecer. */
+      #static-canvas { position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+        image-rendering: pixelated; display: none; z-index: 23;
+        opacity: 1; visibility: visible; background: #161616;
+        transform: none; filter: none; clip-path: none; }
       .screen.show-static #static-canvas { display: block; }
       .crt { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: none;
         background:
@@ -169,21 +179,46 @@
          expandir atravessa, e ATIVAR SOM / expandir / PLAY ficam
          acima dela. Some com fade ~4s depois do PLAYING; o vídeo
          toca normalmente atrás, com som e sincronização intactos. */
-      .cover { position: absolute; inset: 0; z-index: 6; pointer-events: none;
+      .cover { position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        width: 100%; height: 100%; z-index: 24; pointer-events: none;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: clamp(8px, 2.6vw, 16px); text-align: center; padding: 16px;
-        background: #0a0a0a; overflow: hidden;
+        /* Fundo opaco de chuvisco em CSS, de reserva: se o canvas
+           não pintar no aparelho, o padrão animado abaixo ainda
+           mostra estática mexendo, nunca tela preta/lisa. O
+           canvas opaco cobre este fundo quando pinta normal. */
+        background-color: #232323;
+        background-image:
+          repeating-linear-gradient(0deg, rgba(255,255,255,.55) 0 1px, rgba(0,0,0,.55) 1px 2px, transparent 2px 4px),
+          repeating-linear-gradient(90deg, rgba(0,0,0,.6) 0 1px, rgba(255,255,255,.45) 1px 3px, transparent 3px 5px);
+        background-size: 7px 5px, 5px 7px;
+        overflow: hidden;
         opacity: 0; visibility: hidden;
+        transform: none; filter: none; clip-path: none;
         transition: opacity .6s ease, visibility 0s linear .6s; }
-      .cover.visible { opacity: 1; visibility: visible;
-        transition: opacity .15s ease; }
-      #cover-canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+      /* Entrar é instantâneo e opaco total, sem fade de entrada:
+         transição de opacidade sobre a superfície de vídeo do
+         Fire Stick pode deixar a camada invisível com o som
+         tocando. O fade fica só na saída (celular). */
+      .cover.visible { opacity: 1 !important; visibility: visible !important;
+        transition: none;
+        animation: chiado-fundo .18s steps(3) infinite; }
+      @keyframes chiado-fundo {
+        0% { background-position: 0 0, 0 0; }
+        33% { background-position: 3px -2px, -2px 3px; }
+        66% { background-position: -3px 2px, 2px -3px; }
+        100% { background-position: 0 0, 0 0; } }
+      #cover-canvas { position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+        display: block; z-index: 0; opacity: 1; visibility: visible;
+        background: #161616;
+        transform: none; filter: none; clip-path: none;
         image-rendering: pixelated; }
-      .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      .cover::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
         background:
           repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px),
           radial-gradient(125% 105% at 50% 50%, transparent 62%, rgba(0,0,0,.5) 100%); }
-      .cover .cover-logo { position: relative; z-index: 1;
+      .cover .cover-logo { position: relative; z-index: 2;
         font-weight: 800; line-height: 1.05; white-space: nowrap;
         font-size: clamp(1.35rem, 6.2vw, 2.9rem); letter-spacing: -.01em;
         padding: .16em .55em .22em; border-radius: 18px;
@@ -194,11 +229,11 @@
       .cover .cover-logo .c-amp { color: #fff; font-size: .72em; margin: 0 .08em; }
       .cover .cover-logo .c-chapolin { color: #ff2418;
         text-shadow: 0 3px 0 rgba(95,8,3,.9), 0 0 22px rgba(255,36,24,.35); }
-      .cover .cover-sub { position: relative; z-index: 1;
+      .cover .cover-sub { position: relative; z-index: 2;
         font-family: "VT323", monospace; color: var(--osd);
         font-size: clamp(1.15rem, 4.4vw, 1.9rem); letter-spacing: .14em;
         padding: .08em .7em .14em; border-radius: 999px;
-        background: rgba(0,0,0,.66);
+        background: rgba(0,0,0,.84);
         box-shadow: 0 6px 22px rgba(0,0,0,.55), inset 0 0 0 1px rgba(57,255,106,.25);
         text-shadow: 0 0 9px rgba(57,255,106,.75), 2px 2px 0 rgba(0,0,0,.6);
         animation: pulse 1.4s ease-in-out infinite; }
@@ -1891,6 +1926,35 @@
         border: 0 !important; background: #000;
         box-shadow: none !important; }
       body.modo-tvbox .crt, body.modo-tvbox .glass { display: none !important; }
+      /* Chuvisco no TV Box: camada simples e sólida acima do
+         iframe — sem transform/filter/clip/transição, opacidade
+         total, tamanho cheio da tela. Nada de efeito de
+         composição que a superfície de vídeo do Fire Stick
+         possa engolir deixando só o som do chiado. */
+      body.modo-tvbox .cover, body.modo-tvbox #cover-canvas,
+      body.modo-tvbox #static-canvas {
+        transform: none !important; -webkit-transform: none !important;
+        filter: none !important; backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        clip-path: none !important; -webkit-clip-path: none !important;
+        mask: none !important; -webkit-mask: none !important;
+        will-change: auto !important; contain: none !important;
+        mix-blend-mode: normal !important; isolation: auto !important;
+        transition: none !important; }
+      body.modo-tvbox .cover {
+        position: absolute !important; top: 0 !important; left: 0 !important;
+        right: 0 !important; bottom: 0 !important;
+        width: 100% !important; height: 100% !important; z-index: 24 !important; }
+      body.modo-tvbox .cover.visible {
+        opacity: 1 !important; visibility: visible !important; }
+      body.modo-tvbox #cover-canvas, body.modo-tvbox #static-canvas {
+        position: absolute !important; top: 0 !important; left: 0 !important;
+        right: 0 !important; bottom: 0 !important;
+        width: 100% !important; height: 100% !important;
+        opacity: 1 !important; visibility: visible !important; }
+      body.modo-tvbox #cover-canvas { display: block !important; z-index: 0 !important; }
+      body.modo-tvbox .screen.show-static #static-canvas {
+        display: block !important; z-index: 23 !important; }
       body.modo-tvbox .remote { margin-top: 12px; }
       body.modo-tvbox .remote .pbtn { font-size: .95rem; gap: 6px; border-radius: 18px; }
       body.modo-tvbox .remote .pbtn .key { width: 64px; height: 64px; }
@@ -2303,13 +2367,48 @@
           <div class="bezel">
             <div class="screen crt-on show-static" id="screen">
               <div id="player-slot"></div>
-              <canvas id="static-canvas" width="180" height="102" aria-hidden="true"></canvas>
+              <canvas id="static-canvas" width="320" height="180" aria-hidden="true"></canvas>
               <div class="crt" aria-hidden="true"></div>
               <div class="glass" aria-hidden="true"></div>
               <div class="cover visible" id="cover" aria-hidden="true">
-                <canvas id="cover-canvas" width="180" height="135" aria-hidden="true"></canvas>
+                <canvas id="cover-canvas" width="320" height="180" aria-hidden="true"></canvas>
                 <div class="cover-sub">Sintonizando Canal...</div>
               </div>
+              <script>
+                /* Chuvisco já no PRIMEIRO quadro: desenha a
+                   estática agora, antes do script principal da
+                   página carregar/rodar — a abertura nunca mostra
+                   tela preta ou lisa esperando o chiado visual.
+                   O script principal assume daqui com o redesenho
+                   animado por setInterval. */
+                (function () {
+                  try {
+                    ["cover-canvas", "static-canvas"].forEach(function (id) {
+                      var c = document.getElementById(id);
+                      if (!c) return;
+                      var tela = c.parentNode;
+                      while (tela && !(tela.classList && tela.classList.contains("screen"))) {
+                        tela = tela.parentNode;
+                      }
+                      var r = tela ? tela.getBoundingClientRect() : null;
+                      if (r && r.width > 0 && r.height > 0) {
+                        var escala = Math.min(1, 480 / r.width);
+                        c.width = Math.max(160, Math.round(r.width * escala));
+                        c.height = Math.max(90, Math.round(r.height * escala));
+                      }
+                      var ctx = c.getContext("2d");
+                      ctx.fillStyle = "#161616";
+                      ctx.fillRect(0, 0, c.width, c.height);
+                      for (var i = 0; i < 2600; i++) {
+                        var v = (Math.random() * 255) | 0;
+                        ctx.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
+                        ctx.fillRect((Math.random() * c.width) | 0,
+                          (Math.random() * c.height) | 0, 3, 3);
+                      }
+                    });
+                  } catch (e) { /* fundo CSS de chuvisco cobre */ }
+                })();
+              </script>
               <div class="tela-logo" aria-hidden="true">NOSTAL <span class="tl-tv">TV</span></div>
 
 
@@ -3545,20 +3644,75 @@
       }
 
       /* ---------- estática / chiado ---------- */
-      var staticCtx = $("static-canvas").getContext("2d");
+      var staticCanvas = $("static-canvas");
+      var staticCtx = staticCanvas.getContext("2d");
       var staticTimerAnim = null;
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var staticImg = null;
-      function drawStatic() {
-        var w = 180, h = 102;
-        if (!staticImg) staticImg = staticCtx.createImageData(w, h);
-        var data = staticImg.data;
-        for (var i = 0; i < data.length; i += 4) {
-          var v = (Math.random() * 255) | 0;
-          data[i] = data[i + 1] = data[i + 2] = v;
-          data[i + 3] = 255;
+      /* Desenho do chuvisco em duas vias, pra não depender de uma
+         só no WebView do Fire Stick (som tocava, imagem não):
+         1) tiles de ruído prontos, alternados com drawImage;
+         2) faíscas brancas/pretas em fillRect por cima — se o
+            putImageData do tile não pintar no aparelho, as
+            faíscas e o fundo CSS animado ainda mostram estática
+            se mexendo. Fundo opaco sempre, nunca transparente. */
+      var ruidoTiles = null, ruidoTileIdx = 0;
+      function criarTilesRuido() {
+        ruidoTiles = [];
+        for (var t = 0; t < 4; t++) {
+          var tile = document.createElement("canvas");
+          tile.width = 160; tile.height = 90;
+          try {
+            var tctx = tile.getContext("2d");
+            var img = tctx.createImageData(160, 90);
+            var data = img.data;
+            for (var i = 0; i < data.length; i += 4) {
+              var v = (Math.random() * 255) | 0;
+              data[i] = data[i + 1] = data[i + 2] = v;
+              data[i + 3] = 255;
+            }
+            tctx.putImageData(img, 0, 0);
+          } catch (e) { /* faíscas/fundo CSS cobrem */ }
+          ruidoTiles.push(tile);
         }
-        staticCtx.putImageData(staticImg, 0, 0);
+      }
+      /* Tamanho real do canvas garantido: acompanha a tela da TV
+         (limitado a 480px de largura interna, chuvisco não
+         precisa de mais), nunca 0x0 — sem medida da tela, usa
+         320x180. Redimensionar apaga o canvas, então quem chama
+         desenha logo em seguida, no mesmo quadro. */
+      function garantirTamanhoCanvas(canvas) {
+        var w = 320, h = 180;
+        try {
+          var r = screenEl.getBoundingClientRect();
+          if (r && r.width > 0 && r.height > 0) {
+            var escala = Math.min(1, 480 / r.width);
+            w = Math.max(160, Math.round(r.width * escala));
+            h = Math.max(90, Math.round(r.height * escala));
+          }
+        } catch (e) {}
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+        }
+      }
+      function desenharRuido(ctx, canvas) {
+        if (!ruidoTiles) criarTilesRuido();
+        var w = canvas.width, h = canvas.height;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#161616";
+        ctx.fillRect(0, 0, w, h);
+        try {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(ruidoTiles[ruidoTileIdx++ % ruidoTiles.length], 0, 0, w, h);
+        } catch (e) {}
+        for (var i = 0; i < 320; i++) {
+          var v = (Math.random() * 255) | 0;
+          ctx.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
+          ctx.fillRect((Math.random() * w) | 0, (Math.random() * h) | 0, 3, 3);
+        }
+      }
+      function drawStatic() {
+        garantirTamanhoCanvas(staticCanvas);
+        desenharRuido(staticCtx, staticCanvas);
       }
       /* Chiado ANIMADO de verdade, igual TV antiga fora do ar:
          timer (não requestAnimationFrame, que no WebView do
@@ -3593,26 +3747,23 @@
          toca normalmente atrás dela (áudio e sincronização
          intactos); ela só some com fade ~4s depois do PLAYING,
          quando o título/logo já sumiram. */
-      var coverCtx = $("cover-canvas").getContext("2d");
+      var coverCanvas = $("cover-canvas");
+      var coverCtx = coverCanvas.getContext("2d");
       var coverTimerAnim = null, chiadoAtivo = false;
-      var coverImg = null;
       function drawChiado() {
-        var w = 180, h = 135;
-        if (!coverImg) coverImg = coverCtx.createImageData(w, h);
-        var data = coverImg.data;
-        for (var i = 0; i < data.length; i += 4) {
-          var v = (Math.random() * 255) | 0;
-          data[i] = data[i + 1] = data[i + 2] = v;
-          data[i + 3] = 255;
-        }
-        coverCtx.putImageData(coverImg, 0, 0);
+        garantirTamanhoCanvas(coverCanvas);
+        desenharRuido(coverCtx, coverCanvas);
         /* Faixa clara rolando na tela, igual TV antiga sem sinal. */
+        var h = coverCanvas.height;
         var bandY = ((Date.now() / 14) % (h + 36)) - 18;
         coverCtx.fillStyle = "rgba(255,255,255,.16)";
-        coverCtx.fillRect(0, bandY, w, 11);
+        coverCtx.fillRect(0, bandY, coverCanvas.width, 11);
       }
       function ligarChiado() {
         chiadoAtivo = true;
+        /* Desenho imediato, já neste quadro, com tamanho real
+           garantido; o setInterval mantém o chuvisco animado
+           enquanto a cobertura estiver na tela. */
         drawChiado();
         if (!coverTimerAnim) {
           coverTimerAnim = setInterval(function () {
@@ -3620,6 +3771,13 @@
           }, 50);
         }
       }
+      /* Mudou o tamanho da tela (expandir, girar, TV Box):
+         redimensiona e redesenha na hora, sem esperar o
+         próximo tique nem ficar com canvas apagado/0x0. */
+      window.addEventListener("resize", function () {
+        if (chiadoAtivo) drawChiado();
+        if (screenEl.classList.contains("show-static")) drawStatic();
+      });
       function desligarChiadoAposFade() {
         /* O chiado continua animando durante o fade de saída e só
            para se a cobertura não tiver voltado nesse meio-tempo. */
@@ -4771,7 +4929,11 @@
            Recupera qualquer corrida que tenha parado um dos
            dois no meio da sintonia. */
         if ($("cover").classList.contains("visible")) {
-          if (!chiadoAtivo) ligarChiado();
+          /* Religa sempre (idempotente): redesenha na hora,
+             garante tamanho real do canvas e rearma o
+             setInterval se ele tiver morrido no aparelho —
+             cobertura na tela nunca fica sem chuvisco visual. */
+          ligarChiado();
           if (podeChiadoSonoro()) iniciarChiadoSonoro();
           else pararChiadoSonoro();
         } else {
@@ -6020,7 +6182,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T21:20";
+      var NOSTAL_VERSAO = "2026-12-19T23:59";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -8173,6 +8335,50 @@
           atual.value = Math.max(0, Math.min(100, Number(atual.value) + dx * 5));
           atual.dispatchEvent(new Event("input", { bubbles: true }));
           return atual;
+        }
+        /* Zonas da navegação: dentro de uma folha (Canais, Guia,
+           Configurações, Documentários, Rádio, Jogos) as setas
+           ficam presas nela — cima/baixo andam item a item e
+           TRAVAM nas pontas, sem pular pra fora nem pra faixa de
+           atualização. No painel da direita (a grade) é igual:
+           cima/baixo só dentro do painel, travando no item do
+           topo e no último — nunca pulam pro botão de expandir.
+           O expandir só recebe foco vindo da área da TV/vídeo:
+           ◀ a partir do painel (sem vizinho na fileira) vai pra
+           ele, já à vista; ▶ na borda do painel trava. */
+        var folhaZona = folhaAbertaTv();
+        if (folhaZona && folhaZona.contains(atual)) {
+          cands = cands.filter(function (el) {
+            return folhaZona.contains(el);
+          });
+        } else if (!estaExpandido() && atual.closest &&
+                   atual.closest(".pad")) {
+          var padZona = atual.closest(".pad");
+          var dentroPad = cands.filter(function (el) {
+            return padZona.contains(el);
+          });
+          if (dy) {
+            cands = dentroPad;
+          } else {
+            var rPad = atual.getBoundingClientRect();
+            var cxPad = rPad.left + rPad.width / 2;
+            var vizinho = null, vizinhoDist = Infinity;
+            dentroPad.forEach(function (el) {
+              if (el === atual) return;
+              var q = el.getBoundingClientRect();
+              if (!(q.top < rPad.bottom - 4 && q.bottom > rPad.top + 4)) return;
+              var dist = (q.left + q.width / 2 - cxPad) * dx;
+              if (dist >= 6 && dist < vizinhoDist) {
+                vizinhoDist = dist; vizinho = el;
+              }
+            });
+            if (vizinho) { focarTv(vizinho); return vizinho; }
+            if (dx < 0) {
+              mostrarExpandir(6000);
+              if (focarTv($("btn-expand"))) return $("btn-expand");
+            }
+            return atual;
+          }
         }
         var r = atual.getBoundingClientRect();
         var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
