@@ -1,0 +1,12 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Baixar NostalTV</title></head>
+<body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding-top:15vh">
+<h1>NostalTV</h1><p id="msg">Preparando o download do aplicativo...</p>
+<script>
+(async()=>{try{let b="";for(let i=1;i<=4;i++){document.getElementById("msg").textContent="Baixando parte "+i+" de 4...";
+const r=await fetch("apk-parte"+i+".txt?v="+Date.now());b+=(await r.text()).trim();}
+const bin=atob(b),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.android.package-archive"}));
+const a=document.createElement("a");a.href=url;a.download="NostalTV.apk";document.body.appendChild(a);a.click();
+document.getElementById("msg").textContent="Download iniciado. Abra o arquivo NostalTV.apk baixado e confirme a instala\u00e7\u00e3o.";
+}catch(e){document.getElementById("msg").textContent="N\u00e3o consegui baixar agora. Confira a internet e tente de novo.";}})();
+</script></body></html>

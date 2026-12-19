@@ -1765,6 +1765,78 @@
       .modo-btn.ativo { border-color: var(--t-accent); box-shadow: 0 0 0 2px var(--t-accent); }
       .modo-btn.ativo .modo-check { display: grid; }
 
+      /* ---------- Formato da tela: Original / 16:9 (Configurações) ----------
+         Original/Automático (padrão): comportamento de sempre —
+         celular com a tela 4:3 da TV de tubo e o zoom que
+         preenche, TV Box já em 16:9, expandir preenchendo a
+         viewport inteira. 16:9: vídeo deitado como TV, sem corte
+         nas laterais — na tela normal a .screen vira 16:9 e o
+         zoom de preenchimento sai; no expandir/tela cheia a
+         .screen vira a maior caixa 16:9 que cabe na viewport,
+         centralizada, com preto em volta (na TV 16:9 preenche
+         tudo). Vale ao vivo e nos Documentários, porque os dois
+         moram na mesma .screen. Trocar é só CSS no contêiner
+         (largura/altura/aspect-ratio): não recarrega o player,
+         não chama propaganda nova e, no TV Box/Fire Stick, não
+         põe transform/filter/clip no caminho do vídeo (era tela
+         preta) — o giro do expandir com o celular em pé é o de
+         sempre e não vale na TV, que é deitada. A escolha fica
+         salva no aparelho (localStorage "nostaltv-formato") e o
+         script logo após o <body> aplica antes de pintar. */
+      .formato-grade { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .formato-btn { appearance: none; cursor: pointer; position: relative; text-align: left;
+        font-family: inherit; border-radius: 16px; padding: 12px 14px;
+        border: 2.5px solid var(--t-card-border); background: var(--t-card);
+        color: var(--t-ink); -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation; transition: transform .08s ease;
+        display: flex; align-items: center; gap: 11px; min-height: 64px; }
+      .formato-btn:active { transform: translateY(2px); }
+      .formato-btn:focus-visible { outline: 3px solid var(--t-accent); outline-offset: 2px; }
+      .formato-btn .formato-icone { flex: none; width: 40px; height: 40px; border-radius: 12px;
+        display: grid; place-items: center; color: #fff;
+        background: radial-gradient(circle at 32% 26%, #6a717c, #33373f 55%, #17191e);
+        border: 2px solid #0a0b0d; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+      .formato-btn .formato-icone svg { width: 23px; height: 23px; fill: currentColor; }
+      .formato-btn .formato-texto { flex: 1; min-width: 0; }
+      .formato-btn .formato-nome { display: block; font-weight: 800; font-size: 1rem; line-height: 1.15; }
+      .formato-btn .formato-desc { display: block; margin-top: 2px; color: var(--t-muted);
+        font-size: .78rem; font-weight: 700; line-height: 1.3; }
+      .formato-btn .formato-check { position: absolute; right: 8px; top: 8px;
+        width: 22px; height: 22px; border-radius: 50%; display: none;
+        place-items: center; font-size: .8rem; font-weight: 800;
+        background: var(--green); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+      .formato-btn.ativo { border-color: var(--t-accent); box-shadow: 0 0 0 2px var(--t-accent); }
+      .formato-btn.ativo .formato-check { display: grid; }
+      body.modo-tvbox .formato-btn { min-height: 78px; padding: 14px 18px; }
+      body.modo-tvbox .formato-btn .formato-nome { font-size: 1.18rem; }
+      body.modo-tvbox .formato-btn .formato-desc { font-size: .92rem; }
+      body.modo-tvbox .formato-btn:focus { transform: scale(1.025); position: relative; z-index: 3; }
+
+      /* 16:9 na tela normal: deitado, preenchendo a largura,
+         sem o zoom que cortava as laterais na tela 4:3. */
+      body[data-formato="16x9"] .screen { aspect-ratio: 16 / 9; }
+      body[data-formato="16x9"] #player-slot { transform: none; }
+      /* 16:9 no expandir/tela cheia: maior caixa 16:9 que cabe
+         na viewport, centralizada (inset 0 + margin auto), preto
+         em volta. Só largura/altura do contêiner — os controles
+         (expandir, barra do documentário) acompanham a caixa. */
+      body.expandido[data-formato="16x9"] .screen {
+        width: min(100vw, 177.78vh) !important;
+        width: min(100vw, 177.78dvh) !important;
+        height: min(100vh, 56.25vw) !important;
+        height: min(100dvh, 56.25vw) !important;
+        margin: auto; }
+      /* Celular em pé expandido: a caixa gira 90° (regra do
+         expandir de sempre), então largura/altura trocam de
+         eixo pra continuar 16:9 deitado, centralizado. */
+      @media (orientation: portrait) {
+        body.expandido[data-formato="16x9"] .screen {
+          width: min(100vh, 177.78vw) !important;
+          width: min(100dvh, 177.78dvw) !important;
+          height: min(100vw, 56.25vh) !important;
+          height: min(100dvw, 56.25dvh) !important;
+          margin: 0; } }
+
       /* ---------- MODO TV BOX (Fire TV Stick / TV box) ----------
          Tela larga 16:9: TV à esquerda, painel (no ar, canais,
          Documentários) à direita rolando sozinho, menu embaixo.
@@ -1847,7 +1919,10 @@
       body.modo-tvbox .remote .pbtn svg { width: 28px; height: 28px; }
       body.modo-tvbox .pad { padding: 2px 10px 26px 2px;
         max-height: calc(100dvh - var(--nav-h) - 92px); overflow-y: auto;
-        scrollbar-width: thin; }
+        scrollbar-width: thin; scroll-padding-block: 28px; }
+      /* Folhas (Canais, Guia, Configurações, Documentários,
+         Rádio): mesma margem de rolagem pro foco. */
+      body.modo-tvbox .guide { scroll-padding-block: 28px; }
       body.modo-tvbox.cinema .pad { display: none; }
       body.modo-tvbox .now { margin-top: 0; padding: 20px 22px; }
       body.modo-tvbox .now .now-label { font-size: .88rem; }
@@ -1947,24 +2022,26 @@
       body.modo-tvbox .modo-btn { min-height: 78px; padding: 14px 18px; }
       body.modo-tvbox .modo-btn .modo-nome { font-size: 1.18rem; }
       body.modo-tvbox .modo-btn .modo-desc { font-size: .92rem; }
-      /* ---------- Jogos na TV Box: TELA TODA ----------
-         Antes o jogo abria pequeno, "como celular": cabeçalho,
-         barra de botões, instrução e placar empilhados comiam
-         ~300px da altura e o canvas tinha teto de largura.
-         Agora, SÓ no modo TV Box: a lista de jogos é grande
-         (3 cards lado a lado) e, ao jogar, o aparelho toma os
-         100vw x 100dvh da TV — título e botões numa faixa fina
-         no topo, instrução numa faixa fina embaixo, placar
-         grande na lateral esquerda, próxima peça grande na
-         direita (Tetris) e o tabuleiro o maior que a altura
-         deixar, sem teto de largura. Sem botões de toque
-         (joga nas setas do controle), sem menu inferior.
-         Modo Celular dos jogos: intocado. */
+      /* ---------- Jogos na TV Box: TELA TODA, LIMPA ----------
+         SÓ no modo TV Box: a lista de jogos toma a tela toda
+         (3 cards grandes lado a lado) e, ao jogar, some tudo
+         que não é o jogo — sem moldura/cartão em volta, sem
+         título, sem instrução embaixo. O tabuleiro encosta nas
+         bordas da TV: Arkanoid e Cobra em paisagem 16:9 (campo
+         largo, mais tijolos/células), Tetris na altura inteira
+         com placar e próxima peça colados nas laterais. Só o
+         placar discreto no canto superior esquerdo; os botões
+         do topo ficam invisíveis sobre o jogo e só aparecem
+         quando o foco do controle chega neles (no PRONTO?/
+         pausado as setas alcançam; jogando, as setas são do
+         jogo, OK age e Voltar sai pra lista). Sem botões de
+         toque, sem menu inferior. Modo Celular: intocado. */
       /* Lista de jogos grande e focável na TV. */
-      body.modo-tvbox:not(.jogo-inteiro) #jogos-backdrop {
-        padding: 2.5vh 2.5vw; }
+      body.modo-tvbox:not(.jogo-inteiro) #jogos-backdrop { padding: 0; }
       body.modo-tvbox:not(.jogo-inteiro) .guide.jogos-guide {
-        width: min(1500px, 96vw); height: 94dvh; max-height: 94dvh;
+        width: 100vw; height: 100dvh; max-height: none;
+        border: none; border-radius: 0;
+        padding: clamp(18px, 3.5vh, 38px) clamp(20px, 3vw, 52px);
         display: flex; flex-direction: column; }
       body.modo-tvbox:not(.jogo-inteiro) .guide.jogos-guide .guide-head h2 {
         font-size: clamp(1.9rem, 4.5vh, 2.6rem); }
@@ -1982,7 +2059,7 @@
       body.modo-tvbox .jogo-card {
         flex-direction: column; align-items: center; text-align: center;
         justify-content: center; gap: clamp(12px, 2.4vh, 22px);
-        min-height: min(56vh, 560px); padding: clamp(20px, 4vh, 38px) 24px;
+        min-height: min(62vh, 640px); padding: clamp(20px, 4vh, 38px) 24px;
         border-radius: 28px; }
       body.modo-tvbox .jogo-card .j-arte {
         width: clamp(120px, 24vh, 190px); height: clamp(120px, 24vh, 190px);
@@ -1995,104 +2072,105 @@
         font-size: clamp(1.3rem, 3vh, 1.7rem); margin-top: 10px; }
       body.modo-tvbox .jogo-card .j-jogar {
         font-size: 1.02rem; padding: 14px 34px; }
-      /* Jogando: tela toda da TV, menu inferior escondido. */
+      /* Jogando: tela toda da TV, limpa, menu inferior escondido. */
       body.modo-tvbox.jogo-inteiro .bottom-nav { display: none; }
-      body.modo-tvbox.jogo-inteiro #jogos-backdrop { padding: 0; }
+      body.modo-tvbox.jogo-inteiro #jogos-backdrop {
+        padding: 0; background: #000; }
       body.modo-tvbox.jogo-inteiro .guide.jogos-guide {
         position: relative; width: 100vw; height: 100dvh;
         max-height: none; border-radius: 0; border: none;
-        padding: 0 clamp(14px, 2vw, 36px); }
-      /* Título na faixa fina do topo, à esquerda; o ✕ sai
-         (quem sai é o Voltar do controle / botão ◀ Jogos). */
+        padding: 0; background: #0b0b10; overflow: hidden; }
+      /* Sem título e sem instrução sobre o jogo. */
       body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head {
-        position: absolute; top: clamp(10px, 2vh, 22px);
-        left: clamp(18px, 2.6vw, 48px); z-index: 6; }
-      body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head h2 {
-        font-size: clamp(1.7rem, 4.4vh, 2.6rem); }
-      body.modo-tvbox.jogo-inteiro #jogos-close { display: none; }
-      /* Botões na mesma faixa do topo, à direita, grandes. */
+        display: none; }
+      body.modo-tvbox.jogo-inteiro .jogo-instrucao { display: none; }
+      /* Botões mínimos sobrepostos no canto: invisíveis durante
+         a partida, aparecem quando o foco do controle chega
+         neles (focus-within) ou no passar do mouse. O foco
+         continua alcançando todos pelas setas no PRONTO?/
+         pausado/fim — a navegação do controle não olha
+         opacidade, só tamanho e display. */
       body.modo-tvbox.jogo-inteiro .jogo-barra {
-        position: absolute; top: clamp(10px, 2vh, 22px);
-        right: clamp(14px, 2vw, 36px); z-index: 6;
-        margin-top: 0; gap: clamp(8px, 1vw, 16px); }
+        position: absolute; top: clamp(8px, 1.6vh, 16px);
+        right: clamp(10px, 1.6vw, 24px); z-index: 7;
+        margin-top: 0; gap: 8px;
+        opacity: 0; transition: opacity .18s ease; }
+      body.modo-tvbox.jogo-inteiro .jogo-barra:focus-within,
+      body.modo-tvbox.jogo-inteiro .jogo-barra:hover { opacity: 1; }
+      /* Jogando, a barra some de vez — mesmo com o foco nela
+         (o foco cai no Pausar ao começar). As setas são do
+         jogo e o OK age no jogo; pausou, o foco vai pro
+         CONTINUAR e as setas alcançam a barra, que reaparece. */
+      body.modo-tvbox.jogo-inteiro.jogando .jogo-barra { opacity: 0; }
       body.modo-tvbox.jogo-inteiro .jogo-barra .rbtn {
-        min-height: clamp(50px, 7.5vh, 66px);
-        padding: 10px clamp(16px, 1.8vw, 30px);
-        font-size: clamp(1rem, 2.5vh, 1.25rem); border-radius: 16px; }
+        min-height: clamp(44px, 6.5vh, 56px);
+        padding: 8px clamp(14px, 1.6vw, 24px);
+        font-size: clamp(.95rem, 2.3vh, 1.15rem); border-radius: 14px; }
       body.modo-tvbox.jogo-inteiro .jogo-barra #jogo-som { margin-left: 0; }
-      /* Instrução grande numa faixa fina embaixo, sem comer
-         a altura do tabuleiro. */
-      body.modo-tvbox.jogo-inteiro .jogo-instrucao {
-        display: block; position: absolute; z-index: 6;
-        bottom: clamp(8px, 1.8vh, 20px); left: 50%;
-        transform: translateX(-50%); margin: 0;
-        width: max-content; max-width: 95vw;
-        font-size: clamp(1.02rem, 2.6vh, 1.4rem); color: #f5ecd9;
-        background: rgba(0,0,0,.5); padding: 9px 24px;
-        border-radius: 999px; }
-      /* O aparelho ocupa o resto inteiro da tela (16:9),
-         reservando só as faixas do topo e de baixo. */
-      body.modo-tvbox.jogo-inteiro .jogo-tela {
-        padding-top: clamp(72px, 11vh, 104px);
-        padding-bottom: clamp(54px, 9vh, 84px);
-        box-sizing: border-box; }
+      /* Sem aparelho/moldura: o palco é a tela inteira. */
+      body.modo-tvbox.jogo-inteiro .jogo-tela { padding: 0; }
       body.modo-tvbox.jogo-inteiro .jogo-aparelho {
-        position: relative; margin-top: 0;
-        padding: clamp(10px, 2vh, 20px); border-radius: 26px; }
+        position: relative; margin-top: 0; padding: 0;
+        border-radius: 0; background: none; box-shadow: none; }
+      body.modo-tvbox.jogo-inteiro .jogo-palco { gap: 0; }
+      body.modo-tvbox.jogo-inteiro .jogo-canvas-wrap {
+        border: none; border-radius: 0; box-shadow: none; }
+      body.modo-tvbox.jogo-inteiro .jogo-canvas-wrap::after { display: none; }
       body.modo-tvbox.jogo-inteiro .jogo-controles { display: none; }
-      /* Placar grande na lateral esquerda, legível de longe,
-         fora do caminho do tabuleiro. */
+      /* Só a pontuação, discreta, no canto superior esquerdo. */
       body.modo-tvbox.jogo-inteiro .jogo-placar {
-        position: absolute; z-index: 5; margin: 0;
-        left: clamp(16px, 2.6vw, 52px); top: 50%;
-        transform: translateY(-50%);
-        flex-direction: column; align-items: flex-start;
-        gap: clamp(10px, 2.4vh, 22px); max-width: 24vw; }
+        position: absolute; z-index: 6; margin: 0;
+        left: clamp(10px, 1.6vw, 24px); top: clamp(8px, 1.6vh, 16px);
+        flex-direction: row; align-items: baseline;
+        gap: clamp(10px, 1.4vw, 22px); max-width: 72vw;
+        background: rgba(0,0,0,.45); border-radius: 999px;
+        padding: 4px 18px 6px; pointer-events: none; }
       body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos {
-        font-size: clamp(2.8rem, 9vh, 5.2rem); }
+        font-size: clamp(1.7rem, 4.6vh, 2.5rem); }
       body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos::before {
-        display: block; font-size: clamp(1.05rem, 2.8vh, 1.5rem);
-        margin-bottom: 4px; }
+        display: inline; font-size: clamp(.9rem, 2.2vh, 1.15rem); }
       body.modo-tvbox.jogo-inteiro .jogo-placar .p-extra {
-        font-size: clamp(1.25rem, 3.4vh, 2rem); line-height: 1.35;
-        white-space: normal; text-align: left; }
-      /* Próxima peça do Tetris grande, na lateral direita. */
+        font-size: clamp(1rem, 2.7vh, 1.4rem);
+        white-space: nowrap; text-align: left; }
+      body.modo-tvbox.jogo-inteiro .jogo-placar .p-extra:empty {
+        display: none; }
+      /* Tetris na TV: só a próxima peça, sem linhas/nível. */
+      body.modo-tvbox.jogo-inteiro .jogo-lateral .l-info { display: none; }
+      /* Próxima peça do Tetris colada na lateral direita, sem
+         empurrar o tabuleiro (que fica centrado, altura toda). */
       body.modo-tvbox.jogo-inteiro .jogo-lateral {
-        width: clamp(130px, 13vw, 200px); gap: 12px;
-        align-self: center; }
+        position: absolute; z-index: 6;
+        right: clamp(14px, 3vw, 56px); top: 50%;
+        transform: translateY(-50%);
+        width: clamp(120px, 12vw, 180px); gap: 10px; }
       body.modo-tvbox.jogo-inteiro .jogo-lateral .l-rotulo {
-        font-size: clamp(1.2rem, 3vh, 1.7rem); }
+        font-size: clamp(1.1rem, 2.8vh, 1.5rem); }
       body.modo-tvbox.jogo-inteiro #tetris-proxima {
-        width: clamp(130px, 13vw, 200px);
-        height: clamp(130px, 13vw, 200px); border-radius: 16px; }
-      body.modo-tvbox.jogo-inteiro .jogo-lateral .l-info {
-        font-size: clamp(1.15rem, 3vh, 1.65rem); line-height: 1.45; }
+        width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; }
       /* Overlay PRONTO?/PAUSADO/FIM grande, de longe. */
       body.modo-tvbox.jogo-inteiro .jogo-overlay { gap: clamp(14px, 3vh, 26px); }
       body.modo-tvbox.jogo-inteiro .jogo-overlay .o-titulo {
         font-size: clamp(2.6rem, 8vh, 4.6rem); }
       body.modo-tvbox.jogo-inteiro .jogo-overlay .o-texto {
-        font-size: clamp(1.1rem, 2.8vh, 1.45rem); max-width: 520px; }
+        font-size: clamp(1.1rem, 2.8vh, 1.45rem); max-width: 560px; }
       body.modo-tvbox.jogo-inteiro .jogo-overlay .rbtn {
         min-height: clamp(58px, 8.5vh, 76px);
         padding: 14px clamp(34px, 4vw, 56px);
         font-size: clamp(1.15rem, 3vh, 1.5rem); border-radius: 18px; }
-      /* Tabuleiro sem teto: o maior que couber na altura
-         (e na largura) do palco, na proporção de cada jogo. */
+      /* Tabuleiro encostando nas bordas: Arkanoid e Cobra em
+         paisagem 16:9 ocupam ~100% da largura e da altura;
+         Tetris ocupa 100% da altura (proporção 1:2 dele). */
       body.modo-tvbox.jogo-inteiro #jogo-canvas.tetris {
-        width: min(calc(100vw - 340px), calc((100dvh - 190px) * 0.5)); }
-      body.modo-tvbox.jogo-inteiro #jogo-canvas.arkanoid {
-        width: min(calc(100vw - 80px), calc((100dvh - 190px) * 0.8182)); }
+        width: min(100vw, calc(100dvh * 0.5)); }
+      body.modo-tvbox.jogo-inteiro #jogo-canvas.arkanoid,
       body.modo-tvbox.jogo-inteiro #jogo-canvas.cobra {
-        width: min(calc(100vw - 80px), calc(100dvh - 190px)); }
+        width: min(100vw, calc(100dvh * 1.7778)); }
       @supports (width: 1cqw) {
         body.modo-tvbox.jogo-inteiro #jogo-canvas.tetris {
-          width: min(calc(100cqw - clamp(150px, 14.5vw, 224px)),
-            calc((100cqh - 6px) * 0.5)); }
-        body.modo-tvbox.jogo-inteiro #jogo-canvas.arkanoid {
-          width: min(calc(100cqw - 6px), calc((100cqh - 6px) * 0.8182)); }
+          width: min(100cqw, calc(100cqh * 0.5)); }
+        body.modo-tvbox.jogo-inteiro #jogo-canvas.arkanoid,
         body.modo-tvbox.jogo-inteiro #jogo-canvas.cobra {
-          width: min(calc(100cqw - 6px), calc(100cqh - 6px)); }
+          width: min(100cqw, calc(100cqh * 1.7778)); }
       }
       /* Foco do controle: destaque forte, sempre visível de longe. */
       body.modo-tvbox button:focus, body.modo-tvbox input[type="range"]:focus {
@@ -2133,10 +2211,9 @@
           min-height: 0; padding: 16px; }
         body.modo-tvbox .jogo-card .j-arte { width: 84px; height: 84px; }
         body.modo-tvbox .jogo-card .j-nome { font-size: 1.4rem; }
-        body.modo-tvbox.jogo-inteiro .guide.jogos-guide .guide-head {
-          position: static; }
         body.modo-tvbox.jogo-inteiro .jogo-barra {
-          position: static; margin-top: 8px; flex-wrap: wrap; }
+          position: static; margin-top: 8px; flex-wrap: wrap;
+          opacity: 1; }
         body.modo-tvbox.jogo-inteiro .jogo-tela {
           padding-top: 0; padding-bottom: 0; }
         body.modo-tvbox.jogo-inteiro .jogo-instrucao {
@@ -2145,14 +2222,15 @@
         body.modo-tvbox.jogo-inteiro .jogo-placar {
           position: static; transform: none; max-width: none;
           flex-direction: row; align-items: baseline;
-          margin: 0 2px 8px; }
+          background: none; padding: 0; margin: 0 2px 8px; }
         body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos {
           font-size: 1.9rem; }
         body.modo-tvbox.jogo-inteiro .jogo-placar .p-pontos::before {
           display: inline; font-size: 1rem; }
         body.modo-tvbox.jogo-inteiro .jogo-placar .p-extra {
           font-size: 1.05rem; text-align: right; }
-        body.modo-tvbox.jogo-inteiro .jogo-lateral { width: 84px; }
+        body.modo-tvbox.jogo-inteiro .jogo-lateral {
+          position: static; transform: none; width: 84px; }
         body.modo-tvbox.jogo-inteiro #tetris-proxima {
           width: 84px; height: 84px; }
       }
@@ -2229,6 +2307,15 @@
         } else {
           document.body.setAttribute("data-modo", "celular");
         }
+
+        /* Formato da tela salvo (Configurações): "16x9" deitado
+           como TV ou "original" (padrão, comportamento de
+           sempre). Aplica antes de pintar pra tela já nascer no
+           formato escolhido, sem pulo de layout. */
+        var formato = null;
+        try { formato = window.localStorage.getItem("nostaltv-formato"); } catch (e) {}
+        document.body.setAttribute("data-formato",
+          formato === "16x9" ? "16x9" : "original");
       })();
     </script>
     <div class="wrap">
@@ -2820,6 +2907,22 @@
                 <span class="modo-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v9h16V7H4z"/></svg></span>
                 <span class="modo-texto"><span class="modo-nome">TV Box</span><span class="modo-desc">Setas do controle, OK e Voltar</span></span>
                 <span class="modo-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
+          <div class="temas-bloco formato-bloco">
+            <div class="c-nome">Formato da tela</div>
+            <div class="c-desc">16:9 deixa o vídeo deitado, preenchendo a tela como TV, sem cortar as laterais. Original é do jeitinho de sempre. Vale ao vivo e nos Documentários, na tela normal e no expandir (tela cheia), e a escolha fica salva neste aparelho.</div>
+            <div class="formato-grade" role="group" aria-label="Escolher o formato da tela: Original ou 16:9">
+              <button class="formato-btn ativo" type="button" data-formato="original" aria-pressed="true">
+                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v12h12V6H6z"/></svg></span>
+                <span class="formato-texto"><span class="formato-nome">Original</span><span class="formato-desc">Automático, como está hoje</span></span>
+                <span class="formato-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="formato-btn" type="button" data-formato="16x9" aria-pressed="false">
+                <span class="formato-icone" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h16V7H4z"/></svg></span>
+                <span class="formato-texto"><span class="formato-nome">16:9</span><span class="formato-desc">Tela cheia deitada, como TV</span></span>
+                <span class="formato-check" aria-hidden="true">✓</span>
               </button>
             </div>
           </div>
@@ -5750,7 +5853,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T19:28";
+      var NOSTAL_VERSAO = "2026-12-19T19:55";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -6489,6 +6592,10 @@
       var jogosSom = true;
       var jogoCanvas = $("jogo-canvas");
       var jctx = jogoCanvas.getContext("2d");
+      /* Na TV Box o Arkanoid e a Cobra viram paisagem 16:9
+         (campo largo tomando a tela toda); no celular seguem
+         os tabuleiros de sempre. Definido ao abrir cada jogo. */
+      var jogoTvBox = false;
 
       var JOGOS_INFO = {
         tetris: {
@@ -6575,6 +6682,7 @@
         jogoEstado = "parado";
         jogoAtual = null;
         document.body.classList.remove("jogo-inteiro");
+        document.body.classList.remove("jogando");
         $("jogos-title").textContent = "Jogos retrô";
         $("jogos-sub").textContent = document.body.classList.contains("modo-tvbox")
           ? "Três clássicos pra jogar nas setas do controle. Ao jogar, a TV fica muda e a rádio pausa."
@@ -6602,9 +6710,17 @@
         $("jogos-lista-wrap").hidden = true;
         $("jogo-tela").hidden = false;
         jogoCanvas.className = nome;
+        jogoTvBox = document.body.classList.contains("modo-tvbox");
         if (nome === "tetris") { jogoCanvas.width = 300; jogoCanvas.height = 600; }
-        if (nome === "arkanoid") { jogoCanvas.width = 360; jogoCanvas.height = 440; }
-        if (nome === "cobra") { jogoCanvas.width = 360; jogoCanvas.height = 360; }
+        if (nome === "arkanoid") {
+          configurarArkanoid(jogoTvBox);
+          jogoCanvas.width = ARK_W; jogoCanvas.height = ARK_H;
+        }
+        if (nome === "cobra") {
+          configurarCobra(jogoTvBox);
+          jogoCanvas.width = COB_COLS * COB_CEL;
+          jogoCanvas.height = COB_LINHAS * COB_CEL;
+        }
         $("controles-tetris").hidden = nome !== "tetris";
         $("controles-arkanoid").hidden = nome !== "arkanoid";
         $("controles-cobra").hidden = nome !== "cobra";
@@ -6627,6 +6743,7 @@
 
       function comecarPartida() {
         jogoEstado = "jogando";
+        document.body.classList.add("jogando");
         esconderOverlayJogo();
         atualizarBotaoPausar();
         beep(660, 0.09); beep(990, 0.12, "square", 0.045, 0.1);
@@ -6635,6 +6752,7 @@
       function pausarJogo() {
         if (jogoEstado !== "jogando") return;
         jogoEstado = "pausado";
+        document.body.classList.remove("jogando");
         soltarBotoesJogo();
         mostrarOverlayJogo("PAUSADO", "Respire, tome um gole de refresco e continue quando quiser.", "▶ CONTINUAR");
         atualizarBotaoPausar();
@@ -6642,6 +6760,7 @@
 
       function fimDeJogo(texto) {
         jogoEstado = "fim";
+        document.body.classList.remove("jogando");
         soltarBotoesJogo();
         if (jogoPontos > recordes[jogoAtual]) recordes[jogoAtual] = jogoPontos;
         atualizarPlacar();
@@ -6682,10 +6801,14 @@
         if (jogoAtual === "arkanoid") {
           var coracoes = "";
           for (var i = 0; i < Math.max(0, ark.vidas); i++) coracoes += "♥";
-          extra = "VIDAS " + (coracoes || "—") + " · " + extra;
+          /* Na TV a tela é limpa: só a pontuação e as vidinhas. */
+          extra = jogoTvBox ? coracoes
+            : "VIDAS " + (coracoes || "—") + " · " + extra;
+        } else if (jogoTvBox) {
+          extra = "";
         }
-        if (jogoAtual === "tetris") extra += " · NÍVEL " + tet.nivel;
-        if (jogoAtual === "cobra") extra += " · TAMANHO " + cob.corpo.length;
+        if (jogoAtual === "tetris" && !jogoTvBox) extra += " · NÍVEL " + tet.nivel;
+        if (jogoAtual === "cobra" && !jogoTvBox) extra += " · TAMANHO " + cob.corpo.length;
         $("jogo-extra").textContent = extra;
       }
 
@@ -6931,15 +7054,35 @@
       var ark = { raqueteX: 141, bolaX: 180, bolaY: 398, vx: 0, vy: 0,
                   presa: true, vidas: 3, nivel: 1, blocos: [],
                   segurandoEsq: false, segurandoDir: false };
-      var ARK_W = 360, ARK_H = 440, ARK_RAQ_W = 78, ARK_RAQ_Y = 412, ARK_RAIO = 7;
+      var ARK_W = 360, ARK_H = 440, ARK_RAQ_W = 78, ARK_RAQ_Y = 412,
+          ARK_RAQ_H = 12, ARK_RAIO = 7, ARK_COLS = 8,
+          ARK_VEL_RAQ = 430, ARK_VEL_BOLA = 262, ARK_VEL_MAX = 560;
+      /* Celular: 360x440 em pé, como sempre. TV Box: 960x540
+         paisagem, 14 colunas de tijolos, raquete e bolinha
+         proporcionais e velocidades pro campo largo. */
+      function configurarArkanoid(tv) {
+        if (tv) {
+          ARK_W = 960; ARK_H = 540; ARK_RAQ_W = 150; ARK_RAQ_Y = 500;
+          ARK_RAQ_H = 16; ARK_RAIO = 11; ARK_COLS = 14;
+          ARK_VEL_RAQ = 920; ARK_VEL_BOLA = 470; ARK_VEL_MAX = 840;
+        } else {
+          ARK_W = 360; ARK_H = 440; ARK_RAQ_W = 78; ARK_RAQ_Y = 412;
+          ARK_RAQ_H = 12; ARK_RAIO = 7; ARK_COLS = 8;
+          ARK_VEL_RAQ = 430; ARK_VEL_BOLA = 262; ARK_VEL_MAX = 560;
+        }
+      }
 
       function arkanoidMontarBlocos() {
         ark.blocos = [];
+        var margem = jogoTvBox ? 16 : 6, gap = jogoTvBox ? 6 : 4;
+        var bw = (ARK_W - margem * 2 - (ARK_COLS - 1) * gap) / ARK_COLS;
+        var bh = jogoTvBox ? 30 : 17;
+        var passoY = jogoTvBox ? 38 : 21, y0 = jogoTvBox ? 86 : 46;
         for (var linha = 0; linha < 6; linha++) {
-          for (var col = 0; col < 8; col++) {
+          for (var col = 0; col < ARK_COLS; col++) {
             ark.blocos.push({
-              x: 6 + col * 44, y: 46 + linha * 21, w: 40, h: 17,
-              cor: ARK_CORES[linha], vivo: true
+              x: margem + col * (bw + gap), y: y0 + linha * passoY,
+              w: bw, h: bh, cor: ARK_CORES[linha], vivo: true
             });
           }
         }
@@ -6958,7 +7101,7 @@
         ark.bolaY = ARK_RAQ_Y - ARK_RAIO - 1;
       }
       function arkanoidVelocidade() {
-        return 262 + (ark.nivel - 1) * 30;
+        return ARK_VEL_BOLA + (ark.nivel - 1) * (jogoTvBox ? 45 : 30);
       }
       function arkanoidLancar() {
         if (jogoEstado !== "jogando" || !ark.presa) return;
@@ -6971,8 +7114,8 @@
       }
       function arkanoidAtualizar(dt) {
         var seg = dt / 1000;
-        if (ark.segurandoEsq) ark.raqueteX -= 430 * seg;
-        if (ark.segurandoDir) ark.raqueteX += 430 * seg;
+        if (ark.segurandoEsq) ark.raqueteX -= ARK_VEL_RAQ * seg;
+        if (ark.segurandoDir) ark.raqueteX += ARK_VEL_RAQ * seg;
         ark.raqueteX = Math.max(0, Math.min(ARK_W - ARK_RAQ_W, ark.raqueteX));
         if (ark.presa) {
           ark.bolaX = ark.raqueteX + ARK_RAQ_W / 2;
@@ -6994,11 +7137,11 @@
         if (ark.bolaY < ARK_RAIO) { ark.bolaY = ARK_RAIO; ark.vy = Math.abs(ark.vy); beep(330, 0.04, "square", 0.025); }
         /* raquete: o ângulo depende de onde a bolinha bate */
         if (ark.vy > 0 &&
-            ark.bolaY + ARK_RAIO >= ARK_RAQ_Y && ark.bolaY - ARK_RAIO <= ARK_RAQ_Y + 12 &&
+            ark.bolaY + ARK_RAIO >= ARK_RAQ_Y && ark.bolaY - ARK_RAIO <= ARK_RAQ_Y + ARK_RAQ_H &&
             ark.bolaX >= ark.raqueteX - ARK_RAIO && ark.bolaX <= ark.raqueteX + ARK_RAQ_W + ARK_RAIO) {
           var rel = (ark.bolaX - (ark.raqueteX + ARK_RAQ_W / 2)) / (ARK_RAQ_W / 2);
           rel = Math.max(-1, Math.min(1, rel));
-          var vel = Math.min(560, Math.hypot(ark.vx, ark.vy) * 1.012);
+          var vel = Math.min(ARK_VEL_MAX, Math.hypot(ark.vx, ark.vy) * 1.012);
           var ang = rel * 1.13; /* até ~65 graus */
           ark.vx = Math.sin(ang) * vel;
           ark.vy = -Math.cos(ang) * vel;
@@ -7029,7 +7172,7 @@
           else ark.vx = Math.abs(ark.vx);
           /* acelera um tiquinho a cada bloco */
           var vAtual = Math.hypot(ark.vx, ark.vy);
-          var vNova = Math.min(560, vAtual + 1.6);
+          var vNova = Math.min(ARK_VEL_MAX, vAtual + (jogoTvBox ? 2.6 : 1.6));
           ark.vx *= vNova / vAtual; ark.vy *= vNova / vAtual;
           if (ark.blocos.every(function (x) { return !x.vivo; })) {
             ark.nivel++;
@@ -7058,54 +7201,73 @@
         var ctx = jctx;
         ctx.fillStyle = "#0b0b10"; ctx.fillRect(0, 0, ARK_W, ARK_H);
         ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = 1;
-        for (var gx = 1; gx < 9; gx++) {
-          ctx.beginPath(); ctx.moveTo(gx * 40 + .5, 0); ctx.lineTo(gx * 40 + .5, ARK_H); ctx.stroke();
+        var passoGrade = jogoTvBox ? 60 : 40;
+        for (var gx = 1; gx * passoGrade < ARK_W; gx++) {
+          ctx.beginPath(); ctx.moveTo(gx * passoGrade + .5, 0);
+          ctx.lineTo(gx * passoGrade + .5, ARK_H); ctx.stroke();
         }
         ark.blocos.forEach(function (b) {
           if (!b.vivo) return;
           ctx.fillStyle = b.cor;
           ctx.fillRect(b.x, b.y, b.w, b.h);
+          var brilho = jogoTvBox ? 6 : 4;
           ctx.fillStyle = "rgba(255,255,255,.4)";
-          ctx.fillRect(b.x, b.y, b.w, 4);
+          ctx.fillRect(b.x, b.y, b.w, brilho);
           ctx.fillStyle = "rgba(0,0,0,.3)";
-          ctx.fillRect(b.x, b.y + b.h - 4, b.w, 4);
+          ctx.fillRect(b.x, b.y + b.h - brilho, b.w, brilho);
         });
         /* raquete */
-        var grad = ctx.createLinearGradient(0, ARK_RAQ_Y, 0, ARK_RAQ_Y + 12);
+        var grad = ctx.createLinearGradient(0, ARK_RAQ_Y, 0, ARK_RAQ_Y + ARK_RAQ_H);
         grad.addColorStop(0, "#f2f3f5"); grad.addColorStop(0.5, "#9aa0a8"); grad.addColorStop(1, "#4a505a");
         ctx.fillStyle = grad;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(ark.raqueteX, ARK_RAQ_Y, ARK_RAQ_W, 12, 6);
-        else ctx.rect(ark.raqueteX, ARK_RAQ_Y, ARK_RAQ_W, 12);
+        if (ctx.roundRect) ctx.roundRect(ark.raqueteX, ARK_RAQ_Y, ARK_RAQ_W, ARK_RAQ_H, ARK_RAQ_H / 2);
+        else ctx.rect(ark.raqueteX, ARK_RAQ_Y, ARK_RAQ_W, ARK_RAQ_H);
         ctx.fill();
         ctx.fillStyle = "#e8120c";
-        ctx.fillRect(ark.raqueteX + ARK_RAQ_W / 2 - 9, ARK_RAQ_Y + 2, 18, 8);
+        var centroW = ARK_RAQ_W * 0.23;
+        ctx.fillRect(ark.raqueteX + ARK_RAQ_W / 2 - centroW / 2,
+          ARK_RAQ_Y + 2, centroW, ARK_RAQ_H - 4);
         /* bolinha */
         ctx.fillStyle = "#ffffff";
         ctx.beginPath(); ctx.arc(ark.bolaX, ark.bolaY, ARK_RAIO, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,.55)";
-        ctx.beginPath(); ctx.arc(ark.bolaX - 2.2, ark.bolaY - 2.2, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ark.bolaX - ARK_RAIO * 0.32, ark.bolaY - ARK_RAIO * 0.32,
+          ARK_RAIO * 0.34, 0, Math.PI * 2);
+        ctx.fill();
         if (ark.presa && jogoEstado === "jogando") {
           ctx.fillStyle = "#39ff6a";
-          ctx.font = "26px VT323, monospace";
+          ctx.font = (jogoTvBox ? "42px" : "26px") + " VT323, monospace";
           ctx.textAlign = "center";
-          ctx.fillText("TOQUE PRA LANÇAR", ARK_W / 2, ARK_RAQ_Y - 42);
+          ctx.fillText(jogoTvBox ? "OK PRA LANÇAR" : "TOQUE PRA LANÇAR",
+            ARK_W / 2, ARK_RAQ_Y - (jogoTvBox ? 56 : 42));
         }
-        ctx.fillStyle = "rgba(255,255,255,.75)";
-        ctx.font = "22px VT323, monospace";
-        ctx.textAlign = "left";
-        ctx.fillText("NÍVEL " + ark.nivel, 10, 30);
+        /* Na TV o nível já vai no placar do canto: campo limpo. */
+        if (!jogoTvBox) {
+          ctx.fillStyle = "rgba(255,255,255,.75)";
+          ctx.font = "22px VT323, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("NÍVEL " + ark.nivel, 10, 30);
+        }
       }
 
       /* ============================================================
          JOGO DA COBRA — deslize ou setas, maçãs, acelera
          ============================================================ */
-      var COB_GRADE = 18, COB_CEL = 20;
+      var COB_COLS = 18, COB_LINHAS = 18, COB_CEL = 20;
+      /* Celular: 18x18 como sempre. TV Box: 32x18 células de
+         30px = 960x540 paisagem, tomando a tela toda. */
+      function configurarCobra(tv) {
+        if (tv) { COB_COLS = 32; COB_LINHAS = 18; COB_CEL = 30; }
+        else { COB_COLS = 18; COB_LINHAS = 18; COB_CEL = 20; }
+      }
       var cob = { corpo: [], dir: { x: 1, y: 0 }, fila: [], comida: { x: 13, y: 9 },
                   acum: 0, intervalo: 175, comidas: 0 };
 
       function cobraReiniciar() {
-        cob.corpo = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+        var cx = jogoTvBox ? 16 : 8;
+        cob.corpo = [{ x: cx, y: 9 }, { x: cx - 1, y: 9 }, { x: cx - 2, y: 9 }];
         cob.dir = { x: 1, y: 0 };
         cob.fila = [];
         cob.acum = 0; cob.intervalo = 175; cob.comidas = 0;
@@ -7113,8 +7275,8 @@
       }
       function cobraNovaComida() {
         while (true) {
-          var x = Math.floor(Math.random() * COB_GRADE);
-          var y = Math.floor(Math.random() * COB_GRADE);
+          var x = Math.floor(Math.random() * COB_COLS);
+          var y = Math.floor(Math.random() * COB_LINHAS);
           var livre = cob.corpo.every(function (p) { return p.x !== x || p.y !== y; });
           if (livre) { cob.comida = { x: x, y: y }; return; }
         }
@@ -7136,7 +7298,7 @@
       function cobraPasso() {
         if (cob.fila.length) cob.dir = cob.fila.shift();
         var cabeca = { x: cob.corpo[0].x + cob.dir.x, y: cob.corpo[0].y + cob.dir.y };
-        if (cabeca.x < 0 || cabeca.x >= COB_GRADE || cabeca.y < 0 || cabeca.y >= COB_GRADE) {
+        if (cabeca.x < 0 || cabeca.x >= COB_COLS || cabeca.y < 0 || cabeca.y >= COB_LINHAS) {
           fimDeJogo("A cobra bateu na parede!");
           return;
         }
@@ -7160,33 +7322,34 @@
       }
       function cobraDesenhar() {
         var ctx = jctx;
-        for (var y = 0; y < COB_GRADE; y++) {
-          for (var x = 0; x < COB_GRADE; x++) {
+        var esc = COB_CEL / 20; /* desenho proporcional à célula */
+        for (var y = 0; y < COB_LINHAS; y++) {
+          for (var x = 0; x < COB_COLS; x++) {
             ctx.fillStyle = (x + y) % 2 ? "#10160f" : "#0c120b";
             ctx.fillRect(x * COB_CEL, y * COB_CEL, COB_CEL, COB_CEL);
           }
         }
         /* maçã */
         var mx = cob.comida.x * COB_CEL + COB_CEL / 2;
-        var my = cob.comida.y * COB_CEL + COB_CEL / 2 + 1;
+        var my = cob.comida.y * COB_CEL + COB_CEL / 2 + esc;
         ctx.fillStyle = "#e8120c";
-        ctx.beginPath(); ctx.arc(mx, my, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(mx, my, 7.5 * esc, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,.5)";
-        ctx.beginPath(); ctx.arc(mx - 2.5, my - 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#12a63c"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(mx, my - 7);
-        ctx.quadraticCurveTo(mx + 1, my - 11, mx + 5, my - 12); ctx.stroke();
+        ctx.beginPath(); ctx.arc(mx - 2.5 * esc, my - 2.5 * esc, 2.2 * esc, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#12a63c"; ctx.lineWidth = 2.4 * esc; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(mx, my - 7 * esc);
+        ctx.quadraticCurveTo(mx + esc, my - 11 * esc, mx + 5 * esc, my - 12 * esc); ctx.stroke();
         /* cobra, do rabo pra cabeça */
         for (var i = cob.corpo.length - 1; i >= 0; i--) {
           var p = cob.corpo[i];
           var t = cob.corpo.length > 1 ? i / (cob.corpo.length - 1) : 0;
           ctx.fillStyle = i === 0 ? "#2ed35c"
             : "rgb(" + Math.round(18 + t * 10) + "," + Math.round(166 - t * 60) + ",60)";
-          var margem = i === 0 ? 1 : 1.6 + t * 1.6;
+          var margem = (i === 0 ? 1 : 1.6 + t * 1.6) * esc;
           ctx.beginPath();
           if (ctx.roundRect) {
             ctx.roundRect(p.x * COB_CEL + margem, p.y * COB_CEL + margem,
-              COB_CEL - margem * 2, COB_CEL - margem * 2, 6);
+              COB_CEL - margem * 2, COB_CEL - margem * 2, 6 * esc);
           } else {
             ctx.rect(p.x * COB_CEL + margem, p.y * COB_CEL + margem,
               COB_CEL - margem * 2, COB_CEL - margem * 2);
@@ -7197,11 +7360,11 @@
         if (cob.corpo.length) {
           var c = cob.corpo[0];
           var cx = c.x * COB_CEL + COB_CEL / 2, cy = c.y * COB_CEL + COB_CEL / 2;
-          var ex = cob.dir.x * 3.4, ey = cob.dir.y * 3.4;
-          var px = cob.dir.y * 4.2, py = cob.dir.x * 4.2;
+          var ex = cob.dir.x * 3.4 * esc, ey = cob.dir.y * 3.4 * esc;
+          var px = cob.dir.y * 4.2 * esc, py = cob.dir.x * 4.2 * esc;
           ctx.fillStyle = "#0a0b0d";
-          ctx.beginPath(); ctx.arc(cx + ex + px, cy + ey + py, 2.1, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(cx + ex - px, cy + ey - py, 2.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + ex + px, cy + ey + py, 2.1 * esc, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + ex - px, cy + ey - py, 2.1 * esc, 0, Math.PI * 2); ctx.fill();
         }
       }
 
@@ -7449,6 +7612,40 @@
       });
       aplicarTema(document.body.getAttribute("data-tema") || "noturno");
 
+      /* ---------- formato da tela: Original / 16:9 (Configurações) ----------
+         Trocar é só o atributo data-formato no body: o CSS
+         redimensiona o contêiner (.screen) na hora, na tela
+         normal e no expandir, ao vivo e nos Documentários, sem
+         recarregar o player nem chamar propaganda nova. A
+         escolha fica salva no aparelho (localStorage
+         "nostaltv-formato"); o script logo após o <body> já
+         aplicou a salva antes de pintar, aqui só sincronizamos
+         os botões e ouvimos a troca (toque no celular, setas +
+         OK no controle da TV Box — são botões comuns da folha). */
+      function aplicarFormato(formato, salvar, avisar) {
+        if (formato !== "16x9") formato = "original";
+        document.body.setAttribute("data-formato", formato);
+        document.querySelectorAll(".formato-btn").forEach(function (btn) {
+          var ativo = btn.getAttribute("data-formato") === formato;
+          btn.classList.toggle("ativo", ativo);
+          btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+        });
+        if (salvar) {
+          try { window.localStorage.setItem("nostaltv-formato", formato); } catch (e) {}
+        }
+        if (avisar) {
+          mostrarAviso(formato === "16x9"
+            ? "<strong>Formato 16:9 ligado!</strong> Vídeo deitado preenchendo a tela, como TV — vale ao vivo, nos Documentários e no expandir."
+            : "<strong>Formato original!</strong> A tela voltou do jeitinho de sempre.");
+        }
+      }
+      document.querySelectorAll(".formato-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          aplicarFormato(btn.getAttribute("data-formato"), true, true);
+        });
+      });
+      aplicarFormato(document.body.getAttribute("data-formato") || "original");
+
 
       /* ============================================================
          MODO CELULAR / TV BOX + NAVEGAÇÃO PELO CONTROLE REMOTO
@@ -7596,14 +7793,62 @@
         if (visivelTv($("ativar-som"))) return $("ativar-som");
         return primeiroVisivelTv([".channel-btn.ativo", "#btn-ondemand", "#nav-inicio"]);
       }
+      /* Rola o contêiner do item focado (painel da direita na
+         tela principal, folhas de Canais/Guia/Configurações/
+         Documentários/Rádio) até mostrar o item INTEIRO, com
+         margem. Item da primeira fileira focável: rola até o
+         topo de verdade (o "NO AR AGORA" aparece inteiro, sem
+         corte). Item da última fileira: rola até o fim de
+         verdade (selo/rodapé do painel aparecem inteiros).
+         Antes era só scrollIntoView "nearest": item já meio
+         visível não rolava, e o topo/fundo ficavam cortados e
+         fora de alcance das setas. */
+      function rolarParaFocoTv(el) {
+        if (document.body.classList.contains("jogo-inteiro")) return;
+        var cont = el.parentElement;
+        while (cont && cont !== document.body) {
+          var cs = window.getComputedStyle(cont);
+          if (/(auto|scroll)/.test(cs.overflowY) &&
+              cont.scrollHeight > cont.clientHeight + 4) break;
+          cont = cont.parentElement;
+        }
+        var comportamento = reducedMotion ? "auto" : "smooth";
+        if (!cont || cont === document.body) {
+          el.scrollIntoView({ block: "nearest", inline: "nearest",
+            behavior: comportamento });
+          return;
+        }
+        var margem = 28;
+        var r = el.getBoundingClientRect();
+        var cr = cont.getBoundingClientRect();
+        var dentro = candidatosTv().filter(function (c) {
+          return cont.contains(c);
+        });
+        var topoPrimeiro = Infinity, fundoUltimo = -Infinity;
+        dentro.forEach(function (c) {
+          var q = c.getBoundingClientRect();
+          if (q.top < topoPrimeiro) topoPrimeiro = q.top;
+          if (q.bottom > fundoUltimo) fundoUltimo = q.bottom;
+        });
+        var alvo = null;
+        if (r.top <= topoPrimeiro + 4) alvo = 0;
+        else if (r.bottom >= fundoUltimo - 4) alvo = cont.scrollHeight;
+        else if (r.top < cr.top + margem) {
+          alvo = cont.scrollTop - (cr.top + margem - r.top);
+        } else if (r.bottom > cr.bottom - margem) {
+          alvo = cont.scrollTop + (r.bottom - (cr.bottom - margem));
+        }
+        if (alvo !== null && Math.abs(alvo - cont.scrollTop) > 1) {
+          cont.scrollTo({ top: alvo, behavior: comportamento });
+        }
+      }
       function focarTv(el) {
         if (!el || !visivelTv(el)) return false;
         el.focus({ preventScroll: true });
         /* A rolagem acompanha o foco (painel lateral, folhas e
            página). Menu fixo e tela expandida não rolam. */
         if (!el.closest(".bottom-nav") && !el.closest(".screen") && !estaExpandido()) {
-          el.scrollIntoView({ block: "nearest", inline: "nearest",
-            behavior: reducedMotion ? "auto" : "smooth" });
+          rolarParaFocoTv(el);
         }
         return document.activeElement === el;
       }
