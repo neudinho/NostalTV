@@ -120,7 +120,7 @@
          as barras (e as laterais do quadro 16:9), sem distorcer.
          Vale igual pra todos os canais; a tela corta o excesso. */
       #player-slot { transform: scale(1.3334); transform-origin: center center; }
-      /* Um player persistente por canal (CH 01–CH 05) + um dos
+      /* Um player persistente por canal (CH 01–CH 06) + um dos
          Documentários, cada um na sua caixinha dentro do
          #player-slot: só a do canal atual fica visível; as
          outras ficam escondidas (visibility, nunca opacity/
@@ -3376,24 +3376,38 @@
         { titulo: "SÃO PAULO 1 x 1 FLAMENGO | FINAL COPA DO BRASIL 2023 | JOGO COMPLETO", id: "2lQ5CBgmf3U", duracao: 9453 }
       ];
 
+      /* ============================================================
+         CANAL AVULSO — CH 06 FUTEBOL 3
+         Jogo completo da final do Paulistão 2021, em loop de
+         8.375s (2h19m35s), sincronizado pelo relógio igual aos
+         outros canais. Também sem card na tela inicial, mas
+         aparece na lista do menu Canais, no guia de programação
+         e no CANAL +/−, depois do CH 05.
+         ============================================================ */
+      var PROGRAMAS_FUTEBOL3 = [
+        { titulo: "Jogo Completo - São Paulo 2x0 Palmeiras - Final Paulistão 2021", id: "dghq_XMWpJA", duracao: 8375 }
+      ];
+
       /* Canais da NostalTV. canalAtual diz qual grade está no ar.
          Chaves (CH 01), Chapolin (CH 02) e Mr. Bean (CH 03) têm
-         card na tela inicial e guia. Futebol (CH 04) e
-         Futebol 2 (CH 05) são "escondido": sem card na tela
-         inicial. TODOS aparecem na lista do menu Canais e no
-         guia de programação, montados a partir da
-         ORDEM_CANAIS/CANAIS — canal novo cadastrado aqui entra
-         nos dois sozinho, sem mexer no menu. */
+         card na tela inicial e guia. Futebol (CH 04),
+         Futebol 2 (CH 05) e Futebol 3 (CH 06) são "escondido":
+         sem card na tela inicial. TODOS aparecem na lista do
+         menu Canais e no guia de programação, montados a partir
+         da ORDEM_CANAIS/CANAIS — canal novo cadastrado aqui
+         entra nos dois sozinho, sem mexer no menu. */
       var CANAIS = {
         chaves:   { nome: "Chaves",    rotulo: "CH 01", episodios: PROGRAMAS },
         chapolin: { nome: "Chapolin",  rotulo: "CH 02", episodios: PROGRAMAS_CHAPOLIN },
         mrbean:   { nome: "Mr. Bean",  rotulo: "CH 03", episodios: PROGRAMAS_MRBEAN },
         futebol:  { nome: "Futebol",   rotulo: "CH 04", episodios: PROGRAMAS_FUTEBOL, escondido: true },
-        futebol2: { nome: "Futebol 2", rotulo: "CH 05", episodios: PROGRAMAS_FUTEBOL2, escondido: true }
+        futebol2: { nome: "Futebol 2", rotulo: "CH 05", episodios: PROGRAMAS_FUTEBOL2, escondido: true },
+        futebol3: { nome: "Futebol 3", rotulo: "CH 06", episodios: PROGRAMAS_FUTEBOL3, escondido: true }
       };
       /* Ordem do CANAL +/−:
-         Chaves → Chapolin → Mr. Bean → Futebol → Futebol 2 → Chaves… */
-      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2"];
+         Chaves → Chapolin → Mr. Bean → Futebol → Futebol 2 →
+         Futebol 3 → Chaves… */
+      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3"];
       /* ============================================================
          ON DEMAND — VÍDEOS PRA ASSISTIR QUANDO QUISER (edite aqui!)
          Fora da grade ao vivo: tocar num vídeo toca ele do começo,
@@ -3469,7 +3483,7 @@
       var jaTocou = false;        // o vídeo já chegou a tocar nesta visita
       var ultimoEstadoPlayer = null;
       var autoplayTimer = null;
-      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 05) + um dos
+      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 06) + um dos
          Documentários ("ondemand"), criados na primeira visita
          a cada um e mantidos vivos: os que não estão na tela
          ficam pausados, mutados e escondidos atrás do
@@ -5876,7 +5890,8 @@
       }
       /* CANAL +/− passeia pela ORDEM_CANAIS e volta ao começo:
          Chaves (CH 01) → Chapolin (CH 02) → Mr. Bean (CH 03) →
-         Futebol (CH 04) → Futebol 2 (CH 05) → Chaves…
+         Futebol (CH 04) → Futebol 2 (CH 05) →
+         Futebol 3 (CH 06) → Chaves…
          O CANAL − faz o caminho inverso. */
       function mudarCanal(delta) {
         var i = ORDEM_CANAIS.indexOf(canalAtual);
@@ -6201,7 +6216,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-19T23:59:59";
+      var NOSTAL_VERSAO = "2026-12-20T00:00:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
