@@ -4130,6 +4130,19 @@
       var dmSdkFila = [];
       var dmCelularPausaTimer = null; /* CH 07 celular: espera antes de cair pro mutado */
       var dmCelularRetryTimer = null; /* CH 07 celular: repete o play mutado */
+      /* CH 07 celular: o player do Dailymotion às vezes remuta
+         sozinho depois de já estar tocando com som (fallback de
+         autoplay dele, entrada/saída de propaganda, virada de
+         tempo) — começava com som, parava, e só voltava tocando
+         na tela. A recuperação abaixo religa o som sozinha, com
+         espaçamento mínimo e teto de tentativas rápidas: se o
+         aparelho estiver bloqueando de verdade (remuta na hora
+         toda vez, ou pausa ao desmutar), ela desiste e volta o
+         ATIVAR SOM discreto, sem ficar lutando em loop. */
+      var dmSomRecuperacaoTimer = null;
+      var dmSomRecuperandoAuto = false;
+      var dmSomTentativasAuto = []; /* instantes das religações automáticas */
+      var dmSomUltimaTentativaAuto = 0;
       function ehSlotDailymotion(slot) {
         return !!(slot && CANAIS[slot.chave] &&
           CANAIS[slot.chave].fonte === "dailymotion");
@@ -4154,8 +4167,71 @@
         return !ehTvBox() && !modoOnDemand &&
           ehSlotDailymotion(slotAtivo());
       }
+      function dmSomDesejadoCelular() {
+        return ehDailymotionCelular() && started && isPlaying &&
+          somConfirmado && somAtivado && !muted && !mudoPeloUsuario &&
+          !radioAtiva && !jogosAtivo && volume > 0 &&
+          !$("warn-overlay").classList.contains("visible");
+      }
+      function pararRecuperacaoSomDm() {
+        clearTimeout(dmSomRecuperacaoTimer);
+        dmSomRecuperacaoTimer = null;
+        dmSomRecuperandoAuto = false;
+      }
+      /* Desistiu de religar sozinho (bloqueio de verdade): volta
+         o comportamento de reserva — tocando mutado com o
+         ATIVAR SOM discreto, e qualquer toque religa. */
+      function desistirRecuperacaoSomDm() {
+        pararRecuperacaoSomDm();
+        dmSomTentativasAuto = [];
+        somConfirmado = false;
+        somAtivado = false; muted = true;
+        $("btn-mute").setAttribute("aria-pressed", "true");
+        atualizarBotaoSom();
+      }
+      function tentarRecuperarSomDm() {
+        dmSomRecuperacaoTimer = null;
+        if (!dmSomDesejadoCelular()) { dmSomRecuperandoAuto = false; return; }
+        var slot = slotAtivo();
+        if (!slot || !slot.dmMutado) { dmSomRecuperandoAuto = false; return; }
+        var agoraMs = Date.now();
+        dmSomTentativasAuto = dmSomTentativasAuto.filter(function (t) {
+          return agoraMs - t < 20000;
+        });
+        /* Remutando na hora toda vez = bloqueio do aparelho:
+           para de lutar e mostra o ATIVAR SOM. Remute espaçado
+           (propaganda/tempo) religa quantas vezes precisar. */
+        if (dmSomTentativasAuto.length >= 5) {
+          desistirRecuperacaoSomDm();
+          return;
+        }
+        dmSomTentativasAuto.push(agoraMs);
+        dmSomUltimaTentativaAuto = agoraMs;
+        dmSomRecuperandoAuto = true;
+        ultimaTentativaDesmutar = agoraMs;
+        if (playerReady && player) {
+          try { player.setVolume(volume); player.unMute(); } catch (e) {}
+        }
+        /* Confere o estado real logo depois: se seguir mutado,
+           o evento/vigia agenda a próxima tentativa espaçada. */
+        setTimeout(function () {
+          if (dmSomDesejadoCelular()) dmPedirEstado(slotAtivo(), true);
+        }, 1200);
+      }
+      function agendarRecuperacaoSomDm(atraso) {
+        if (!dmSomDesejadoCelular()) return false;
+        if (dmSomRecuperacaoTimer) return true;
+        dmSomRecuperandoAuto = true;
+        var espera = (atraso == null ? 600 : atraso);
+        var desdeUltima = Date.now() - dmSomUltimaTentativaAuto;
+        if (desdeUltima < 1500) espera = Math.max(espera, 1500 - desdeUltima);
+        dmSomRecuperacaoTimer = setTimeout(tentarRecuperarSomDm, espera);
+        atualizarBotaoSom(); /* recuperando: ATIVAR SOM não aparece */
+        return true;
+      }
       function cairParaMutadoDailymotionCelular() {
         if (!ehDailymotionCelular() || radioAtiva || jogosAtivo) return false;
+        pararRecuperacaoSomDm();
         if ($("warn-overlay").classList.contains("visible")) return false;
         tentandoAutoplayComSom = false;
         somRecuperando = false;
@@ -4310,6 +4386,16 @@
         return {
           playVideo: function () {
             slot.dmQuerTocar = true;
+            /* Som já confirmado e desejado: um "mutado" velho no
+               estado do slot não pode cimentar o silêncio neste
+               play (era um caminho pro som parar sozinho). Antes
+               de confirmar, vale o dmMutado: o CH 07 do celular
+               nasce mutado pra tocar sozinho. */
+            if (slot === slotAtivo() && somConfirmado &&
+                !dmMudoDesejado() && volume > 0) {
+              slot.dmMutado = false;
+              slot.dmVolume = volume;
+            }
             if (slot.dmPlayer) {
               try {
                 slot.dmPlayer.setVolume(
@@ -4352,6 +4438,7 @@
           },
           unMute: function () {
             slot.dmMutado = false;
+            slot.dmUltimoDesmute = Date.now();
             if (!slot.dmVolume) slot.dmVolume = volume || 100;
             if (slot.dmPlayer) {
               try { slot.dmPlayer.setVolume(slot.dmVolume / 100); } catch (e) {}
@@ -4409,6 +4496,11 @@
               } catch (e) {
                 try { slot.dmPlayer.loadContent({ video: id }); } catch (e2) {}
               }
+              if (slot === slotAtivo() && somConfirmado &&
+                  !dmMudoDesejado() && volume > 0) {
+                slot.dmMutado = false;
+                slot.dmVolume = volume;
+              }
               try {
                 slot.dmPlayer.setVolume(
                   slot.dmMutado ? 0 : (slot.dmVolume || 0) / 100);
@@ -4447,25 +4539,28 @@
         } else if (typeof estado.playerIsMuted === "boolean") {
           slot.dmMutado = estado.playerIsMuted;
         }
-        /* CH 07 no celular tocando mas o player avisa que está
-           mutado de verdade (desmute automático não pegou e ele
-           remutou sem pausar): volta o ATIVAR SOM discreto, sem
-           parar o jogo. A janela de 2,5s evita estado velho de
-           antes do desmute mostrar o botão à toa. */
-        if (slot.dmMutado && slot === slotAtivo() &&
-            ehDailymotionCelular() && isPlaying && somConfirmado &&
-            !mudoPeloUsuario && !radioAtiva && !jogosAtivo &&
-            volume > 0 &&
-            Date.now() - ultimaTentativaDesmutar > 2500) {
-          somConfirmado = false;
-          somAtivado = false; muted = true;
-          $("btn-mute").setAttribute("aria-pressed", "true");
-          atualizarBotaoSom();
+        /* CH 07 no celular tocando com som confirmado mas o
+           player avisa que remutou sozinho (fallback dele,
+           propaganda, virada de tempo): religa o som
+           automaticamente, sem parar o jogo e sem pedir toque.
+           Estado que chega logo depois de um desmute pode ser
+           velho (de antes dele): agenda a conferência pra
+           depois da janela — se o som estiver de volta, a
+           tentativa nem acontece. Só desiste (ATIVAR SOM) se
+           remutar na hora repetidamente ou pausar ao desmutar. */
+        if (slot === slotAtivo() && ehDailymotionCelular()) {
+          if (slot.dmMutado) {
+            agendarRecuperacaoSomDm(
+              Date.now() - ultimaTentativaDesmutar > 2500 ? 500 : 2600);
+          } else if (dmSomRecuperandoAuto) {
+            pararRecuperacaoSomDm(); /* som de volta de verdade */
+          }
         }
       }
-      function dmPedirEstado(slot) {
+      function dmPedirEstado(slot, forcar) {
         var agoraMs = Date.now();
-        if (!slot.dmPlayer || agoraMs - (slot.dmEstadoEm || 0) < 1500) return;
+        if (!slot || !slot.dmPlayer) return;
+        if (!forcar && agoraMs - (slot.dmEstadoEm || 0) < 1500) return;
         slot.dmEstadoEm = agoraMs;
         try {
           var promessa = slot.dmPlayer.getState();
@@ -4503,12 +4598,18 @@
             }
           }
           onPlayerState(slot, { data: 1 });
+          /* Voltou a tocar (buffering/propaganda/tempo) mutado
+             com o som já confirmado: religa sozinho. */
+          if (slot.dmMutado) agendarRecuperacaoSomDm(400);
         });
         ouvir("AD_PLAY", function () {
           /* Propaganda tocando conta como tocando, igual YouTube. */
           dmCongelarTempo(slot);
           slot.dmTocando = true;
           onPlayerState(slot, { data: 1 });
+          /* Propaganda é um dos pontos em que ele remuta
+             sozinho: com som confirmado, religa sem toque. */
+          if (slot.dmMutado) agendarRecuperacaoSomDm(400);
         });
         ouvir("VIDEO_PLAY", function () { slot.dmTocando = true; });
         ouvir("VIDEO_PAUSE", function () {
@@ -4641,7 +4742,11 @@
               startTime: Math.max(0, Math.floor(startSeg || 0))
             };
             /* Só no celular: nascer mutado. No TV Box os
-               parâmetros são exatamente os de sempre. */
+               parâmetros são exatamente os de sempre. O
+               parâmetro mute foi depreciado pelo Dailymotion
+               (ago/2026) e pode ser ignorado: quem garante o
+               nascimento mutado é o setVolume(0) logo depois
+               que o player fica pronto, abaixo. */
             if (!ehTvBox()) paramsDm.mute = true;
             promessa = window.dailymotion.createPlayer(slot.wrap.id, {
               video: id,
@@ -5368,6 +5473,19 @@
             }
             return;
           }
+          if (ehDailymotionCelular() && dmSomRecuperandoAuto &&
+              Date.now() - dmSomUltimaTentativaAuto < 1500 &&
+              !radioAtiva && !jogosAtivo && !mudoPeloUsuario) {
+            /* Pausou logo depois da religação automática do som:
+               o aparelho bloqueou o desmute sem toque. Para de
+               tentar sozinho e segue tocando mutado com o
+               ATIVAR SOM — o toque religa na hora. */
+            pararRecuperacaoSomDm();
+            dmSomTentativasAuto = [];
+            wasPaused = true;
+            cairParaMutadoDailymotionCelular();
+            return;
+          }
           if (started && !radioAtiva && !jogosAtivo && !mudoPeloUsuario &&
               agendarMutadoDailymotionCelular()) {
             /* CH 07 no celular pausado sem som confirmado: em
@@ -5700,6 +5818,23 @@
               Date.now() >= alvoRevelarCobertura()) {
             esconderCobertura();
           }
+          /* Vigia do som do CH 07 no celular: tocando com som
+             confirmado, confere o estado REAL do player do
+             Dailymotion de tempos em tempos (o adaptador é
+             otimista) e, se ele remutou sozinho, religa sem
+             precisar tocar na tela. */
+          if (dmSomDesejadoCelular()) {
+            var slotDm = slotAtivo();
+            if (slotDm && slotDm.dmMutado) {
+              agendarRecuperacaoSomDm(300);
+            } else if (slotDm) {
+              if (dmSomRecuperandoAuto) pararRecuperacaoSomDm();
+              if (Date.now() - (slotDm.dmEstadoConferidoEm || 0) > 5000) {
+                slotDm.dmEstadoConferidoEm = Date.now();
+                dmPedirEstado(slotDm, true);
+              }
+            }
+          }
         } else if (started && !radioAtiva && !jogosAtivo &&
             $("cover").classList.contains("visible") && coverDesde &&
             Date.now() - coverDesde >= COVER_TETO_MS) {
@@ -5920,6 +6055,7 @@
         return true;
       }
       function confirmarSom() {
+        pararRecuperacaoSomDm();
         somConfirmado = true;
         somConfirmadoNaSessao = true;
         tentandoAutoplayComSom = false;
@@ -6114,6 +6250,9 @@
          próxima abertura. */
       function ativarSomPeloUsuario() {
         clearTimeout(dmCelularPausaTimer); /* toque da pessoa manda */
+        pararRecuperacaoSomDm();
+        dmSomTentativasAuto = [];
+        ultimaTentativaDesmutar = Date.now();
         ligarAudio();
         pararRetrySomTv(); /* gesto da pessoa: param as tentativas automáticas */
         somConfirmadoNaSessao = true;
@@ -6583,6 +6722,8 @@
         autoplayBufferingWaits = 0;
         tentandoAutoplayComSom = !jaTocou;
         somRecuperando = false;
+        pararRecuperacaoSomDm();
+        dmSomTentativasAuto = [];
         somConfirmado = false; /* confirma de novo quando o canal tocar */
         somAtivado = true; muted = false; mudoPeloUsuario = false;
         lembrarSomAtivado();
@@ -6927,7 +7068,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T02:12:00";
+      var NOSTAL_VERSAO = "2026-12-20T02:20:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
