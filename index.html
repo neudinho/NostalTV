@@ -914,6 +914,18 @@
          por cima. O botão expandir fica visível no canto
          superior direito, fora da barra de controles do player. */
       body.filme-okru .tap-layer { display: none; }
+      /* TV Box: a seleção do controle fica NO player do filme
+         (é lá que o OK aperta o play dele) — anel âmbar em
+         volta da TV pra pessoa ver onde o foco está (o iframe
+         focado por dentro não casa com :focus; vale o
+         :focus-within sem nenhum botão focado). */
+      body.modo-tvbox.filme-okru .tv:focus-within:not(:has(button:focus)) {
+        box-shadow: 0 0 0 4px var(--amber),
+          inset 0 3px 3px rgba(255,255,255,.35),
+          inset 0 -22px 34px rgba(0,0,0,.65),
+          inset 3px 0 8px rgba(255,255,255,.08),
+          inset -3px 0 8px rgba(0,0,0,.4),
+          0 24px 44px rgba(90,52,16,.38); }
       body.filme-okru .expand-btn { top: 12px; bottom: auto;
         width: 48px; height: 48px;
         opacity: 1; pointer-events: auto; transform: none; }
@@ -6432,15 +6444,36 @@
         iframe.setAttribute("allow",
           "autoplay; encrypted-media; picture-in-picture; fullscreen");
         iframe.setAttribute("allowfullscreen", "");
-        if (ehTvBox()) iframe.setAttribute("tabindex", "-1");
+        /* TV Box é a exceção à regra "foco nunca entra no
+           iframe": o play do filme é o do player do OK.ru e
+           não dá pra comandar de fora, então a seleção do
+           controle PRECISA entrar nele pra setas/OK chegarem
+           no play. tabindex 0 (alcançável pelas setas, ver
+           candidatosTv) e autoplay=1 (parâmetro oficial do
+           embed) pra já entrar tocando; se o aparelho barrar
+           o autoplay, o foco cai no player e o OK aperta o
+           play dele. Voltar continua saindo do filme: no
+           Fire Stick quem chama é o APK (nostalVoltar). */
+        if (ehTvBox()) iframe.setAttribute("tabindex", "0");
         iframe.title = item.titulo + " — Filmes NostalTV";
-        iframe.src = "https://ok.ru/videoembed/" + item.okId;
+        iframe.src = "https://ok.ru/videoembed/" + item.okId +
+          (ehTvBox() ? "?autoplay=1" : "");
         slot.iframe = iframe;
         slot.okCarregadoId = item.okId;
         slot.carregadoId = item.id;
         iframeEl = iframe;
         playerCarregadoId = item.id;
         slot.wrap.appendChild(iframe);
+        if (ehTvBox()) {
+          /* Foco no player assim que ele carrega (e uma
+             repetição curta se o foco tiver se perdido no
+             caminho — sem roubar de um botão que a pessoa
+             já tenha escolhido). */
+          iframe.addEventListener("load", function () {
+            focarPlayerOkRuTv(false);
+          });
+          setTimeout(function () { focarPlayerOkRuTv(true); }, 600);
+        }
       }
       function salvarSlotAtivo() {
         var s = slotAtivo();
@@ -9691,7 +9724,9 @@
         $("now-meta").innerHTML =
           "<strong>" + item.canal + "</strong> · " + ondemandAtual.categoria.nome +
           (ehItemOkRu(item)
-            ? "<br>Toque no play do player pra assistir. Pausar, adiantar, voltar e volume ficam nos controles do próprio player, na tela do filme."
+            ? (ehTvBox()
+              ? "<br>O foco do controle já vai pro player: aperte OK pra dar play. Pausar, adiantar e voltar são nas setas/OK dentro do player; o botão Voltar sai do filme."
+              : "<br>Toque no play do player pra assistir. Pausar, adiantar, voltar e volume ficam nos controles do próprio player, na tela do filme.")
             : ondemandErro
             ? "<br>Não deu pra tocar este vídeo agora. Tente de novo ou volte pra TV ao vivo."
             : ondemandTerminou
@@ -11141,10 +11176,14 @@
           ? "◀ ▶ −10s / +10s · OK no centro pausa · Voltar sai"
           : "2 toques nos lados: −10s / +10s";
         /* Players já criados acompanham o modo: no TV Box o
-           iframe fica fora do caminho do foco do controle. */
+           iframe fica fora do caminho do foco do controle —
+           menos o do filme do OK.ru, onde o foco precisa
+           entrar pra apertar o play dele (tabindex 0). */
         document.querySelectorAll(".screen iframe").forEach(function (f) {
-          if (modoTvBox) f.setAttribute("tabindex", "-1");
-          else f.removeAttribute("tabindex");
+          if (!modoTvBox) f.removeAttribute("tabindex");
+          else if (/ok\.ru\/videoembed/.test(f.src || ""))
+            f.setAttribute("tabindex", "0");
+          else f.setAttribute("tabindex", "-1");
         });
         if (salvar) {
           try { window.localStorage.setItem("nostaltv-modo", modo); } catch (e) {}
@@ -11166,6 +11205,11 @@
           if (visivelTv($("ativar-som"))) {
             agendarRetrySomTv(1200);
             if (!folhaAbertaTv()) agendarFocoTv($("ativar-som"));
+          }
+          /* Ligou o TV Box com o filme do OK.ru na tela: foco
+             direto no player, pro OK apertar o play dele. */
+          if (ondemandEhOkRu() && !folhaAbertaTv()) {
+            agendarFocoTv(iframeOkRuTv());
           }
         } else {
           clearTimeout(vigiaTvTimer);
@@ -11199,6 +11243,28 @@
         var cs = window.getComputedStyle(el);
         return cs.display !== "none" && cs.visibility !== "hidden";
       }
+      /* Player do filme do OK.ru: o único iframe que o foco do
+         controle pode (e precisa) entrar — o play é dele. */
+      function iframeOkRuTv() {
+        var slot = playersPorChave["okru"];
+        return (ondemandEhOkRu() && slot && slot === slotAtivo())
+          ? slot.iframe : null;
+      }
+      function focarPlayerOkRuTv(somenteSeSolto) {
+        if (!ehTvBox() || folhaAbertaTv()) return false;
+        var f = iframeOkRuTv();
+        if (!f) return false;
+        var atual = document.activeElement;
+        if (somenteSeSolto && atual && atual !== document.body &&
+            atual !== f) return false;
+        if (focarTv(f)) {
+          /* Garante o foco DENTRO do player (setas/OK dele),
+             não só no elemento iframe da página. */
+          try { if (f.contentWindow) f.contentWindow.focus(); } catch (e) {}
+          return true;
+        }
+        return false;
+      }
       /* Tudo que o controle pode focar agora: dentro da folha
          aberta (se houver), só os controles da tela no expandido,
          ou a página inteira (menu incluído). */
@@ -11209,6 +11275,14 @@
         escopo.querySelectorAll('button, input[type="range"], a[href]').forEach(function (el) {
           if (visivelTv(el)) lista.push(el);
         });
+        /* Filme do OK.ru na tela (sem folha aberta): o player
+           entra na navegação das setas — do botão expandir,
+           ◀/▼ caem nele e o OK aperta o play dele. */
+        var filme = iframeOkRuTv();
+        if (filme && !folha && escopo.contains(filme) &&
+            visivelTv(filme) && lista.indexOf(filme) === -1) {
+          lista.push(filme);
+        }
         /* A faixa "Atualização disponível" fica acima de tudo
            (folha, expandido): os botões dela são sempre
            alcançáveis pelas setas e pelo OK do controle. */
@@ -11263,6 +11337,9 @@
            setas não alcançavam o sair). */
         if (estaExpandido()) return $("btn-expand");
         if (visivelTv($("ativar-som"))) return $("ativar-som");
+        /* Filme do OK.ru: foco inicial é o player dele, pro OK
+           dar play sem precisar caçar a seleção pela tela. */
+        if (ondemandEhOkRu() && iframeOkRuTv()) return iframeOkRuTv();
         if (modoOnDemand && ondemandAtual) {
           return primeiroVisivelTv([
             ondemandAtual.categoria.chave === "filmes" ? "#btn-filmes" : "#btn-ondemand",
@@ -11563,6 +11640,12 @@
            e a pessoa fica presa (era o "não consigo chegar no
            botão de sair" da tela cheia dos Documentários). */
         if (ev.target && ev.target.tagName === "IFRAME") {
+          /* Exceção: o player do filme do OK.ru — lá o foco
+             fica de propósito, é onde o OK aperta o play. */
+          if (ev.target === iframeOkRuTv()) {
+            if (!folhaAbertaTv()) ultimoFocoForaFolha = ev.target;
+            return;
+          }
           if (estaExpandido()) {
             mostrarExpandir();
             focarTv($("btn-expand"));
@@ -11612,9 +11695,11 @@
               agendarFocoTv($("warn-retry"));
             } else if (el.id === "od-actions" && !el.hidden) {
               /* Documentário começou: foco nos controles da tela,
-                 pra ◀ ▶ serem −10s/+10s e OK pausar. Expandido,
-                 o foco fica no botão de sair. */
+                 pra ◀ ▶ serem −10s/+10s e OK pausar. Filme do
+                 OK.ru: foco no player dele, pro OK dar play.
+                 Expandido, o foco fica no botão de sair. */
               agendarFocoTv(estaExpandido() ? $("btn-expand")
+                : ondemandEhOkRu() ? iframeOkRuTv()
                 : $("od-yt-centro"));
             } else {
               agendarFocoTv(null);
@@ -11676,7 +11761,9 @@
         }
         if (tecla === "MediaPlayPause" || tecla === "MediaPlay" || tecla === "MediaPause") {
           ev.preventDefault(); ev.stopPropagation();
-          if (modoOnDemand && !folhaAbertaTv()) {
+          if (ondemandEhOkRu() && !folhaAbertaTv()) {
+            focarPlayerOkRuTv(false); /* play/pause é no player */
+          } else if (modoOnDemand && !folhaAbertaTv()) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
           } else if (started && !isPlaying && !folhaAbertaTv() &&
                      !radioAtiva && !jogosAtivo) {
@@ -11705,6 +11792,17 @@
         if (voltar) {
           ev.preventDefault(); ev.stopPropagation();
           voltarTv();
+          return;
+        }
+        /* Seleção no player do filme, mas a tecla ainda chegou
+           na página (foco no elemento, não dentro do player):
+           empurra o foco pra dentro — a próxima seta/OK já é
+           do player. Voltar foi tratado acima e continua
+           saindo do filme. */
+        if ((seta || ok) && document.activeElement &&
+            document.activeElement === iframeOkRuTv()) {
+          ev.preventDefault(); ev.stopPropagation();
+          focarPlayerOkRuTv(false);
           return;
         }
         if (seta) {
