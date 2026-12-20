@@ -4578,6 +4578,14 @@
             slot.dmPlayer.on(nome, function (estado) {
               dmAtualizarEstado(slot, estado);
               if (tratar) tratar(estado);
+              /* CH 07 fora da tela tentando tocar (autoplay
+                 atrasado, fim de propaganda): pausa e muta na
+                 hora — um áudio só, igual aos outros canais. */
+              if (slot !== slotAtivo() &&
+                  (nome === "VIDEO_PLAYING" || nome === "VIDEO_PLAY" ||
+                   nome === "AD_PLAY" || nome === "VIDEO_BUFFERING")) {
+                pausarSlot(slot);
+              }
             });
           } catch (e) {}
         }
@@ -5004,9 +5012,50 @@
         s.pendenteTimer = cargaPendenteTimer;
       }
       function pausarSlot(s) {
-        if (!s || !s.player) return;
-        try { s.player.mute(); } catch (e) {}
-        try { s.player.pauseVideo(); } catch (e) {}
+        if (!s) return;
+        if (ehSlotDailymotion(s)) s.dmQuerTocar = false;
+        if (s.player) {
+          try { s.player.mute(); } catch (e) {}
+          try { s.player.pauseVideo(); } catch (e) {}
+        }
+        /* Player do YouTube ainda nascendo (sem onReady): mute/
+           pause pela API podem ser descartados e o iframe com
+           autoplay entra tocando COM SOM escondido — era o
+           segundo áudio ao trocar de canal pela lista Canais
+           (futebol) e voltar pelo Início, e o VOL/MUDO parecia
+           quebrado porque o som que vazava era o do player
+           escondido. O comando direto pro iframe vale mesmo
+           antes da API responder. */
+        if (s.iframe && s.iframe.contentWindow &&
+            !ehSlotDailymotion(s)) {
+          ["mute", "pauseVideo"].forEach(function (func) {
+            try {
+              s.iframe.contentWindow.postMessage(JSON.stringify(
+                { event: "command", func: func, args: [] }), "*");
+            } catch (e) {}
+          });
+        }
+      }
+      /* Um áudio só: TODO slot fora da tela fica pausado e
+         mutado, não só o que acabou de sair. Player escondido
+         que nasce/atrasa o autoplay (YouTube sem onReady,
+         Dailymotion com o SDK ainda carregando, propaganda que
+         termina escondida) é pausado de novo nas repetições. */
+      function pausarSlotsEscondidos() {
+        Object.keys(playersPorChave).forEach(function (chave) {
+          var s = playersPorChave[chave];
+          if (!s || s === slotAtivo()) return;
+          pausarSlot(s);
+          if (s.wrap) {
+            s.wrap.style.visibility = "hidden";
+            s.wrap.style.zIndex = "1";
+          }
+        });
+      }
+      function agendarPausaEscondidos() {
+        [600, 1800, 4000].forEach(function (ms) {
+          setTimeout(pausarSlotsEscondidos, ms);
+        });
       }
       function ativarSlot(chave) {
         if (chave !== "futebol4") dmSomConfirmadoCh07 = false;
@@ -5043,6 +5092,8 @@
           playersPorChave[chave] = slot;
         }
         chavePlayerAtiva = chave;
+        pausarSlotsEscondidos(); /* nenhum outro canal tocando atrás */
+        agendarPausaEscondidos();
         slot.wrap.style.visibility = "visible";
         slot.wrap.style.zIndex = "2";
         player = slot.player;
@@ -5273,10 +5324,17 @@
 
       function aplicarVolume() {
         atualizarConfigVolume();
-        if (!playerReady || !player) return;
+        /* Volume/mudo é sempre no player DA TELA; qualquer outro
+           slot tocando escondido é pausado/mutado aqui também,
+           senão o VOL/MUDO muda um player e o som que a pessoa
+           ouve é o do outro (parecia botão quebrado). */
+        pausarSlotsEscondidos();
+        var slot = slotAtivo();
+        var alvo = (slot && slot.player) || player;
+        if (!alvo) return;
         try {
-          player.setVolume(volume);
-          if (muted || !somAtivado || radioAtiva || jogosAtivo) player.mute(); else player.unMute();
+          alvo.setVolume(volume);
+          if (muted || !somAtivado || radioAtiva || jogosAtivo) alvo.mute(); else alvo.unMute();
         } catch (e) {}
       }
 
@@ -5506,7 +5564,7 @@
              mexe em tela, som nem estado — só garante que ele
              continua pausado e mutado se tentar tocar sozinho
              (autoplay atrasado, fim de propaganda etc.). */
-          if (ev.data === 1) pausarSlot(slot);
+          if (ev.data === 1 || ev.data === 3) pausarSlot(slot);
           return;
         }
         var st = ev.data;
@@ -5531,7 +5589,8 @@
               (somAtivado || somRecuperando)) {
             tentarLigarSom();
             agendarChecagemSom(700);
-          } else if (ehTvBox() && !somConfirmado && playerTemSom()) {
+          } else if (ehTvBox() && !somConfirmado && !mudoPeloUsuario &&
+              playerTemSom()) {
             confirmarSom(); /* som já ativo: ATIVAR SOM nem aparece */
           } else if (ehTvBox() && somPendenteTvBox()) {
             /* TV Box: mesmo depois de desistir e mostrar o botão,
@@ -6149,6 +6208,7 @@
         return true;
       }
       function confirmarSom() {
+        if (mudoPeloUsuario) return; /* MUDO da pessoa sempre vence */
         var slotSom = slotAtivo();
         if (!modoOnDemand && ehSlotDailymotion(slotSom) &&
             slotSom.dmSomReal) {
@@ -6453,6 +6513,13 @@
       });
 
       function mudarVolume(delta) {
+        /* VOL da pessoa sempre vence: solta a trava do CH 07
+           antes de aplicar, senão o adaptador do Dailymotion
+           engolia o comando como se fosse repetição de vigia.
+           O som se reconfirma (e a trava volta) quando o player
+           confirmar o volume novo, sem toque extra. */
+        dmSomConfirmadoCh07 = false;
+        somConfirmado = false;
         if (!somAtivado) {
           somAtivado = true; somRecuperando = false;
           lembrarSomAtivado(); atualizarBotaoSom();
@@ -6477,13 +6544,18 @@
         if (!somAtivado) {
           somAtivado = true; somRecuperando = false; atualizarBotaoSom();
         }
-        muted = !muted;
+        /* Alterna pelo MUDO DA PESSOA, não pelo mudo interno:
+           se a TV estava muda por dentro (autoplay bloqueado,
+           botão sem acender), o primeiro aperto silencia de
+           verdade em vez de desmutar ao contrário. */
+        muted = !mudoPeloUsuario;
         if (muted) pararChiadoSonoro();
         else iniciarChiadoSonoro(); /* desmutou chiando: som volta junto */
         /* MUDO de propósito: nenhum toque nem tentativa automática
            desfaz. Desmutando, lembra o som pra próxima abertura. */
         mudoPeloUsuario = muted;
-        if (muted) dmSomConfirmadoCh07 = false; /* MUDO da pessoa manda */
+        dmSomConfirmadoCh07 = false; /* MUDO da pessoa manda, nos dois sentidos */
+        somConfirmado = false;
         if (!muted) { lembrarSomAtivado(); agendarChecagemSom(700); }
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = somAtivado; tvSomAntesRadio.muted = muted; }
         this.setAttribute("aria-pressed", muted ? "true" : "false");
@@ -7173,7 +7245,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T03:10:00";
+      var NOSTAL_VERSAO = "2026-12-20T03:30:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -9069,6 +9141,11 @@
       $("nav-inicio").addEventListener("click", function () {
         marcarNav("nav-inicio");
         fecharJogos(); /* sai dos jogos: som da TV volta */
+        /* Voltar pra TV pelo Início nunca deixa dois canais
+           juntos: todo player fora da tela pausa/muta agora e
+           nas repetições (autoplay atrasado do futebol/CH 07). */
+        pausarSlotsEscondidos();
+        agendarPausaEscondidos();
         if (modoOnDemand) voltarPraTvAoVivo(); /* Início é TV ao vivo */
         else pararRadio(true, true); /* volta pra TV: rádio para, som da TV volta */
         window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
@@ -9683,6 +9760,14 @@
           }
           return;
         }
+        if (tecla === "VolumeUp" || tecla === "AudioVolumeUp" ||
+            tecla === "VolumeDown" || tecla === "AudioVolumeDown" ||
+            tecla === "VolumeMute" || tecla === "AudioVolumeMute") {
+          ev.preventDefault(); ev.stopPropagation();
+          if (tecla.indexOf("Mute") > -1) $("btn-mute").click();
+          else mudarVolume(tecla.indexOf("Down") > -1 ? -10 : 10);
+          return;
+        }
         if (tecla === "MediaPlayPause" || tecla === "MediaPlay" || tecla === "MediaPause") {
           ev.preventDefault(); ev.stopPropagation();
           if (modoOnDemand && !folhaAbertaTv()) {
@@ -9851,7 +9936,9 @@
           /* Qualquer OK também libera o som e esconde o botão,
              esteja o foco onde estiver — menos no próprio
              ATIVAR SOM e no MUDO, cujo clique já resolve. */
-          if (!alvo || (alvo.id !== "ativar-som" && alvo.id !== "btn-mute")) {
+          if (!alvo || (alvo.id !== "ativar-som" && alvo.id !== "btn-mute" &&
+              alvo.id !== "btn-vol-up" && alvo.id !== "btn-vol-down" &&
+              alvo.id !== "config-vol-up" && alvo.id !== "config-vol-down")) {
             ativarSomTeclaTv();
           }
           if (alvo && (alvo.id === "od-barra" || alvo.id === "od-barra-tela")) {
