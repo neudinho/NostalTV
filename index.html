@@ -3883,11 +3883,16 @@
             agendarFocoTv($("ok-aviso"));
           }
         } else if (!isPlaying) {
-          /* CH 07 no celular: nada de PLAY gigante — tenta
-             tocar mutado de novo e deixa o ATIVAR SOM. */
+          /* Celular, qualquer canal: nada de PLAY gigante nem
+             ATIVAR SOM — tenta tocar mutado de novo por baixo e
+             o som entra sozinho nas tentativas; qualquer toque
+             na tela também inicia com som. */
           if (cairParaMutadoDailymotionCelular()) return;
           $("ativar-som").classList.add("hidden");
-          $("play-overlay").classList.remove("hidden");
+          $("play-overlay").classList.add("hidden");
+          if (playerReady && player) { try { player.mute(); } catch (e) {} }
+          tocarAtual();
+          agendarVerificacaoAutoplay(3000);
         }
       }
       /* reiniciar=true: vídeo novo (abertura, troca de canal,
@@ -4130,6 +4135,7 @@
       var dmSdkFila = [];
       var dmCelularPausaTimer = null; /* CH 07 celular: espera antes de cair pro mutado */
       var dmCelularRetryTimer = null; /* CH 07 celular: repete o play mutado */
+      var dmDesmutarNoPlaying = false; /* CH 07: desmutar 1x quando tocar, sem seek depois */
       function ehSlotDailymotion(slot) {
         return !!(slot && CANAIS[slot.chave] &&
           CANAIS[slot.chave].fonte === "dailymotion");
@@ -4161,8 +4167,12 @@
         somRecuperando = false;
         somConfirmado = false;
         if (!mudoPeloUsuario) {
-          somAtivado = false; muted = true;
-          $("btn-mute").setAttribute("aria-pressed", "true");
+          /* Mudo só interno, pra imagem tocar: o botão MUDO não
+             acende sozinho e nenhum ATIVAR SOM aparece. O som
+             continua desejado e as tentativas seguem sozinhas;
+             qualquer toque na tela também desmuta. */
+          somAtivado = true; muted = true;
+          $("btn-mute").setAttribute("aria-pressed", "false");
         }
         pararChiadoSonoro(); /* mutado: sem som de chiado por cima */
         limparTentativasSom();
@@ -4184,7 +4194,7 @@
             tentativas++;
             if (!ehDailymotionCelular() || isPlaying ||
                 radioAtiva || jogosAtivo) return;
-            if (somAtivado && !mudoPeloUsuario) return;
+            if (!muted && !mudoPeloUsuario) return; /* som já entrou */
             if (playerReady && player) { try { player.mute(); } catch (e) {} }
             tocarAtual();
             if (tentativas < 3) repetirMutado();
@@ -4311,10 +4321,11 @@
           playVideo: function () {
             slot.dmQuerTocar = true;
             if (slot.dmPlayer) {
-              try {
-                slot.dmPlayer.setVolume(
-                  slot.dmMutado ? 0 : (slot.dmVolume || 0) / 100);
-              } catch (e) {}
+              /* Só play, sem setVolume antes: com a flag de mudo
+                 velha (estado atrasado do player), o setVolume(0)
+                 aqui remutava o jogo sozinho. Volume/mudo quem
+                 manda é mute/unMute/setVolume, desmutando por
+                 último, depois do play. */
               try { slot.dmPlayer.play(); } catch (e) {}
             } else if (slot.dmFallback) {
               if (slot.dmIframeApagado) {
@@ -4402,17 +4413,20 @@
             slot.dmSeekPendente = inicio;
             slot.dmSeekEm = Date.now();
             if (slot.dmPlayer) {
+              /* Tempo novo nasce mutado e tocando; quem desmuta é
+                 carregarDailymotion, por último, depois do play —
+                 desmutar antes/durante a carga fazia o player
+                 remutar sozinho. */
+              slot.dmMutado = true;
+              try { slot.dmPlayer.setVolume(0); } catch (e) {}
               try {
                 slot.dmPlayer.loadContent({ video: id, params: {
-                  startTime: inicio, autoplay: true, loop: false
+                  startTime: inicio, autoplay: true, loop: false,
+                  mute: true
                 } });
               } catch (e) {
                 try { slot.dmPlayer.loadContent({ video: id }); } catch (e2) {}
               }
-              try {
-                slot.dmPlayer.setVolume(
-                  slot.dmMutado ? 0 : (slot.dmVolume || 0) / 100);
-              } catch (e) {}
               if (slot.dmQuerTocar) {
                 try { slot.dmPlayer.play(); } catch (e) {}
               }
@@ -4449,18 +4463,18 @@
         }
         /* CH 07 no celular tocando mas o player avisa que está
            mutado de verdade (desmute automático não pegou e ele
-           remutou sem pausar): volta o ATIVAR SOM discreto, sem
-           parar o jogo. A janela de 2,5s evita estado velho de
-           antes do desmute mostrar o botão à toa. */
+           remutou sem pausar): nada de acender o MUDO nem pedir
+           ativação — desconfirma o som e a checagem tenta
+           desmutar de novo sozinha, sem seek e sem parar o jogo.
+           A janela de 2,5s evita estado velho de antes do
+           desmute disparar tentativa à toa. */
         if (slot.dmMutado && slot === slotAtivo() &&
             ehDailymotionCelular() && isPlaying && somConfirmado &&
             !mudoPeloUsuario && !radioAtiva && !jogosAtivo &&
             volume > 0 &&
             Date.now() - ultimaTentativaDesmutar > 2500) {
           somConfirmado = false;
-          somAtivado = false; muted = true;
-          $("btn-mute").setAttribute("aria-pressed", "true");
-          atualizarBotaoSom();
+          agendarChecagemSom(600);
         }
       }
       function dmPedirEstado(slot) {
@@ -4491,6 +4505,7 @@
           slot.dmTempoEm = Date.now();
           /* loadContent sem startTime obedecido: corrige uma vez
              pro ponto da grade, atrás do chiado da virada. */
+          var buscouAgora = false;
           if (slot.dmSeekPendente != null) {
             var alvo = slot.dmSeekPendente;
             slot.dmSeekPendente = null;
@@ -4500,7 +4515,20 @@
             if (dmPosicao(slot) < alvo - 25) {
               slot.dmTempo = alvo; slot.dmTempoEm = Date.now();
               try { slot.dmPlayer.seek(alvo); } catch (e) {}
+              buscouAgora = true;
             }
+          }
+          /* Desmute por último, já tocando e sem seek depois:
+             seek depois de desmutar remutava o CH 07. Se acabou
+             de buscar o ponto da grade, espera o próximo PLAYING
+             (pós-seek) pra desmutar uma vez. */
+          if (!buscouAgora && dmDesmutarNoPlaying &&
+              slot === slotAtivo() && !dmMudoDesejado() &&
+              volume > 0) {
+            dmDesmutarNoPlaying = false;
+            ultimaTentativaDesmutar = Date.now();
+            slot.player.setVolume(volume);
+            slot.player.unMute();
           }
           onPlayerState(slot, { data: 1 });
         });
@@ -4721,6 +4749,9 @@
                  começo fora do toque. */
               slot.player.mute();
               slot.player.playVideo();
+              if (!dmMudoDesejado() && volume > 0) {
+                dmDesmutarNoPlaying = true;
+              }
             } else {
               agendarTentativasSom();
             }
@@ -4770,14 +4801,19 @@
         }
         if (slot.dmPrecarregado) {
           /* Primeira entrada no CH 07 com o player já pronto da
-             pré-carga: este seek + aplicarVolume (unMute) + play
-             rodam dentro do toque que trocou de canal, então o
-             som entra junto, sem toque extra e sem PLAY. O
-             dmSeekPendente confere o ponto da grade no PLAYING,
-             caso o seek antes do primeiro play seja ignorado. */
+             pré-carga. O dmSeekPendente confere o ponto da grade
+             no PLAYING, caso o seek antes do primeiro play seja
+             ignorado pelo player. */
           slot.dmPrecarregado = false;
           slot.dmSeekPendente = inicio;
         }
+        /* Ordem que não remuta, dentro do toque de trocar de
+           canal: muta, seek/load, play e desmuta POR ÚLTIMO, sem
+           seek depois do desmute. Antes era seek + desmute +
+           play, e o player do Dailymotion remutava sozinho (o
+           MUDO acendia sem ninguém apertar). Rádio/jogos/MUDO de
+           propósito: aplicarVolume mantém mutado, como sempre. */
+        slot.player.mute();
         if (!forcarRecarregar && slot.dmCarregadoId === id) {
           slot.player.seekTo(inicio);
         } else {
@@ -4785,8 +4821,14 @@
           slot.player.loadVideoById(
             { videoId: id, startSeconds: inicio });
         }
-        aplicarVolume(); /* mudo certo p/ rádio/jogos, som certo no ar */
         slot.player.playVideo();
+        aplicarVolume(); /* desmuta por último (ou mantém o mudo certo) */
+        if (!dmMudoDesejado() && volume > 0) {
+          /* E confirma no PLAYING: se o seek pré-play foi
+             ignorado, o desmute final espera o seek da grade. */
+          dmDesmutarNoPlaying = true;
+          ultimaTentativaDesmutar = Date.now();
+        }
       }
       /* PRÉ-CARGA DO CH 07 — só este canal, isolado.
          Causa do som que não entrava sozinho: o player do
@@ -4802,9 +4844,9 @@
          o player do CH 07 nasce escondido, pausado e mutado, no
          tempo da grade daquele momento. Nada toca escondido, nada
          muda nos outros canais, no ATIVAR SOM nem nos vigias.
-         Ao entrar no CH 07, seek + unMute + play rodam dentro do
-         próprio toque de trocar de canal — igual aos outros
-         canais — e o jogo já começa tocando com som. Se a pessoa
+         Ao entrar no CH 07, seek mutado + play + unMute por
+         último rodam dentro do próprio toque de trocar de
+         canal e o jogo já começa tocando com som. Se a pessoa
          chegar ao CH 07 antes da pré-carga ficar pronta, vale o
          caminho de sempre (mutado tocando + ATIVAR SOM, sem PLAY
          gigante). Economia de dados ligada: não pré-carrega. */
@@ -5018,13 +5060,10 @@
                 carregarVideoNoPlayer(pendente.id, pendente.inicio,
                   pendente.forcar, pendente.aoVivo);
               }
-              aplicarVolume(); /* volume 100 e unMute() na tentativa com som */
               if (started && !(modoOnDemand && ondemandPausado)) {
-                try {
-                  if (somAtivado && !muted && !radioAtiva && !jogosAtivo) player.unMute();
-                  player.playVideo();
-                } catch (e) {}
+                try { player.playVideo(); } catch (e) {}
               }
+              aplicarVolume(); /* desmuta por último, depois do play */
               /* O player do YouTube pode demorar a aceitar o som:
                  repete unMute + volume + play algumas vezes e só
                  desiste depois de uma janela generosa (antes eram
@@ -5083,8 +5122,8 @@
             try {
               player.seekTo(Math.floor(inicio), true);
               desligarLegendas();
-              aplicarVolume();
               if (!radioAtiva && !jogosAtivo) tocarAtual();
+              aplicarVolume(); /* desmuta por último, sem seek depois */
               return;
             } catch (e) { /* seek falhou: tenta carregar no mesmo player */ }
           }
@@ -5223,8 +5262,8 @@
         if (mutado && !mudoPeloUsuario) {
           somRecuperando = true;
           somRecuperacaoTentativas = 0;
-          somAtivado = false; muted = true;
-          $("btn-mute").setAttribute("aria-pressed", "true");
+          somAtivado = true; muted = true; /* mudo só interno */
+          $("btn-mute").setAttribute("aria-pressed", "false");
         }
         var id, inicio;
         if (modoOnDemand && ondemandAtual) {
@@ -5779,6 +5818,15 @@
           if (!somConfirmado && !mudoPeloUsuario && !radioAtiva &&
               !jogosAtivo && playerTemSom()) {
             confirmarSom();
+          } else if (!somConfirmado && somAtivado && !mudoPeloUsuario &&
+              !radioAtiva && !jogosAtivo && volume > 0 &&
+              Date.now() - ultimaTentativaDesmutar > 5000) {
+            /* Tocando mas mudo em qualquer canal (anúncio, remute
+               do player, timer perdido): tenta desmutar de novo
+               sozinho, espaçado, sem pedir ativação nem acender
+               o MUDO. Para quando o som confirmar ou a pessoa
+               apertar MUDO de propósito. */
+            tentarLigarSom();
           } else if (ehTvBox() && somPendenteTvBox()) {
             /* TV Box tocando mudo: garante a próxima tentativa
                automática, mesmo se algum timer tiver se perdido. */
@@ -5857,10 +5905,11 @@
         var btnSom = $("ativar-som");
         var estavaEscondido = btnSom.classList.contains("hidden");
         var estavaFocado = document.activeElement === btnSom;
-        btnSom.classList.toggle("hidden",
-          somReal || somAtivado || somRecuperando ||
-          radioAtiva || jogosAtivo || playNaTela ||
-          (modoOnDemand && (ondemandPausado || ondemandTerminou || ondemandErro)));
+        /* Nenhum canal pede ativação: o som entra sozinho (play
+           primeiro, desmute por último, tentativas espaçadas) e
+           qualquer toque na tela também desmuta. O botão fica
+           sempre escondido. */
+        btnSom.classList.toggle("hidden", true);
         if (!ehTvBox()) return; /* celular: exatamente como sempre */
         if (!btnSom.classList.contains("hidden")) {
           /* Apareceu no TV Box: já entra focado pro OK do controle
@@ -5906,9 +5955,9 @@
         ultimaTentativaDesmutar = Date.now();
         if (!playerReady || !player) return;
         try {
+          if (!isPlaying) player.playVideo(); /* play primeiro */
           player.setVolume(volume);
-          player.unMute();
-          if (!isPlaying) player.playVideo();
+          player.unMute(); /* desmuta por último, sem seek depois */
         } catch (e) {}
       }
       function agendarTentativasSom() {
@@ -5983,8 +6032,8 @@
         }
         if (modoOnDemand && (ondemandTerminou || ondemandErro)) return false;
         somTvUltimoRetry = 0;
-        somAtivado = false; muted = true;
-        $("btn-mute").setAttribute("aria-pressed", "true");
+        somAtivado = true; muted = true; /* mudo só interno */
+        $("btn-mute").setAttribute("aria-pressed", "false");
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
         if (modoOnDemand) ondemandPausado = false;
         atualizarBotaoSom();
@@ -6022,29 +6071,28 @@
         atualizarBotaoSom();
         iniciarChiadoSonoro(); /* chiando: som continua até o vídeo entrar */
       }
-      /* Desistiu do som automático: o vídeo continua tocando mutado
-         (sem travar) e só agora o botão ATIVAR SOM aparece, como
-         reserva pra quando o navegador bloqueia de verdade. */
+      /* O desmute automático pausou o vídeo (bloqueio sem toque):
+         retoma tocando mutado por baixo e tenta desmutar de novo
+         depois, espaçado. Nunca acende o MUDO sozinho nem pede
+         ativação: o som continua desejado (somAtivado) e o mudo
+         é só interno até o som entrar ou a pessoa tocar. */
       function desistirDoSomAutomatico() {
-        /* Nunca desiste (nem mostra ATIVAR SOM, nem muta) se o
-           som já está tocando de verdade. */
         if (tocandoDeVerdade() && playerTemSom()) {
           confirmarSom();
           clarearTelaTocando();
           return;
         }
         tentandoAutoplayComSom = false;
-        somRecuperando = false;
-        somAtivado = false; muted = true;
+        somRecuperando = true;
+        somAtivado = true; muted = true; /* mudo só interno */
         pararChiadoSonoro(); /* mutado: sem som de chiado por cima */
-        $("btn-mute").setAttribute("aria-pressed", "true");
+        $("btn-mute").setAttribute("aria-pressed", "false");
         limparTentativasSom();
-        aplicarVolume(); /* garante o player mutado */
+        if (playerReady && player) { try { player.mute(); } catch (e) {} }
         atualizarBotaoSom();
-        /* O botão ATIVAR SOM aparece sobre a imagem JÁ clara e
-           tocando mutada — nunca sobre tela escura/chiado. */
         clarearTelaTocando();
         if (!isPlaying && jaTocou && !(modoOnDemand && ondemandPausado)) tocarAtual();
+        agendarChecagemSom(3000); /* tenta o som de novo, sozinho */
       }
       /* Confere se o som entrou de verdade. Tocando mas mudo:
          repete o unMute algumas vezes antes de mostrar o botão.
@@ -6058,13 +6106,14 @@
         if (avisoOkVisivelTv()) return; /* aviso pequeno: OK/seta + vigia resolvem */
         if (isPlaying && playerTemSom()) { confirmarSom(); return; }
         if (isPlaying && (somAtivado || somRecuperando)) {
+          /* Tocando mudo (anúncio, remute do player): repete o
+             desmute sem seek, rápido no começo e espaçado depois,
+             sem nunca cair pro ATIVAR SOM/MUDO sozinho. O vigia
+             de 1s do tick continua tentando se este timer se
+             perder. */
           somRecuperacaoTentativas++;
-          if (somRecuperacaoTentativas <= 4) {
-            tentarLigarSom();
-            agendarChecagemSom(1400);
-          } else {
-            desistirDoSomAutomatico();
-          }
+          tentarLigarSom();
+          agendarChecagemSom(somRecuperacaoTentativas <= 4 ? 1400 : 5000);
           return;
         }
         if (!isPlaying && jaTocou && somRecuperacaoTentativas > 0 &&
@@ -6094,15 +6143,18 @@
           }
           return;
         }
-        /* CH 07 no celular nunca cai no PLAY gigante: mutado
-           tocando + ATIVAR SOM discreto. */
+        /* Celular, qualquer canal: sem PLAY gigante e sem pedir
+           ativação. Tenta tocar mutado por baixo do chiado e o
+           som entra sozinho nas tentativas; qualquer toque na
+           tela também inicia com som. */
         if (cairParaMutadoDailymotionCelular()) return;
-        $("po-hint").textContent = "Toque no PLAY pra assistir com som";
-        $("po-sub").textContent = "O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.";
         mostrarCobertura();
         showStatic(true);
         $("ativar-som").classList.add("hidden");
-        $("play-overlay").classList.remove("hidden");
+        $("play-overlay").classList.add("hidden");
+        if (playerReady && player) { try { player.mute(); } catch (e) {} }
+        tocarAtual();
+        agendarVerificacaoAutoplay(3000);
       }
       function agendarVerificacaoAutoplay(ms) {
         clearTimeout(autoplayTimer);
@@ -6152,8 +6204,8 @@
            realmente mudo depois das tentativas. */
         somRecuperando = true;
         somRecuperacaoTentativas = 0;
-        somAtivado = false; muted = true;
-        $("btn-mute").setAttribute("aria-pressed", "true");
+        somAtivado = true; muted = true; /* mudo só interno, sem pedir ativação */
+        $("btn-mute").setAttribute("aria-pressed", "false");
         atualizarBotaoSom();
         autoplayBufferingWaits = 0;
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
@@ -6214,11 +6266,11 @@
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = true; tvSomAntesRadio.muted = false; }
         $("btn-mute").setAttribute("aria-pressed", "false");
         atualizarBotaoSom();
-        aplicarVolume();
+        if (!(modoOnDemand && ondemandPausado)) tocarAtual(); /* play primeiro, dentro do gesto */
+        aplicarVolume(); /* desmuta por último, sem seek depois */
         /* Som ativado com o chiado ainda na tela: o som do
            chiado entra junto e continua até o vídeo entrar. */
         iniciarChiadoSonoro();
-        if (!(modoOnDemand && ondemandPausado)) tocarAtual(); /* play() dentro do gesto: entra com som */
         clarearTelaTocando();
         lembrarSomAtivado();
         agendarChecagemSom(700);
@@ -6820,11 +6872,12 @@
           somAtivado = tvSomAntesRadio.somAtivado;
           muted = tvSomAntesRadio.muted;
           tvSomAntesRadio = null;
-          $("btn-mute").setAttribute("aria-pressed", muted ? "true" : "false");
+          $("btn-mute").setAttribute("aria-pressed",
+            mudoPeloUsuario ? "true" : "false");
         }
         atualizarBotaoSom();
-        aplicarVolume();
-        tocarAtual();
+        tocarAtual(); /* play primeiro */
+        aplicarVolume(); /* desmuta por último */
         /* Voltou o som da TV: confere se desmutou de verdade. */
         if (somAtivado && !muted && !mudoPeloUsuario) {
           somConfirmado = false;
@@ -7015,7 +7068,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T02:35:00";
+      var NOSTAL_VERSAO = "2026-12-20T02:45:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
