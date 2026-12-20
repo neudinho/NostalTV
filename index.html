@@ -127,6 +127,8 @@
          inteiro, igual ao iframe direto dos canais do YouTube. */
       .player-canal > div { position: absolute; inset: 0; width: 100%; height: 100%; }
       #dm-slot-futebol4 { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #dm-slot-futebol4 > div, #dm-slot-futebol4 > div > div {
+        position: absolute; inset: 0; width: 100%; height: 100%; }
       #dm-slot-futebol4 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
       /* Chuvisco visual: camada SÓLIDA acima do iframe do vídeo
          em todos os modos (Celular, TV Box e expandido) — z alto
@@ -3765,7 +3767,30 @@
          congelado na tela) e sem trava de reduced-motion —
          o chiado se mexendo é o pedido, é o conteúdo da tela
          enquanto sintoniza. */
+      /* CH 07: chiado UMA vez só por sintonia (canal+episódio).
+         Abria, chiava, o jogo entrava e ~1s depois chiava de
+         novo e voltava: uma segunda sintonização da MESMA
+         sintonia (ressincronização de deriva/pause, vigia,
+         gesto) chamava mostrarCobertura(true) outra vez. Com a
+         identidade guardada, repetir a cobertura/estática do
+         mesmo episódio vira nada — só troca de canal (sair
+         destrói o player e limpa isto) ou virada de tempo
+         (episódio muda) chia de novo. Outros canais: sem trava. */
+      var dmCoberturaFeitaPara = null;
+      function dmIdentidadeCobertura() {
+        return (!modoOnDemand && ehSlotDailymotion(slotAtivo()))
+          ? canalAtual + ":" + (currentId || "") : null;
+      }
       function showStatic(on) {
+        if (on) {
+          var idCobStatic = dmIdentidadeCobertura();
+          /* Estática da mesma sintonia depois que a cobertura já
+             saiu (ou expirou) não reacende: era a segunda chiada
+             por cima do jogo já aberto. Durante a cobertura
+             inicial ela entra junto, como sempre. */
+          if (idCobStatic && dmCoberturaFeitaPara === idCobStatic &&
+              !$("cover").classList.contains("visible")) return;
+        }
         screenEl.classList.toggle("show-static", !!on);
         if (on) {
           drawStatic();
@@ -3846,6 +3871,16 @@
         pararChiadoSonoro();
         $("cover").classList.remove("visible");
         desligarChiadoAposFade();
+        /* CH 07: durante a cobertura o som do jogo fica baixinho
+           por baixo do chiado (dmEnviarVolumeSdk); revelou a tela,
+           volta pro volume normal na hora. MUDO da pessoa, rádio
+           ou jogos mandando: não desmuta nada. */
+        var slotRevelaDm = slotAtivo();
+        if (ehSlotDailymotion(slotRevelaDm) && !modoOnDemand &&
+            slotRevelaDm.dmPlayer && !muted && !mudoPeloUsuario &&
+            !radioAtiva && !jogosAtivo && volume > 0) {
+          dmEnviarVolumeSdk(slotRevelaDm, false, volume);
+        }
         /* CH 07 (só ele): o fim da cobertura NÃO muta, NÃO mexe
            no volume e NÃO busca ponto no Dailymotion — só para
            o chiado e revela a tela. Mas o player pode ter se
@@ -3875,6 +3910,16 @@
          do chiado. Carregamento muito lento: pelo menos ~0,8s
          de chiado depois de tocar, sem ficar preso. */
       function alvoRevelarCobertura() {
+        if (dmIdentidadeCobertura()) {
+          /* CH 07: chiado mais curto — revela com ~1,4s de
+             cobertura (teto ~2,8s), só o suficiente pra sintonizar
+             sem ficar chiando na frente do jogo. */
+          if (!coverPlayDesde) return coverDesde + 2800;
+          var alvoDm = Math.min(coverDesde + 2800,
+            Math.max(coverPlayDesde + 900, coverDesde + 1400));
+          if (alvoDm < coverPlayDesde + 500) alvoDm = coverPlayDesde + 500;
+          return alvoDm;
+        }
         if (!coverPlayDesde) return coverDesde + 4500;
         var alvo = Math.min(coverDesde + 4500,
           Math.max(coverPlayDesde + 1600, coverDesde + 2200));
@@ -3920,10 +3965,17 @@
          Sem reiniciar (vigia/aviso renovando a mesma sintonia),
          o relógio original fica: renovar não empurra o teto. */
       function mostrarCobertura(reiniciar) {
+        /* CH 07, mesma sintonia: cobertura já feita não repete,
+           nem com reiniciar (ressincronização/vigia/gesto no
+           mesmo episódio). Se ela ainda está na tela, o relógio
+           original fica — renovar não empurra a revelação. */
+        var idCobDm = dmIdentidadeCobertura();
+        if (idCobDm && dmCoberturaFeitaPara === idCobDm) return;
         /* Renovação depois do teto não reacende o "Sintonizando"
            atrás do OK/PLAY: só vídeo novo (reiniciar) cobre de
            novo. Sem isso o vigia prendia a tela no chiado. */
         if (!reiniciar && coverExpirou) return;
+        if (idCobDm) dmCoberturaFeitaPara = idCobDm;
         if (reiniciar) coverExpirou = false;
         var jaVisivel = $("cover").classList.contains("visible");
         aguardandoCover = true;
@@ -3936,6 +3988,16 @@
         $("cover").classList.add("visible");
         ligarChiado();
         iniciarChiadoSonoro(); /* som junto, enquanto estiver chiando */
+        /* CH 07 já tocando (virada de tempo): baixa o som do jogo
+           por baixo do chiado agora; esconderCobertura restaura. */
+        if (idCobDm) {
+          var slotCobreDm = slotAtivo();
+          if (slotCobreDm && slotCobreDm.dmPlayer && !muted &&
+              !mudoPeloUsuario && !radioAtiva && !jogosAtivo &&
+              volume > 0) {
+            dmEnviarVolumeSdk(slotCobreDm, false, volume);
+          }
+        }
         /* Vigia do teto: tocando, revela no alvo curto; sem
            tocar, expira em COVER_TETO_MS desde o começo desta
            cobertura — sem renovação empurrando o prazo. */
@@ -4136,13 +4198,18 @@
          seekTo/loadVideoById/getCurrentTime/isMuted/getVolume e
          eventos de estado 1 tocando / 2 pausado / 0 terminou).
          Aqui um adaptador traduz essa interface pro player do
-         Dailymotion, no slot persistente do CH 07: trocar de
-         canal pausa+muta+esconde ele igual aos outros, voltar é
-         seek pro ponto da grade + play no MESMO player, virar do
-         1º pro 2º tempo é loadContent nele, rádio/jogos mutam via
-         setVolume(0) (um áudio por vez) e os eventos dele viram
-         os mesmos estados que o chiado/som/vigia já entendem.
-         Os canais do YouTube e os Documentários não mudam nada.
+         Dailymotion, no slot do CH 07. Ele é DIFERENTE do
+         YouTube: pausar/mutar/esconder não bastava — escondido
+         atrás do outro canal ele continuava tocando e ficavam
+         DOIS áudios juntos. Então sair do CH 07 pra outro canal
+         DESTRÓI o player/iframe de verdade (sai do DOM, ver
+         destruirPlayerDailymotion) e voltar recria do zero no
+         ponto da grade. Virar do 1º pro 2º tempo sem sair do
+         canal continua loadContent nele; rádio/jogos mutam via
+         setVolume(0)+mute() direto no SDK (um áudio por vez) e
+         os eventos dele viram os mesmos estados que o
+         chiado/som/vigia já entendem. Os canais do YouTube e os
+         Documentários não mudam nada: seguem persistentes.
 
          Player ID: desde fev/2026 o Dailymotion recusa embed sem
          Player ID (geo.dailymotion.com/player.html?video=ID volta
@@ -4162,6 +4229,91 @@
       }
       function dmMudoDesejado() {
         return muted || !somAtivado || radioAtiva || jogosAtivo;
+      }
+      /* VOL−/VOL+/MUDO da pessoa no CH 07: comando DIRETO no SDK
+         (setVolume + mute()/unmute()), por fora do adaptador e
+         vencendo qualquer trava (dmSomConfirmadoCh07 e cia.).
+         Era isto que não funcionava só neste canal: o comando
+         passava pelo adaptador, que engolia como repetição de
+         vigia ou só mexia em setVolume sem o mute/unmute do
+         player. O pedido fica guardado (dmVolumePedido) pra um
+         estado atrasado do player não sobrescrever o volume da
+         pessoa nem reacender a trava no volume velho; e o
+         comando repete uma vez logo depois, caso o SDK aplique
+         um estado velho por cima do primeiro. Rádio/jogos
+         ligados: a TV continua muda, o volume fica guardado. */
+      function dmEnviarVolumeSdk(slot, querMudo, vol) {
+        if (!slot.dmPlayer) return;
+        /* Cobertura de chiado na tela: o som do canal por baixo
+           fica baixinho (30% do volume) enquanto chia; quando a
+           cobertura sai, esconderCobertura manda de novo e aí vai
+           o volume normal. Vale pra todo comando de volume do
+           CH 07 (adaptador, VOL/MUDO da pessoa, desmute), sem
+           mudar o volume desejado guardado. */
+        var volEfetivo = vol;
+        if (!querMudo && slot === slotAtivo() && !modoOnDemand &&
+            $("cover").classList.contains("visible")) {
+          volEfetivo = Math.round(vol * 0.3);
+        }
+        try {
+          if (querMudo) {
+            slot.dmPlayer.setVolume(0);
+            if (typeof slot.dmPlayer.mute === "function") {
+              slot.dmPlayer.mute();
+            }
+          } else {
+            if (typeof slot.dmPlayer.unmute === "function") {
+              slot.dmPlayer.unmute();
+            }
+            slot.dmPlayer.setVolume(volEfetivo / 100);
+          }
+        } catch (e) {}
+      }
+      function dmComandoVolumeUsuario() {
+        var slot = slotAtivo();
+        if (!ehSlotDailymotion(slot) || modoOnDemand) return false;
+        dmSomConfirmadoCh07 = false; /* pessoa sempre vence a trava */
+        clearTimeout(dmCelularPausaTimer);
+        clearTimeout(dmCelularRetryTimer);
+        var querMudo = muted || mudoPeloUsuario || !somAtivado ||
+          volume === 0 || radioAtiva || jogosAtivo;
+        slot.dmVolumePedido = querMudo ? 0 : volume;
+        slot.dmVolumePedidoEm = Date.now();
+        slot.dmMutado = querMudo;
+        if (!querMudo) slot.dmVolume = volume;
+        if (slot.dmPlayer) {
+          dmEnviarVolumeSdk(slot, querMudo, volume);
+          var pedidoEm = slot.dmVolumePedidoEm;
+          var geracaoPedido = slot.dmGeracao;
+          clearTimeout(slot.dmVolumePedidoTimer);
+          slot.dmVolumePedidoTimer = setTimeout(function () {
+            if (slot !== slotAtivo() ||
+                geracaoPedido !== slot.dmGeracao ||
+                slot.dmVolumePedidoEm !== pedidoEm) return;
+            dmEnviarVolumeSdk(slot, slot.dmVolumePedido === 0,
+              slot.dmVolumePedido || volume);
+          }, 400);
+        } else if (slot.dmFallback) {
+          /* Reserva sem SDK: postMessage pode ser ignorado, então
+             MUDO da pessoa apaga o iframe (silêncio garantido;
+             desmutar recarrega no ponto da grade pelo adaptador).
+             Volume tenta pelo postMessage, sem recarregar. */
+          if (querMudo && (mudoPeloUsuario || volume === 0)) {
+            dmCongelarTempo(slot);
+            dmApagarIframe(slot);
+          } else {
+            dmMensagemIframe(slot, querMudo ? "mute" : "unmute");
+            try {
+              if (slot.iframe && slot.iframe.contentWindow) {
+                slot.iframe.contentWindow.postMessage(JSON.stringify(
+                  { command: "setVolume",
+                    parameters: [querMudo ? 0 : volume / 100] }),
+                  "https://geo.dailymotion.com");
+              }
+            } catch (e) {}
+          }
+        }
+        return true;
       }
       /* CH 07 com som CONFIRMADO tocando: a página deixa o player
          quieto. Era isto que parava o som sozinho: depois do som
@@ -4397,7 +4549,7 @@
             if (dmSomTravado()) return; /* mudo automático não entra */
             slot.dmMutado = true;
             if (slot.dmPlayer) {
-              try { slot.dmPlayer.setVolume(0); } catch (e) {}
+              dmEnviarVolumeSdk(slot, true, 0);
             } else if (slot.dmFallback) {
               dmMensagemIframe(slot, "mute");
             }
@@ -4408,7 +4560,7 @@
             slot.dmMutado = false;
             if (!slot.dmVolume) slot.dmVolume = volume || 100;
             if (slot.dmPlayer) {
-              try { slot.dmPlayer.setVolume(slot.dmVolume / 100); } catch (e) {}
+              dmEnviarVolumeSdk(slot, false, slot.dmVolume);
             } else if (slot.dmFallback) {
               if (slot.dmIframeApagado && slot.dmQuerTocar) {
                 this.playVideo();
@@ -4424,7 +4576,7 @@
             if (dmSomTravado() && v === slot.dmVolume) return;
             slot.dmVolume = Math.max(0, Math.min(100, v || 0));
             if (slot.dmPlayer && !slot.dmMutado) {
-              try { slot.dmPlayer.setVolume(slot.dmVolume / 100); } catch (e) {}
+              dmEnviarVolumeSdk(slot, false, slot.dmVolume);
             }
           },
           getVolume: function () { return slot.dmVolume || 0; },
@@ -4493,6 +4645,30 @@
       }
       function dmAtualizarEstado(slot, estado) {
         if (!estado || typeof estado !== "object") return;
+        /* Pedido recente de VOL/MUDO da pessoa: estado do player
+           que ainda não bate com ele é atrasado — não sobrescreve
+           volume/mudo desejado nem confirma a trava no valor
+           velho. Bateu: pedido cumprido, segue o fluxo normal. */
+        var dmPedidoBate = true;
+        var dmCoberto = slot === slotAtivo() && !modoOnDemand &&
+          $("cover").classList.contains("visible");
+        if (slot.dmVolumePedido != null &&
+            Date.now() - (slot.dmVolumePedidoEm || 0) < 4000 &&
+            typeof estado.playerVolume === "number") {
+          var volEstadoPedido = Math.round(estado.playerVolume * 100);
+          /* Chiando, o player responde o volume baixinho (30%):
+             isso também é o pedido cumprido por baixo da
+             cobertura — mas o pedido só se encerra quando o
+             volume cheio voltar, na revelação. */
+          var esperadoPedido = dmCoberto
+            ? Math.round(slot.dmVolumePedido * 0.3)
+            : slot.dmVolumePedido;
+          dmPedidoBate = Math.abs(volEstadoPedido - esperadoPedido) <= 5 ||
+            Math.abs(volEstadoPedido - slot.dmVolumePedido) <= 5;
+          if (Math.abs(volEstadoPedido - slot.dmVolumePedido) <= 5) {
+            slot.dmVolumePedido = null;
+          }
+        }
         if (typeof estado.videoTime === "number") {
           slot.dmTempo = estado.videoTime;
           slot.dmTempoEm = Date.now();
@@ -4501,8 +4677,10 @@
             estado.videoDuration > 0) {
           slot.dmDuracao = estado.videoDuration;
         }
-        if (typeof estado.playerVolume === "number") {
-          if (estado.playerVolume > 0) {
+        if (typeof estado.playerVolume === "number" && dmPedidoBate) {
+          if (estado.playerVolume > 0 && !dmCoberto) {
+            /* Chiando, o volume real é o baixinho da cobertura:
+               não sobrescreve o volume desejado guardado. */
             slot.dmVolume = Math.round(estado.playerVolume * 100);
           }
           /* Som confirmado: estado atrasado/de propaganda com
@@ -4515,12 +4693,12 @@
               estado.playerVolume === 0;
           }
         } else if (typeof estado.playerIsMuted === "boolean" &&
-            !dmSomTravado()) {
+            dmPedidoBate && !dmSomTravado()) {
           slot.dmMutado = estado.playerIsMuted;
         }
         /* O player confirmou volume > 0 sem mudo, tocando no
            CH 07: trava o som e cancela toda tentativa pendente. */
-        if (slot === slotAtivo() && !modoOnDemand &&
+        if (dmPedidoBate && slot === slotAtivo() && !modoOnDemand &&
             !dmMudoDesejado() && volume > 0 &&
             (isPlaying || slot.dmTocando) &&
             typeof estado.playerVolume === "number" &&
@@ -4562,10 +4740,16 @@
         if (!slot.dmPlayer ||
             (!forcar && agoraMs - (slot.dmEstadoEm || 0) < 1500)) return;
         slot.dmEstadoEm = agoraMs;
+        var dmPlayerPedido = slot.dmPlayer;
+        var geracaoPedido = slot.dmGeracao;
         try {
-          var promessa = slot.dmPlayer.getState();
+          var promessa = dmPlayerPedido.getState();
           if (promessa && promessa.then) {
             promessa.then(function (estado) {
+              /* Player destruído/recriado nesse meio-tempo: o
+                 estado do velho não mexe no novo. */
+              if (geracaoPedido !== slot.dmGeracao ||
+                  slot.dmPlayer !== dmPlayerPedido) return;
               dmAtualizarEstado(slot, estado);
             }).catch(function () {});
           }
@@ -4573,9 +4757,16 @@
       }
       function dmRegistrarEventos(slot) {
         if (!slot.dmPlayer || !slot.dmPlayer.on) return;
+        var dmPlayerEventos = slot.dmPlayer;
+        var geracaoEventos = slot.dmGeracao;
         function ouvir(nome, tratar) {
           try {
-            slot.dmPlayer.on(nome, function (estado) {
+            dmPlayerEventos.on(nome, function (estado) {
+              /* Evento de player já destruído (saiu do CH 07 e
+                 voltou): ignora — senão o velho pausava/mexia no
+                 player novo da tela. */
+              if (geracaoEventos !== slot.dmGeracao ||
+                  slot.dmPlayer !== dmPlayerEventos) return;
               dmAtualizarEstado(slot, estado);
               if (tratar) tratar(estado);
               /* CH 07 fora da tela tentando tocar (autoplay
@@ -4689,6 +4880,7 @@
         slot.dmPronto = true;
         slot.ready = true;
         slot.wrap.innerHTML = "";
+        slot.dmContainer = null;
         var iframe = document.createElement("iframe");
         slot.iframe = iframe;
         slot.wrap.appendChild(iframe);
@@ -4711,15 +4903,25 @@
           aplicarVolume();
         }
       }
-      /* Cria o player do Dailymotion no slot do CH 07 (primeira
-         visita ou último recurso do vigia). Depois de criado ele
-         fica guardado no slot, igual aos canais do YouTube. */
+      /* Cria o player do Dailymotion no slot do CH 07 (pré-carga,
+         primeira visita, volta depois de sair — destruído na
+         saída — ou último recurso do vigia). Diferente dos canais
+         do YouTube, ele NÃO fica guardado escondido tocando atrás
+         dos outros: saiu do CH 07, destruiu; voltou, recria. */
       function criarPlayerDailymotion(slot, id, startSeg) {
         dmSomConfirmadoCh07 = false; /* player novo: confirma de novo */
         var geracao = (slot.dmGeracao = (slot.dmGeracao || 0) + 1);
         clearTimeout(slot.dmFallbackTimer);
         slot.wrap.innerHTML = "";
         slot.wrap.id = "dm-slot-" + slot.chave;
+        /* Container próprio desta geração: destruir remove ele
+           (e o iframe dentro) do DOM; um createPlayer atrasado da
+           geração velha nasce no container dela, já fora da tela,
+           e nunca sobrepõe o player novo. */
+        var containerDm = document.createElement("div");
+        containerDm.id = "dm-player-" + slot.chave + "-" + geracao;
+        slot.wrap.appendChild(containerDm);
+        slot.dmContainer = containerDm;
         slot.dmPlayer = null;
         slot.dmPronto = false;
         slot.dmFallback = false;
@@ -4772,7 +4974,7 @@
             /* Celular e pré-carga: nascer mutado. No TV Box em
                visita normal os parâmetros são os de sempre. */
             if (!ehTvBox() || slot.dmPrecarregando) paramsDm.mute = true;
-            promessa = window.dailymotion.createPlayer(slot.wrap.id, {
+            promessa = window.dailymotion.createPlayer(containerDm.id, {
               video: id,
               params: paramsDm
             });
@@ -4790,7 +4992,20 @@
             resolveu = true;
             clearTimeout(prazo);
             if (geracao !== slot.dmGeracao || slot.dmFallback) {
+              /* Chegou depois de sair do CH 07 (destruído) ou da
+                 reserva assumir: para e tira o container dele do
+                 DOM — nada tocando escondido, nada sobreposto. */
+              try { dmPlayer.setVolume(0); } catch (e) {}
+              if (typeof dmPlayer.mute === "function") {
+                try { dmPlayer.mute(); } catch (e) {}
+              }
               try { dmPlayer.pause(); } catch (e) {}
+              if (containerDm.parentNode) {
+                containerDm.parentNode.removeChild(containerDm);
+              }
+              if (typeof dmPlayer.destroy === "function") {
+                try { dmPlayer.destroy(); } catch (e) {}
+              }
               return;
             }
             slot.dmPlayer = dmPlayer;
@@ -4856,6 +5071,65 @@
             }
           });
         });
+      }
+      /* DESTRUIR o CH 07 ao sair pra outro canal/documentário.
+         O player do Dailymotion é diferente do YouTube: pausado/
+         mutado/escondido atrás do outro canal ele seguia tocando
+         e ficavam dois áudios juntos (a pessoa percebeu a
+         sobreposição). Aqui ele sai do DOM de verdade — iframe
+         removido não toca nada — e voltar pro CH 07 recria do
+         zero no ponto da grade (carregarDailymotion sem player
+         chama criarPlayerDailymotion). A geração nova invalida
+         qualquer callback atrasado do player velho (SDK ainda
+         carregando, createPlayer pendente, eventos, timers):
+         nada do velho ressuscita nem mexe no novo. A pré-carga
+         da abertura continua valendo pra PRIMEIRA entrada; depois
+         de sair uma vez, cada volta recria. */
+      function destruirPlayerDailymotion(slot) {
+        if (!ehSlotDailymotion(slot)) return;
+        slot.dmGeracao = (slot.dmGeracao || 0) + 1;
+        clearTimeout(slot.dmFallbackTimer);
+        slot.dmFallbackTimer = null;
+        clearTimeout(slot.dmVolumePedidoTimer);
+        clearTimeout(dmCelularPausaTimer);
+        clearTimeout(dmCelularRetryTimer);
+        dmDesmutarNoPlaying = false;
+        dmSomConfirmadoCh07 = false;
+        dmCoberturaFeitaPara = null; /* volta = sintonia nova, chia 1x */
+        slot.dmQuerTocar = false;
+        slot.dmTocando = false;
+        slot.dmPrecarregando = false;
+        slot.dmPrecarregado = false;
+        var antigo = slot.dmPlayer;
+        slot.dmPlayer = null;
+        slot.dmPronto = false;
+        slot.dmFallback = false;
+        slot.dmAdaptador = false;
+        slot.dmPendente = null;
+        slot.dmSeekPendente = null;
+        slot.dmVolumePedido = null;
+        slot.player = null;
+        slot.ready = false;
+        slot.iframe = null;
+        slot.carregadoId = null;
+        slot.dmCarregadoId = null;
+        slot.pendente = null;
+        clearTimeout(slot.pendenteTimer);
+        slot.pendenteTimer = null;
+        if (antigo) {
+          try { antigo.setVolume(0); } catch (e) {}
+          if (typeof antigo.mute === "function") {
+            try { antigo.mute(); } catch (e) {}
+          }
+          try { antigo.pause(); } catch (e) {}
+        }
+        /* O passo que garante um áudio só: fora do DOM. */
+        if (slot.wrap) slot.wrap.innerHTML = "";
+        slot.dmContainer = null;
+        slot.dmIframeApagado = true;
+        if (antigo && typeof antigo.destroy === "function") {
+          try { antigo.destroy(); } catch (e) {}
+        }
       }
       /* Rádio/jogos com a reserva sem SDK na tela: mutar por
          postMessage pode ser ignorado, então apaga o iframe do
@@ -5065,10 +5339,18 @@
         var anterior = slotAtivo();
         salvarSlotAtivo();
         if (anterior) {
-          /* Sai da tela pausado e mutado: um áudio só por vez e
-             nenhum vídeo escondido gastando banda. O episódio
-             fica carregado nele pra volta ser só seek + play. */
-          pausarSlot(anterior);
+          if (ehSlotDailymotion(anterior)) {
+            /* CH 07 saindo: DESTRÓI o player/iframe (fora do DOM),
+               não só pausa/muta/esconde — escondido ele seguia
+               tocando atrás do outro canal, dois áudios juntos.
+               Voltar recria no ponto da grade. */
+            destruirPlayerDailymotion(anterior);
+          } else {
+            /* Canal do YouTube/documentário sai pausado e mutado:
+               um áudio só por vez, episódio carregado pra volta
+               ser só seek + play, como sempre. */
+            pausarSlot(anterior);
+          }
           anterior.wrap.style.visibility = "hidden";
           anterior.wrap.style.zIndex = "1";
         }
@@ -6536,6 +6818,7 @@
            pra quando a rádio parar; a TV continua muda até lá. */
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = somAtivado; tvSomAntesRadio.muted = muted; }
         aplicarVolume();
+        dmComandoVolumeUsuario(); /* CH 07: direto no SDK, vence travas */
         showOsd(null, null, volBar());
       }
       $("btn-vol-up").addEventListener("click", function () { mudarVolume(10); });
@@ -6560,6 +6843,7 @@
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = somAtivado; tvSomAntesRadio.muted = muted; }
         this.setAttribute("aria-pressed", muted ? "true" : "false");
         aplicarVolume();
+        dmComandoVolumeUsuario(); /* CH 07: direto no SDK, vence travas */
         showOsd(null, null, volBar());
       });
 
@@ -7245,7 +7529,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T03:30:00";
+      var NOSTAL_VERSAO = "2026-12-20T03:45:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
