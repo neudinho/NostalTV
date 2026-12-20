@@ -3883,6 +3883,9 @@
             agendarFocoTv($("ok-aviso"));
           }
         } else if (!isPlaying) {
+          /* CH 07 no celular: nada de PLAY gigante — tenta
+             tocar mutado de novo e deixa o ATIVAR SOM. */
+          if (cairParaMutadoDailymotionCelular()) return;
           $("ativar-som").classList.add("hidden");
           $("play-overlay").classList.remove("hidden");
         }
@@ -4125,6 +4128,8 @@
       var DM_PLAYER_ID = "x8lr5";
       var dmSdkEstado = "parado"; /* parado | carregando | pronto | erro */
       var dmSdkFila = [];
+      var dmCelularPausaTimer = null; /* CH 07 celular: espera antes de cair pro mutado */
+      var dmCelularRetryTimer = null; /* CH 07 celular: repete o play mutado */
       function ehSlotDailymotion(slot) {
         return !!(slot && CANAIS[slot.chave] &&
           CANAIS[slot.chave].fonte === "dailymotion");
@@ -4132,11 +4137,92 @@
       function dmMudoDesejado() {
         return muted || !somAtivado || radioAtiva || jogosAtivo;
       }
+      /* CH 07 no CELULAR (nunca no TV Box): o player do
+         Dailymotion nasce depois, de forma assíncrona, já fora
+         do toque que trocou de canal — tentar começar COM som
+         aí é bloqueado pelo navegador do celular e o jogo fica
+         parado atrás do PLAY gigante (nos canais do YouTube o
+         próprio player cai pro mutado sozinho; no Dailymotion,
+         não). Então no celular ele começa MUTADO, tocando
+         sozinho igual aos outros canais; ao entrar em PLAYING a
+         página tenta desmutar e, se o aparelho bloquear, segue
+         tocando mudo com o botão ATIVAR SOM discreto embaixo —
+         qualquer toque na tela ativa o som. Sem PLAY gigante
+         travando o CH 07 no celular. No TV Box nada muda: o OK
+         do controle ativa, como sempre. */
+      function ehDailymotionCelular() {
+        return !ehTvBox() && !modoOnDemand &&
+          ehSlotDailymotion(slotAtivo());
+      }
+      function cairParaMutadoDailymotionCelular() {
+        if (!ehDailymotionCelular() || radioAtiva || jogosAtivo) return false;
+        if ($("warn-overlay").classList.contains("visible")) return false;
+        tentandoAutoplayComSom = false;
+        somRecuperando = false;
+        somConfirmado = false;
+        if (!mudoPeloUsuario) {
+          somAtivado = false; muted = true;
+          $("btn-mute").setAttribute("aria-pressed", "true");
+        }
+        pararChiadoSonoro(); /* mutado: sem som de chiado por cima */
+        limparTentativasSom();
+        clearTimeout(autoplayTimer);
+        $("play-overlay").classList.add("hidden");
+        esconderAvisoOkTv();
+        if (playerReady && player) { try { player.mute(); } catch (e) {} }
+        tocarAtual(); /* play já mutado: o celular deixa começar */
+        atualizarBotaoSom(); /* ATIVAR SOM discreto, sem PLAY gigante */
+        clarearTelaTocando();
+        /* Se o primeiro play mutado ainda não pegou (player
+           carregando), repete algumas vezes em silêncio. Toque
+           da pessoa ativando o som, troca de canal, rádio/jogos
+           ou o vídeo tocando cancelam as repetições. */
+        clearTimeout(dmCelularRetryTimer);
+        var tentativas = 0;
+        (function repetirMutado() {
+          dmCelularRetryTimer = setTimeout(function () {
+            tentativas++;
+            if (!ehDailymotionCelular() || isPlaying ||
+                radioAtiva || jogosAtivo) return;
+            if (somAtivado && !mudoPeloUsuario) return;
+            if (playerReady && player) { try { player.mute(); } catch (e) {} }
+            tocarAtual();
+            if (tentativas < 3) repetirMutado();
+          }, tentativas ? 2500 : 1000);
+        })();
+        return true;
+      }
+      /* Pausou no CH 07 do celular sem o som confirmado (começo
+         bloqueado, desmute bloqueado ou virada de tempo): espera
+         um instante — se era só seek/buffer e o PLAYING chega,
+         nada muda e o som fica. Segue pausado: cai pro mutado
+         tocando + ATIVAR SOM, em vez da retomada com som que o
+         celular bloqueia de novo até o PLAY gigante aparecer.
+         Tocando com som confirmado e sem cobertura na tela é
+         pausa no meio do jogo: não entra aqui, a retomada de
+         sempre cuida. */
+      function agendarMutadoDailymotionCelular() {
+        if (!ehDailymotionCelular()) return false;
+        if (somConfirmado &&
+            !$("cover").classList.contains("visible")) return false;
+        clearTimeout(dmCelularPausaTimer);
+        dmCelularPausaTimer = setTimeout(function () {
+          dmCelularPausaTimer = null;
+          if (!ehDailymotionCelular() || isPlaying || !started ||
+              radioAtiva || jogosAtivo || mudoPeloUsuario) return;
+          if (somConfirmado &&
+              !$("cover").classList.contains("visible")) return;
+          wasPaused = true; /* PLAYING seguinte ressincroniza se atrasou */
+          cairParaMutadoDailymotionCelular();
+        }, 1200);
+        return true;
+      }
       function dmUrlIframe(id, startSeg) {
         return "https://geo.dailymotion.com/player/" + DM_PLAYER_ID +
           ".html?video=" + id +
           "&autoplay=true&loop=false" +
-          "&mute=" + (dmMudoDesejado() ? "true" : "false") +
+          /* Celular: a reserva sem SDK também nasce mutada. */
+          "&mute=" + ((dmMudoDesejado() || !ehTvBox()) ? "true" : "false") +
           "&startTime=" + Math.max(0, Math.floor(startSeg));
       }
       /* Biblioteca do Dailymotion só carrega na primeira visita ao
@@ -4361,6 +4447,21 @@
         } else if (typeof estado.playerIsMuted === "boolean") {
           slot.dmMutado = estado.playerIsMuted;
         }
+        /* CH 07 no celular tocando mas o player avisa que está
+           mutado de verdade (desmute automático não pegou e ele
+           remutou sem pausar): volta o ATIVAR SOM discreto, sem
+           parar o jogo. A janela de 2,5s evita estado velho de
+           antes do desmute mostrar o botão à toa. */
+        if (slot.dmMutado && slot === slotAtivo() &&
+            ehDailymotionCelular() && isPlaying && somConfirmado &&
+            !mudoPeloUsuario && !radioAtiva && !jogosAtivo &&
+            volume > 0 &&
+            Date.now() - ultimaTentativaDesmutar > 2500) {
+          somConfirmado = false;
+          somAtivado = false; muted = true;
+          $("btn-mute").setAttribute("aria-pressed", "true");
+          atualizarBotaoSom();
+        }
       }
       function dmPedirEstado(slot) {
         var agoraMs = Date.now();
@@ -4484,7 +4585,11 @@
         if (slot !== slotAtivo()) {
           slot.player.mute();
           slot.player.pauseVideo();
-        } else {
+        } else if (ehTvBox() || !cairParaMutadoDailymotionCelular()) {
+          /* TV Box como sempre; celular já nasceu mutado acima
+             (ATIVAR SOM na tela). Só cai aqui no celular se a
+             queda pro mutado não couber (rádio/jogos/SEM SINAL),
+             e aí o volume certo é aplicado. */
           aplicarVolume();
         }
       }
@@ -4507,7 +4612,9 @@
         slot.dmTempo = Math.max(0, startSeg || 0);
         slot.dmTempoEm = Date.now();
         slot.dmVolume = volume || 100;
-        slot.dmMutado = dmMudoDesejado();
+        /* Celular: nasce mutado pra tocar sozinho (ver
+           ehDailymotionCelular); TV Box: como sempre. */
+        slot.dmMutado = dmMudoDesejado() || !ehTvBox();
         slot.player = criarAdaptadorDailymotion(slot);
         slot.dmAdaptador = true;
         slot.dmCarregadoId = id;
@@ -4528,13 +4635,17 @@
           if (!sdkOk) { dmCriarFallback(slot, id, startSeg); return; }
           var promessa;
           try {
+            var paramsDm = {
+              autoplay: true,
+              loop: false,
+              startTime: Math.max(0, Math.floor(startSeg || 0))
+            };
+            /* Só no celular: nascer mutado. No TV Box os
+               parâmetros são exatamente os de sempre. */
+            if (!ehTvBox()) paramsDm.mute = true;
             promessa = window.dailymotion.createPlayer(slot.wrap.id, {
               video: id,
-              params: {
-                autoplay: true,
-                loop: false,
-                startTime: Math.max(0, Math.floor(startSeg || 0))
-              }
+              params: paramsDm
             });
           } catch (e) {
             dmCriarFallback(slot, id, startSeg);
@@ -4578,11 +4689,22 @@
               currentId = g.programa.id;
               carregarDailymotion(slot, g.programa.id, g.offset,
                 pendente.forcar);
-            } else {
+            } else if (ehTvBox()) {
               aplicarVolume();
               slot.player.playVideo();
             }
-            agendarTentativasSom();
+            if (!ehTvBox()) {
+              /* Celular: começa MUTADO e tocando sozinho. O
+                 somAtivado fica como está: no PLAYING a página
+                 tenta desmutar e, se bloquear, cai pro mutado
+                 com ATIVAR SOM. Sem as tentativas repetidas de
+                 desmutar antes de tocar, que rebloqueavam o
+                 começo fora do toque. */
+              slot.player.mute();
+              slot.player.playVideo();
+            } else {
+              agendarTentativasSom();
+            }
             if (!jaTocou) {
               agendarVerificacaoAutoplay(somLembrado ? 7000 : 5500);
             }
@@ -5176,6 +5298,7 @@
         var st = ev.data;
         ultimoEstadoPlayer = st;
         if (st === 1) { /* tocando */
+          clearTimeout(dmCelularPausaTimer); /* tocou: sem queda pro mutado */
           desligarLegendas();
           isPlaying = true;
           jaTocou = true;
@@ -5243,6 +5366,13 @@
               atualizarPainelOnDemand();
               atualizarOnDemandUI();
             }
+            return;
+          }
+          if (started && !radioAtiva && !jogosAtivo && !mudoPeloUsuario &&
+              agendarMutadoDailymotionCelular()) {
+            /* CH 07 no celular pausado sem som confirmado: em
+               1,2s, se não voltar a tocar, segue mutado com
+               ATIVAR SOM — sem PLAY gigante travando. */
             return;
           }
           if (!jaTocou && started) {
@@ -5876,6 +6006,9 @@
           }
           return;
         }
+        /* CH 07 no celular nunca cai no PLAY gigante: mutado
+           tocando + ATIVAR SOM discreto. */
+        if (cairParaMutadoDailymotionCelular()) return;
         $("po-hint").textContent = "Toque no PLAY pra assistir com som";
         $("po-sub").textContent = "O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.";
         mostrarCobertura();
@@ -5980,6 +6113,7 @@
          toque na tela): liga o som, esconde o botão e lembra pra
          próxima abertura. */
       function ativarSomPeloUsuario() {
+        clearTimeout(dmCelularPausaTimer); /* toque da pessoa manda */
         ligarAudio();
         pararRetrySomTv(); /* gesto da pessoa: param as tentativas automáticas */
         somConfirmadoNaSessao = true;
@@ -6793,7 +6927,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T01:55:00";
+      var NOSTAL_VERSAO = "2026-12-20T02:12:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
