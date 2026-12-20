@@ -16,7 +16,7 @@
       href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=VT323&display=swap"
       rel="stylesheet"
     />
-    <script>
+    <script data-nostal-codigo="1">
       /* API do YouTube carregando desde já, em paralelo: o player
          do canal inicial não espera o script inteiro da página.
          Se ela responder antes do script principal, o aviso fica
@@ -28,7 +28,7 @@
       };
     </script>
     <script async src="https://www.youtube.com/iframe_api"></script>
-    <style>
+    <style data-nostal-codigo="1">
       button, [role="button"], a.btn { min-height: 2.5rem; }
       :root {
         --cream: #fff6e0;
@@ -2299,7 +2299,7 @@
     </style>
   </head>
   <body data-tema="noturno" class="tema-alt">
-    <script>
+    <script data-nostal-codigo="1">
       /* Sempre abre no modo escuro (tema Noturno), antes de pintar
          a tela, para nunca piscar um tema claro. Trocar o tema nas
          Configurações vale durante o uso; ao reabrir o app, volta
@@ -2372,7 +2372,7 @@
                 <canvas id="cover-canvas" width="320" height="180" aria-hidden="true"></canvas>
                 <div class="cover-sub">Sintonizando Canal...</div>
               </div>
-              <script>
+              <script data-nostal-codigo="1">
                 /* Chuvisco já no PRIMEIRO quadro: desenha a
                    estática agora, antes do script principal da
                    página carregar/rodar — a abertura nunca mostra
@@ -3073,7 +3073,7 @@
       </section>
     </div>
 
-<script>
+<script data-nostal-codigo="1">
       "use strict";
 
       /* ============================================================
@@ -7589,14 +7589,19 @@
          a versão que está carregada:
          1) o marcador de versão abaixo (data/hora da edição);
          2) uma impressão simples (hash) do código carregado —
-            textos dos <script> e <style> embutidos, que o uso do
-            app não altera — contra a mesma impressão da página
-            buscada. Assim, mesmo se o marcador não for trocado,
-            uma edição nova no código é percebida.
+            textos dos <script> e <style> próprios da página,
+            marcados com data-nostal-codigo — contra a mesma
+            impressão da página buscada. Assim, mesmo se o
+            marcador não for trocado, uma edição nova no código
+            é percebida. Só os marcados entram: os players do
+            YouTube/Dailymotion injetam script/style próprios na
+            página aberta, e contar esses fazia o Procurar dizer
+            "Atualização encontrada!" pra sempre, mesmo já estando
+            na versão nova (atualizar recarregava e não resolvia).
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T04:50:00";
+      var NOSTAL_VERSAO = "2026-12-20T05:10:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -7614,10 +7619,12 @@
       }
       function impressaoCodigo(doc) {
         var partes = [];
-        doc.querySelectorAll("script:not([src]), style").forEach(function (el) {
+        doc.querySelectorAll("[data-nostal-codigo]").forEach(function (el) {
           partes.push(el.textContent.replace(/\s+/g, " "));
         });
-        return hashTexto(partes.join("\n"));
+        /* Página antiga, sem as marcas: sem impressão confiável,
+           nada de acusar atualização pelo hash. */
+        return partes.length ? hashTexto(partes.join("\n")) : null;
       }
       function urlSemCache() {
         var u = new URL(window.location.href);
@@ -7740,18 +7747,29 @@
           if (!dados) return null;
           var versao = Number(dados.versao != null ? dados.versao
             : (dados.versionCode != null ? dados.versionCode : dados.codigo));
+          if (!isFinite(versao) || versao <= instalada) return null;
+          /* O apk-version.json publicado traz só versionCode e
+             versionName: quem baixa e instala é a ponte do APK
+             (baixarEInstalar, pelas partes apk-parte1..4.txt).
+             Exigir apkUrl aqui fazia a faixa "Atualização
+             disponível" nunca aparecer na tela, mesmo com APK
+             novo publicado. apkUrl, se um dia vier, é só reserva
+             pra quando a ponte não baixar. */
           var apkUrl = dados.apkUrl || dados.url;
-          if (!isFinite(versao) || versao <= instalada ||
-              typeof apkUrl !== "string" || !apkUrl) return null;
-          var url;
-          try { url = new URL(apkUrl, window.location.href); }
-          catch (e) { return null; }
-          if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+          var url = null;
+          if (typeof apkUrl === "string" && apkUrl) {
+            try {
+              var u = new URL(apkUrl, window.location.href);
+              if (u.protocol === "http:" || u.protocol === "https:") {
+                url = u.toString();
+              }
+            } catch (e) {}
+          }
           var nome = dados.versaoNome || dados.nome || dados.versionName;
           apkInfoNovo = {
             versao: versao,
             nome: nome != null && String(nome) ? String(nome) : String(versao),
-            url: url.toString()
+            url: url
           };
           return apkInfoNovo;
         }).catch(function () {
@@ -7793,12 +7811,18 @@
       function atualizarApkAgora() {
         if (!apkInfoNovo) return;
         var btn = $("btn-apk-baixar");
+        var btnConfig = $("btn-baixar-apk");
         btn.textContent = "Baixando...";
-        $("apk-aviso-desc").textContent =
-          "Baixando a versão " + apkInfoNovo.nome +
+        btnConfig.textContent = "Baixando...";
+        /* Retorno visível nos dois lugares: na faixa da tela e
+           nas Configurações, de onde o toque pode ter vindo. */
+        var baixando = "Baixando a versão " + apkInfoNovo.nome +
           "... quando terminar, é só confirmar a instalação por cima.";
-        /* Ponte do APK: ele baixa e já abre a tela de instalar.
-           Sem a ponte (ou se ela falhar), abre o apkUrl direto. */
+        $("apk-aviso-desc").textContent = baixando;
+        statusAtualizacao(baixando, true);
+        /* Ponte do APK: ele baixa (pelas partes publicadas) e já
+           abre a tela de instalar. Sem a ponte (ou se ela
+           falhar), abre o apkUrl direto, se o json trouxer um. */
         try {
           var ponte = window.NostalAndroid;
           if (ponte && typeof ponte.baixarEInstalar === "function") {
@@ -7806,7 +7830,16 @@
             return;
           }
         } catch (e) {}
-        window.location.href = apkInfoNovo.url;
+        if (apkInfoNovo.url) {
+          window.location.href = apkInfoNovo.url;
+          return;
+        }
+        btn.textContent = "Atualizar agora";
+        btnConfig.textContent = "Atualizar agora";
+        var falhou = "Não consegui baixar agora. Feche e abra o " +
+          "aplicativo e tente de novo.";
+        $("apk-aviso-desc").textContent = falhou;
+        statusAtualizacao(falhou, false);
       }
       $("btn-apk-baixar").addEventListener("click", atualizarApkAgora);
       $("btn-baixar-apk").addEventListener("click", atualizarApkAgora);
@@ -7863,7 +7896,9 @@
           if (versaoBuscada && versaoBuscada > NOSTAL_VERSAO) {
             temNova = true; /* marcador mais novo publicado */
           } else if (versaoBuscada === NOSTAL_VERSAO &&
-              (codigoBuscado !== impressaoCodigoAtual || mudouDesdeUltimaBusca)) {
+              ((codigoBuscado && impressaoCodigoAtual &&
+                codigoBuscado !== impressaoCodigoAtual) ||
+               mudouDesdeUltimaBusca)) {
             temNova = true; /* mesmo marcador, código/página mudou */
           }
           /* Versão buscada mais antiga (ou sem marcador): a que
@@ -7883,6 +7918,10 @@
               "aplicativo (versão " + apk.nome + "). Aperte em " +
               "Atualizar agora pra baixar e instalar por cima.";
             btnApk.hidden = false;
+            /* Procurar na mão também mostra a faixa na tela,
+               mesmo se ela foi fechada no "Agora não" antes. */
+            faixaApkDispensada = false;
+            mostrarFaixaApk(apk);
           }
           if (pagina.erro) {
             if (!apk) {
