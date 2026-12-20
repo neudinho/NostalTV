@@ -4054,10 +4054,13 @@
          mudo/volume e rádio/jogos: uma fonte de áudio por vez. */
       var chiadoSrc = null, chiadoGain = null, chiadoPonteLigado = false;
       /* Volume do chiado BEM baixinho e nascendo suave (pedido
-         do Neudinho: "começa muito alto"): ganho máximo 0.008,
-         menos da metade do 0.02 de antes, proporcional ao
-         volume salvo da pessoa (volume 10% = ganho ~0.0003,
-         quase nada; 100% = 0.008). E nunca entra de uma vez:
+         do Neudinho: "começa muito alto" e depois "ainda está
+         muito alto, corta uns quarenta por cento"): ganho
+         máximo 0.0048 — 40% abaixo do 0.008 anterior —
+         proporcional ao volume salvo da pessoa (volume 10% =
+         ganho ~0.00015, quase nada; 100% = 0.0048). O canal
+         começa num volume bom e o chiado fica bem abaixo dele.
+         E nunca entra de uma vez:
          nasce em zero e sobe em fade-in de ~0,7s até esse
          teto — no WebAudio pela rampa do ganho e, no APK,
          pedindo chiadoVolume(0) à ponte ANTES de ligar e
@@ -4067,7 +4070,7 @@
          o volume salvo (potência 1,5), então em volume baixo
          o chiado fica proporcionalmente ainda mais baixo
          que o canal — nunca acima dele. */
-      var CHIADO_GANHO_MAX = 0.008;
+      var CHIADO_GANHO_MAX = 0.0048; /* 40% abaixo do 0.008 anterior */
       var CHIADO_FADE_MS = 700;
       var chiadoPonteFadeTimer = null, chiadoWebInicio = 0;
       function ganhoChiado() {
