@@ -122,6 +122,14 @@
          propaganda nova a cada troca). */
       .player-canal { position: absolute; inset: 0; width: 100%; height: 100%; }
       .player-canal iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+      /* Canais HLS (CH 09 Runtime Ação, CH 10 Classique TV,
+         CH 11 TV Padre Cícero, CH 12 Xtreme TV): <video> próprio no slot, sem
+         controles nativos. object-fit contain = letterbox igual
+         ao iframe do YouTube, então o zoom de preenchimento da
+         tela 4:3 vale igual; no TV Box/expandido (16:9) preenche
+         sem distorcer. */
+      .player-canal video { position: absolute; inset: 0; width: 100%; height: 100%;
+        display: block; background: #000; object-fit: contain; border: 0; }
       /* CH 07 (Dailymotion): o SDK cria uma caixinha dentro do
          slot e o iframe dentro dela — a caixinha ocupa o slot
          inteiro, igual ao iframe direto dos canais do YouTube. */
@@ -567,6 +575,9 @@
       body.expandido .screen iframe { position: absolute; inset: 0;
         width: 100% !important; height: 100% !important; aspect-ratio: auto !important;
         border: 0; background: #000; transform: none !important; }
+      body.expandido .screen video { position: absolute; inset: 0;
+        width: 100% !important; height: 100% !important; aspect-ratio: auto !important;
+        border: 0; background: #000; transform: none !important; }
       @media (orientation: portrait) {
         body.expandido .screen {
           top: 50%; left: 50%; right: auto; bottom: auto;
@@ -606,7 +617,12 @@
         font-size: clamp(.68rem, 3.1vw, .8rem); font-weight: 800; letter-spacing: .1em; color: var(--red-dark); }
       .now .now-label .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30;
         box-shadow: 0 0 9px #ff3b30; animation: pulse 1.6s infinite; flex: none; }
-      .now .now-clock { margin-left: auto; font-family: "VT323", monospace; font-size: 1.25rem;
+      /* Nome comprido (CH 09 RUNTIME AÇÃO, CH 10 CLASSIQUE TV,
+         CH 11 TV PADRE CÍCERO, CH 12 XTREME TV) encolhe com reticências
+         em vez de empurrar o relógio pra fora do painel. */
+      .now .now-label #now-channel-label { min-width: 0; overflow: hidden;
+        text-overflow: ellipsis; }
+      .now .now-clock { margin-left: auto; flex: none; font-family: "VT323", monospace; font-size: 1.25rem;
         color: #b97a00; letter-spacing: .08em; }
       .now h1 { margin: 7px 0 4px; font-size: clamp(1.2rem, 4.8vw, 1.65rem); line-height: 1.2;
         font-weight: 800; color: var(--ink); }
@@ -622,7 +638,23 @@
       .now .now-actions .rbtn { flex: 1 1 160px; }
 
       /* Cards dos canais AO VIVO */
-      .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+      /* 8 cards (Chaves, Chapolin, Mr. Bean, SBT, Runtime Ação,
+         Classique TV, TV Padre Cícero e Xtreme TV): no celular/
+         TV Box 4 fileiras de 2, todos do mesmo tamanho; em tela
+         larga os 8 numa fileira, com letras um pouco menores
+         pra caber. */
+      .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+      @media (min-width: 720px) {
+        .channels { grid-template-columns: repeat(8, 1fr); }
+        .channels .channel-btn .ch-name { font-size: clamp(.6rem, 1.45vw, .92rem); }
+        .channels .channel-btn .ch-live { font-size: clamp(.5rem, 1.25vw, .72rem); }
+        .channels .channel-btn .ch-state { font-size: clamp(.34rem, .85vw, .5rem); }
+        .channels .channel-btn .ch-arte .ch-letras { font-size: clamp(1.1rem, 3vw, 2.1rem); }
+        /* Nome comprido do Padre Cícero encolhe um pouco mais
+           na fileira de 8 pra não cortar. */
+        body:not(.modo-tvbox) .channel-btn.padrecicero .ch-name {
+          font-size: clamp(.5rem, 1.1vw, .72rem); }
+      }
       .channel-btn {
         appearance: none; cursor: pointer; position: relative; overflow: hidden;
         border-radius: 22px; padding: 0; min-height: 0;
@@ -637,6 +669,69 @@
       .channel-btn.chaves { border: 4px solid var(--green); background: #f7c948; }
       .channel-btn.chapolin { border: 4px solid #f5a400; background: #d61f06; }
       .channel-btn.mrbean { border: 4px solid #8a5a1e; background: #6b4a1f; }
+      .channel-btn.sbt { border: 4px solid #35b6ff; background: #0b2a6b; }
+      /* Runtime Ação: preto/vermelho de filme de ação. */
+      .channel-btn.runtime { border: 4px solid #ff3b30; background: #160607; }
+      /* Classique TV: sépia/dourado de filme clássico. */
+      .channel-btn.classique { border: 4px solid #d9a441; background: #241505; }
+      /* TV Padre Cícero: verde escuro com dourado. */
+      .channel-btn.padrecicero { border: 4px solid #e8b64c; background: #06281a; }
+      /* Xtreme TV: roxo/magenta neon de tokusatsu/anime. */
+      .channel-btn.xtreme { border: 4px solid #ff2ea6; background: #1a0530; }
+      .channel-btn.runtime .ch-arte {
+        background:
+          radial-gradient(circle at 16% 26%, rgba(255,194,28,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 20%, rgba(255,59,48,.95) 0 7px, transparent 8px),
+          radial-gradient(circle at 72% 44%, rgba(255,122,0,.85) 0 5px, transparent 6px),
+          linear-gradient(155deg, #4a0d0d 0%, #20060a 58%, #0d0205 100%); }
+      .channel-btn.runtime .ch-arte .ch-letras {
+        text-shadow: 0 4px 0 rgba(60,4,4,.85), 0 0 22px rgba(255,59,48,.6); }
+      /* Arte do card da Classique TV: C dourado sobre sépia de
+         filme antigo — sem imagem externa. */
+      .channel-btn.classique .ch-arte {
+        background:
+          radial-gradient(circle at 16% 24%, rgba(255,214,10,.85) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(217,164,65,.9) 0 7px, transparent 8px),
+          radial-gradient(circle at 72% 42%, rgba(255,240,200,.75) 0 5px, transparent 6px),
+          linear-gradient(155deg, #5a3a10 0%, #2e1c07 58%, #170d03 100%); }
+      .channel-btn.classique .ch-arte .ch-letras { color: #ffd60a;
+        text-shadow: 0 4px 0 rgba(46,28,7,.9), 0 0 22px rgba(217,164,65,.55); }
+      /* Arte do card da TV Padre Cícero: PC dourado sobre verde
+         escuro, com um clarão atrás das letras — sem imagem
+         externa, igual Runtime/Classique. */
+      .channel-btn.padrecicero .ch-arte {
+        background:
+          radial-gradient(circle at 50% 34%, rgba(255,214,10,.38) 0 46px, transparent 78px),
+          radial-gradient(circle at 14% 22%, rgba(255,214,10,.85) 0 6px, transparent 7px),
+          radial-gradient(circle at 86% 18%, rgba(232,182,76,.9) 0 7px, transparent 8px),
+          radial-gradient(circle at 74% 44%, rgba(255,243,214,.8) 0 5px, transparent 6px),
+          linear-gradient(155deg, #0a4a2e 0%, #06281a 58%, #03170e 100%); }
+      .channel-btn.padrecicero .ch-arte .ch-letras { color: #ffd60a;
+        text-shadow: 0 4px 0 rgba(3,23,14,.9), 0 0 22px rgba(232,182,76,.55); }
+      /* Arte do card da Xtreme TV: X neon sobre roxo escuro,
+         com clarões coloridos — sem imagem externa, igual
+         Runtime/Classique/Padre Cícero. */
+      .channel-btn.xtreme .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(255,46,166,.4) 0 44px, transparent 76px),
+          radial-gradient(circle at 15% 22%, rgba(0,229,255,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 85% 18%, rgba(255,214,10,.9) 0 7px, transparent 8px),
+          radial-gradient(circle at 73% 44%, rgba(255,46,166,.85) 0 5px, transparent 6px),
+          linear-gradient(155deg, #3b0a63 0%, #1a0530 58%, #0d0218 100%); }
+      .channel-btn.xtreme .ch-arte .ch-letras { color: #00e5ff;
+        text-shadow: 0 4px 0 rgba(13,2,24,.9), 0 0 22px rgba(255,46,166,.65); }
+      /* Arte do card do SBT: letras grandes sobre o azul da
+         emissora, com faixas coloridas — sem imagem externa. */
+      .channel-btn .ch-arte { position: absolute; inset: 0; z-index: 1;
+        display: grid; place-items: center; padding-bottom: 34%;
+        background:
+          radial-gradient(circle at 18% 22%, rgba(255,214,10,.85) 0 7px, transparent 8px),
+          radial-gradient(circle at 82% 16%, rgba(255,59,48,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 70% 38%, rgba(53,199,89,.85) 0 5px, transparent 6px),
+          linear-gradient(160deg, #1256c9 0%, #0b2a6b 62%, #071c47 100%); }
+      .channel-btn .ch-arte .ch-letras { font-weight: 900; line-height: 1;
+        font-size: clamp(2.2rem, 11vw, 4.6rem); letter-spacing: .04em; color: #fff;
+        text-shadow: 0 4px 0 rgba(3,16,48,.75), 0 0 22px rgba(53,182,255,.55); }
       .channel-btn img { position: absolute; inset: 0; width: 100%; height: 100%;
         object-fit: cover; object-position: center 30%; }
       .channel-btn .ch-selo { position: absolute; top: 9px; right: 9px; z-index: 3;
@@ -654,6 +749,16 @@
         background: linear-gradient(180deg, transparent, rgba(165,13,9,.88) 45%, var(--red-dark)); }
       .channel-btn.mrbean .ch-band {
         background: linear-gradient(180deg, transparent, rgba(74,44,14,.9) 45%, #3a2208); }
+      .channel-btn.sbt .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(7,28,71,.9) 45%, #04122e); }
+      .channel-btn.runtime .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(60,6,6,.9) 45%, #1c0303); }
+      .channel-btn.classique .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(46,28,7,.9) 45%, #170d03); }
+      .channel-btn.padrecicero .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(4,36,22,.9) 45%, #02120a); }
+      .channel-btn.xtreme .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(26,5,48,.9) 45%, #0d0218); }
       .channel-btn .ch-name { display: block; font-weight: 800; line-height: 1;
         font-size: clamp(.82rem, 4.3vw, 2rem); color: var(--yellow); white-space: nowrap;
         -webkit-text-stroke: 1.5px rgba(61,36,16,.85);
@@ -1029,10 +1134,11 @@
         font-size: 1.3rem; line-height: 1; padding: 4px 10px 2px; border-radius: 999px;
         background: rgba(255,255,255,.94); color: #3d2410;
         box-shadow: inset 0 -2px 0 rgba(90,52,16,.35); }
+      /* Nome comprido (TV PADRE CÍCERO) quebra em 2 linhas em
+         vez de cortar com reticências no cabeçalho do Guia. */
       .revista-canal-head .rc-nome { flex: 1; min-width: 0; font-weight: 800;
-        font-size: 1.22rem; line-height: 1.1; color: var(--yellow);
-        text-shadow: 0 2px 0 rgba(61,36,16,.75); white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis; }
+        font-size: clamp(.95rem, 4.2vw, 1.22rem); line-height: 1.1; color: var(--yellow);
+        text-shadow: 0 2px 0 rgba(61,36,16,.75); }
       .revista-canal-head .rc-acao { flex: none; white-space: pre-line; font-weight: 800; font-size: .66rem;
         letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6);
         text-align: right; line-height: 1.35; }
@@ -1067,7 +1173,7 @@
       .canais-guia-btn { width: 100%; margin-top: 14px; }
       @media (max-width: 480px) {
         .revista-lista .rv-hora { min-width: 86px; font-size: 1.02rem; }
-        .revista-canal-head .rc-nome { font-size: 1.08rem; }
+        .revista-canal-head .rc-nome { font-size: .98rem; }
         .revista-cabeca { padding-left: 6px; padding-right: 44px; text-align: left; }
       }
 
@@ -1812,7 +1918,9 @@
       body.modo-tvbox .player-canal, body.modo-tvbox .player-canal > div,
       body.modo-tvbox #dm-slot-futebol4,
       body.modo-tvbox #player-slot iframe,
-      body.modo-tvbox .screen iframe {
+      body.modo-tvbox .screen iframe,
+      body.modo-tvbox #player-slot video,
+      body.modo-tvbox .screen video {
         overflow: visible !important;
         clip-path: none !important; -webkit-clip-path: none !important;
         mask: none !important; -webkit-mask: none !important;
@@ -1833,14 +1941,18 @@
       body.modo-tvbox .player-canal, body.modo-tvbox .player-canal > div,
       body.modo-tvbox #dm-slot-futebol4,
       body.modo-tvbox #player-slot iframe,
-      body.modo-tvbox .screen iframe { border-radius: 0 !important; }
+      body.modo-tvbox .screen iframe,
+      body.modo-tvbox #player-slot video,
+      body.modo-tvbox .screen video { border-radius: 0 !important; }
       body.modo-tvbox .screen { background: #000; box-shadow: none !important; }
       body.modo-tvbox #player-slot {
         display: block; position: absolute; inset: 0;
         width: 100%; height: 100%; margin: 0; padding: 0;
         background: #000; box-shadow: none !important; }
       body.modo-tvbox #player-slot iframe,
-      body.modo-tvbox .screen iframe {
+      body.modo-tvbox .screen iframe,
+      body.modo-tvbox #player-slot video,
+      body.modo-tvbox .screen video {
         display: block !important; position: absolute; inset: 0;
         width: 100% !important; height: 100% !important;
         min-width: 0 !important; min-height: 0 !important;
@@ -1897,7 +2009,9 @@
       body.modo-tvbox .now .now-meta { font-size: 1.04rem; }
       body.modo-tvbox .now .times { font-size: .95rem; }
       body.modo-tvbox .rbtn { min-height: 58px; padding: 12px 22px; font-size: 1.05rem; }
-      body.modo-tvbox .channels { margin-top: 16px; gap: 12px; }
+      body.modo-tvbox .channels { margin-top: 16px; gap: 12px;
+        grid-template-columns: repeat(2, 1fr); }
+      body.modo-tvbox .channel-btn .ch-arte .ch-letras { font-size: 2.6rem; }
       body.modo-tvbox .channel-btn .ch-name { font-size: 1.05rem; }
       body.modo-tvbox .channel-btn .ch-live { font-size: .85rem; }
       body.modo-tvbox .channel-btn .ch-state { font-size: .66rem; }
@@ -2524,6 +2638,51 @@
                 <span class="ch-name">MR. BEAN</span>
                 <span class="ch-live">AO VIVO</span>
                 <span class="ch-state" id="estado-mrbean">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn sbt" id="canal-sbt" type="button" aria-label="Canal SBT ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">SBT</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">CH 08 · SBT</span>
+                <span class="ch-live">AO VIVO</span>
+                <span class="ch-state" id="estado-sbt">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn runtime" id="canal-runtime" type="button" aria-label="Canal Runtime Ação ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">R</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">RUNTIME</span>
+                <span class="ch-live">AÇÃO AO VIVO</span>
+                <span class="ch-state" id="estado-runtime">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn classique" id="canal-classique" type="button" aria-label="Canal Classique TV ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">C</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">CLASSIQUE</span>
+                <span class="ch-live">TV AO VIVO</span>
+                <span class="ch-state" id="estado-classique">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn padrecicero" id="canal-padrecicero" type="button" aria-label="Canal TV Padre Cícero ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">PC</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">PADRE CÍCERO</span>
+                <span class="ch-live">TV AO VIVO</span>
+                <span class="ch-state" id="estado-padrecicero">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn xtreme" id="canal-xtreme" type="button" aria-label="Canal Xtreme TV ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">X</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">XTREME</span>
+                <span class="ch-live">TV AO VIVO</span>
+                <span class="ch-state" id="estado-xtreme">TOQUE PRA ASSISTIR</span>
               </span>
             </button>
           </section>
@@ -3311,15 +3470,127 @@
         { titulo: "Palmeiras x São Paulo (Supercopa do Brasil 2024) 2º tempo", id: "x8s78s4", duracao: 5411 }
       ];
 
+      /* ============================================================
+         CH 08 SBT AO VIVO — transmissão ao vivo DE VERDADE
+         Live oficial do SBT no YouTube (canal @sbt). NÃO é
+         grade sincronizada: ao sintonizar, entra no ponto atual
+         da live, sem seek calculado pelo relógio, sem duração
+         de episódio e sem loop (duracao 0 = sem horário falso;
+         o canal é marcado aoVivoReal e a grade/guia tratam ele
+         à parte). Se um dia o SBT reiniciar a transmissão e o
+         ID mudar, é SÓ trocar o código abaixo, neste único
+         lugar. Tem card na tela inicial, igual Chaves/Chapolin/
+         Mr. Bean, e entra na lista Canais, no Guia e no
+         CANAL +/− depois do CH 07.
+         ============================================================ */
+      var SBT_LIVE_ID = "R0ZJ4uevOd4";
+      var PROGRAMAS_SBT = [
+        { titulo: "Programação ao vivo do SBT", id: SBT_LIVE_ID, duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 09 RUNTIME AÇÃO AO VIVO — transmissão ao vivo DE
+         VERDADE (filmes de ação 24h), fonte HLS (.m3u8) direta,
+         sem token/expiração. NÃO é grade sincronizada: ao
+         sintonizar, entra no ponto atual da live, sem seek pelo
+         relógio, sem duração e sem loop (duracao 0; canal
+         aoVivoReal, igual ao CH 08). O player é próprio deste
+         canal (hls.js via CDN com reserva nativa onde o
+         navegador toca HLS sozinho, ex.: Safari/iOS — ver
+         PLAYER HLS mais abaixo): sair do CH 09 destrói o player
+         de verdade, voltar recria no ponto ao vivo. Se um dia a
+         Runtime trocar o endereço, é SÓ trocar a URL abaixo,
+         neste único lugar. Tem card na tela inicial e entra na
+         lista Canais, no Guia e no CANAL +/− depois do CH 08.
+         ============================================================ */
+      var RUNTIME_HLS_URL = "https://run-rt-ra.otteravision.com/run/rt_ra/rt_ra_720.m3u8";
+      var PROGRAMAS_RUNTIME = [
+        { titulo: "Filmes de ação 24h", id: "runtime-acao-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 10 CLASSIQUE TV AO VIVO — transmissão ao vivo DE
+         VERDADE (filmes clássicos dos anos 50, 60 e 70 dublados
+         em português, 24h), fonte HLS (.m3u8) direta, sem
+         token/expiração. NÃO é grade sincronizada: ao
+         sintonizar, entra no ponto atual da live, sem seek pelo
+         relógio, sem duração e sem loop (duracao 0; canal
+         aoVivoReal, igual ao CH 08/CH 09). Reaproveita o player
+         HLS isolado do CH 09 (hls.js via CDN com reserva
+         nativa — ver PLAYER HLS mais abaixo; a URL de cada
+         canal HLS vai no cadastro CANAIS, em hlsUrl): sair do
+         CH 10 destrói o player de verdade, voltar recria no
+         ponto ao vivo. Se um dia a Classique trocar o endereço,
+         é SÓ trocar a URL abaixo, neste único lugar. Tem card
+         na tela inicial e entra na lista Canais, no Guia e no
+         CANAL +/− depois do CH 09.
+         ============================================================ */
+      var CLASSIQUE_HLS_URL = "https://stmv1.srvif.com/classique/classique/playlist.m3u8";
+      var PROGRAMAS_CLASSIQUE = [
+        { titulo: "Filmes clássicos dublados 24h", id: "classique-tv-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 11 TV PADRE CÍCERO AO VIVO — transmissão ao vivo DE
+         VERDADE (TV Padre Cícero, de Juazeiro do Norte/CE,
+         programação católica ao vivo), fonte HLS (.m3u8) direta,
+         sem token/expiração. NÃO é grade sincronizada: ao
+         sintonizar, entra no ponto atual da live, sem seek pelo
+         relógio, sem duração e sem loop (duracao 0; canal
+         aoVivoReal, igual ao CH 08/CH 09/CH 10). Reaproveita o
+         player HLS isolado dos CH 09/CH 10 (hls.js via CDN com
+         reserva nativa — ver PLAYER HLS mais abaixo; a URL de
+         cada canal HLS vai no cadastro CANAIS, em hlsUrl): sair
+         do CH 11 destrói o player de verdade, voltar recria no
+         ponto ao vivo. Se um dia a TV Padre Cícero trocar o
+         endereço, é SÓ trocar a URL abaixo, neste único lugar.
+         Tem card na tela inicial e entra na lista Canais, no
+         Guia e no CANAL +/− depois do CH 10.
+         ============================================================ */
+      var PADRECICERO_HLS_URL = "https://video01.logicahost.com.br/tvpadrecicero/tvpadrecicero/main_stream.m3u8";
+      var PROGRAMAS_PADRECICERO = [
+        { titulo: "Programação católica ao vivo", id: "tv-padre-cicero-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 12 XTREME TV AO VIVO — transmissão ao vivo DE
+         VERDADE (Xtreme TV, web TV nostálgica de tokusatsu —
+         Jaspion, Changeman, Flashman —, animes, desenhos e
+         filmes antigos), fonte HLS (.m3u8) direta, sem
+         token/expiração. NÃO é grade sincronizada: ao
+         sintonizar, entra no ponto atual da live, sem seek pelo
+         relógio, sem duração e sem loop (duracao 0; canal
+         aoVivoReal, igual ao CH 08/CH 09/CH 10/CH 11).
+         Reaproveita o player HLS isolado dos CH 09/CH 10/CH 11
+         (hls.js via CDN com reserva nativa — ver PLAYER HLS
+         mais abaixo; a URL de cada canal HLS vai no cadastro
+         CANAIS, em hlsUrl): sair do CH 12 destrói o player de
+         verdade, voltar recria no ponto ao vivo. Se um dia a
+         Xtreme TV trocar o endereço, é SÓ trocar a URL abaixo,
+         neste único lugar. Tem card na tela inicial e entra na
+         lista Canais, no Guia e no CANAL +/− depois do CH 11.
+         ============================================================ */
+      var XTREME_HLS_URL = "https://video11.logicahost.com.br/xtremetv/xtremetv/main_stream.m3u8";
+      var PROGRAMAS_XTREME = [
+        { titulo: "Tokusatsu, animes e desenhos antigos", id: "xtreme-tv-live", duracao: 0 }
+      ];
+
       /* Canais da NostalTV. canalAtual diz qual grade está no ar.
-         Chaves (CH 01), Chapolin (CH 02) e Mr. Bean (CH 03) têm
-         card na tela inicial e guia. Futebol (CH 04),
-         Futebol 2 (CH 05), Futebol 3 (CH 06) e Futebol 4
-         (CH 07, Dailymotion) são "escondido":
-         sem card na tela inicial. TODOS aparecem na lista do
+         Chaves (CH 01), Chapolin (CH 02), Mr. Bean (CH 03),
+         SBT (CH 08, live de verdade), Runtime Ação (CH 09,
+         live HLS de verdade), Classique TV (CH 10, live HLS
+         de verdade), TV Padre Cícero (CH 11, live HLS de
+         verdade) e Xtreme TV (CH 12, live HLS de verdade)
+         têm card na tela inicial e guia.
+         Futebol (CH 04), Futebol 2 (CH 05), Futebol 3
+         (CH 06) e Futebol 4 (CH 07, Dailymotion) são
+         "escondido": sem card na tela inicial. TODOS aparecem na lista do
          menu Canais e no guia de programação, montados a partir
          da ORDEM_CANAIS/CANAIS — canal novo cadastrado aqui
-         entra nos dois sozinho, sem mexer no menu. */
+         entra nos dois sozinho, sem mexer no menu. Canal
+         aoVivoReal mostra liveTitulo/liveMeta/liveDetalhe no
+         painel, na lista Canais e no Guia — sem horário nem
+         próximos programas inventados. */
       var CANAIS = {
         chaves:   { nome: "Chaves",    rotulo: "CH 01", episodios: PROGRAMAS },
         chapolin: { nome: "Chapolin",  rotulo: "CH 02", episodios: PROGRAMAS_CHAPOLIN },
@@ -3327,12 +3598,32 @@
         futebol:  { nome: "Futebol",   rotulo: "CH 04", episodios: PROGRAMAS_FUTEBOL, escondido: true },
         futebol2: { nome: "Futebol 2", rotulo: "CH 05", episodios: PROGRAMAS_FUTEBOL2, escondido: true },
         futebol3: { nome: "Futebol 3", rotulo: "CH 06", episodios: PROGRAMAS_FUTEBOL3, escondido: true },
-        futebol4: { nome: "Futebol 4", rotulo: "CH 07", episodios: PROGRAMAS_FUTEBOL4, escondido: true, fonte: "dailymotion" }
+        futebol4: { nome: "Futebol 4", rotulo: "CH 07", episodios: PROGRAMAS_FUTEBOL4, escondido: true, fonte: "dailymotion" },
+        sbt:      { nome: "SBT",       rotulo: "CH 08", episodios: PROGRAMAS_SBT, aoVivoReal: true,
+                    liveTitulo: "SBT ao vivo", liveMeta: "Programação ao vivo do SBT",
+                    liveDetalhe: "direto da transmissão oficial" },
+        runtime:  { nome: "Runtime Ação", rotulo: "CH 09", episodios: PROGRAMAS_RUNTIME, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: RUNTIME_HLS_URL,
+                    liveTitulo: "Runtime Ação ao vivo", liveMeta: "Filmes de ação 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        classique: { nome: "Classique TV", rotulo: "CH 10", episodios: PROGRAMAS_CLASSIQUE, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: CLASSIQUE_HLS_URL,
+                    liveTitulo: "Classique TV ao vivo", liveMeta: "Filmes clássicos dublados 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        padrecicero: { nome: "TV Padre Cícero", rotulo: "CH 11", episodios: PROGRAMAS_PADRECICERO, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: PADRECICERO_HLS_URL,
+                    liveTitulo: "TV Padre Cícero ao vivo", liveMeta: "Programação católica ao vivo",
+                    liveDetalhe: "direto de Juazeiro do Norte/CE" },
+        xtreme:   { nome: "Xtreme TV", rotulo: "CH 12", episodios: PROGRAMAS_XTREME, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: XTREME_HLS_URL,
+                    liveTitulo: "Xtreme TV ao vivo", liveMeta: "Tokusatsu, animes e desenhos antigos",
+                    liveDetalhe: "direto da transmissão ao vivo" }
       };
       /* Ordem do CANAL +/−:
          Chaves → Chapolin → Mr. Bean → Futebol → Futebol 2 →
-         Futebol 3 → Futebol 4 → Chaves… */
-      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4"];
+         Futebol 3 → Futebol 4 → SBT → Runtime Ação →
+         Classique TV → TV Padre Cícero → Xtreme TV → Chaves… */
+      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "sbt", "runtime", "classique", "padrecicero", "xtreme"];
       /* ============================================================
          ON DEMAND — VÍDEOS PRA ASSISTIR QUANDO QUISER (edite aqui!)
          Fora da grade ao vivo: tocar num vídeo toca ele do começo,
@@ -3378,6 +3669,12 @@
         ] }
       ];
       var canalAtual = "chaves";
+      /* Canal salvo no aparelho: saiu no CH 08, reabre no CH 08
+         (idem qualquer canal). Sem salvo válido, abre no CH 01. */
+      try {
+        var canalSalvo = window.localStorage.getItem("nostaltv-canal");
+        if (canalSalvo && CANAIS[canalSalvo]) canalAtual = canalSalvo;
+      } catch (e) {}
       var guiaCanal = "chaves"; /* canal cuja grade o guia está mostrando */
       function episodiosDoCanal(canal) { return CANAIS[canal || canalAtual].episodios; }
 
@@ -3538,6 +3835,19 @@
         return list.length ? list : episodios.slice();
       }
       function naGrade(agoraSeg, canal) {
+        var canalObj = CANAIS[canal || canalAtual];
+        if (canalObj && canalObj.aoVivoReal) {
+          /* Live de verdade (CH 08 SBT): sem grade pelo relógio,
+             sem offset/restante/horário inventados — o programa
+             é a transmissão atual e o player entra no ponto
+             atual dela (inicio null no carregarVideoNoPlayer). */
+          var progLive = canalObj.episodios[0];
+          return {
+            lista: canalObj.episodios, indice: 0, programa: progLive,
+            offset: 0, restante: 0, inicio: agoraSeg,
+            proximo: progLive, aoVivoReal: true
+          };
+        }
         var list = gradeAtiva(canal);
         var total = list.reduce(function (s, p) { return s + p.duracao; }, 0);
         var pos = ((agoraSeg % total) + total) % total;
@@ -3593,15 +3903,35 @@
         $("canal-chaves").classList.toggle("ativo", !modoOnDemand && canalAtual === "chaves");
         $("canal-chapolin").classList.toggle("ativo", !modoOnDemand && canalAtual === "chapolin");
         $("canal-mrbean").classList.toggle("ativo", !modoOnDemand && canalAtual === "mrbean");
+        $("canal-sbt").classList.toggle("ativo", !modoOnDemand && canalAtual === "sbt");
+        $("canal-runtime").classList.toggle("ativo", !modoOnDemand && canalAtual === "runtime");
+        $("canal-classique").classList.toggle("ativo", !modoOnDemand && canalAtual === "classique");
+        $("canal-padrecicero").classList.toggle("ativo", !modoOnDemand && canalAtual === "padrecicero");
+        $("canal-xtreme").classList.toggle("ativo", !modoOnDemand && canalAtual === "xtreme");
         $("estado-chaves").textContent = (!modoOnDemand && canalAtual === "chaves") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-chapolin").textContent = (!modoOnDemand && canalAtual === "chapolin") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-mrbean").textContent = (!modoOnDemand && canalAtual === "mrbean") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-sbt").textContent = (!modoOnDemand && canalAtual === "sbt") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-runtime").textContent = (!modoOnDemand && canalAtual === "runtime") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-classique").textContent = (!modoOnDemand && canalAtual === "classique") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-padrecicero").textContent = (!modoOnDemand && canalAtual === "padrecicero") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-xtreme").textContent = (!modoOnDemand && canalAtual === "xtreme") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("canal-chaves").setAttribute("aria-label",
           "Canal Chaves ao vivo" + ((!modoOnDemand && canalAtual === "chaves") ? ", no ar agora" : ""));
         $("canal-chapolin").setAttribute("aria-label",
           "Canal Chapolin ao vivo" + ((!modoOnDemand && canalAtual === "chapolin") ? ", no ar agora" : ""));
         $("canal-mrbean").setAttribute("aria-label",
           "Canal Mr. Bean ao vivo" + ((!modoOnDemand && canalAtual === "mrbean") ? ", no ar agora" : ""));
+        $("canal-sbt").setAttribute("aria-label",
+          "Canal SBT ao vivo" + ((!modoOnDemand && canalAtual === "sbt") ? ", no ar agora" : ""));
+        $("canal-runtime").setAttribute("aria-label",
+          "Canal Runtime Ação ao vivo" + ((!modoOnDemand && canalAtual === "runtime") ? ", no ar agora" : ""));
+        $("canal-classique").setAttribute("aria-label",
+          "Canal Classique TV ao vivo" + ((!modoOnDemand && canalAtual === "classique") ? ", no ar agora" : ""));
+        $("canal-padrecicero").setAttribute("aria-label",
+          "Canal TV Padre Cícero ao vivo" + ((!modoOnDemand && canalAtual === "padrecicero") ? ", no ar agora" : ""));
+        $("canal-xtreme").setAttribute("aria-label",
+          "Canal Xtreme TV ao vivo" + ((!modoOnDemand && canalAtual === "xtreme") ? ", no ar agora" : ""));
         if (modoOnDemand && ondemandAtual) {
           $("now-channel-label").textContent =
             ondemandAtual.categoria.nome.toUpperCase();
@@ -4173,7 +4503,9 @@
              origem ajuda a API do player a responder direito. */
           (ehTvBox() && /^https?:$/.test(window.location.protocol)
             ? "&origin=" + encodeURIComponent(window.location.origin) : "") +
-          "&start=" + Math.max(0, Math.floor(startSeg));
+          /* Live de verdade (startSeg null): sem &start, o player
+             entra no ponto atual da transmissão. */
+          (startSeg == null ? "" : "&start=" + Math.max(0, Math.floor(startSeg)));
       }
       /* Sem legenda nenhuma: a preferência salva do YouTube pode ligar
          a legenda automática sozinha, então desliga de verdade.
@@ -5250,6 +5582,450 @@
       /* Espera a abertura assentar (CH 01 tocando) pra pré-carga
          não disputar banda com o canal inicial. */
       setTimeout(precarregarDailymotion, 5000);
+      /* ============================================================
+         PLAYER HLS — CH 09 RUNTIME AÇÃO, CH 10 CLASSIQUE TV,
+         CH 11 TV PADRE CÍCERO E CH 12 XTREME TV AO VIVO
+         Player próprio e isolado destes canais (a URL de cada
+         um vem do cadastro CANAIS, em hlsUrl), no molde do
+         CH 07: um adaptador traduz a interface que o resto da
+         página já usa (playVideo/pauseVideo/mute/unMute/
+         setVolume/seekTo/loadVideoById/getCurrentTime/isMuted/
+         getVolume e estados 1 tocando / 2 pausado / 0 terminou /
+         3 carregando) pro <video> da live HLS. Android/WebView/
+         Fire Stick normalmente NÃO toca .m3u8 direto no <video>,
+         então quem alimenta o vídeo é o hls.js (CDN, sob demanda,
+         igual à rádio HLS); onde o navegador toca HLS nativo
+         (Safari/iOS) e o hls.js não é suportado, usa o nativo —
+         e se o nativo falhar, tenta o hls.js antes de desistir.
+         É live de verdade: sem seek de grade (seekTo só volta pra
+         borda do ao vivo se ficou muito pra trás), sem duração/
+         loop. Sair de um canal HLS pra outro canal/documentário
+         DESTRÓI
+         o player de verdade (pausa, destrói a instância HLS,
+         limpa o src e sai do DOM — nunca áudio duplo nem download
+         escondido); voltar recria e entra no ponto ao vivo.
+         Rádio/jogos mutam o vídeo (um áudio por vez) e parar a
+         rádio/sair dos jogos devolve o som pelo caminho de
+         sempre (tocarAtual + aplicarVolume). Fonte caiu de vez:
+         SEM SINAL, igual aos outros canais. Os canais do
+         YouTube, o CH 07 e os Documentários não mudam nada.
+         ============================================================ */
+      var hlsTvScript = null;  /* carregamento do hls.js em curso */
+      var hlsTvFila = [];      /* callbacks esperando o hls.js */
+      function ehSlotHls(slot) {
+        return !!(slot && CANAIS[slot.chave] &&
+          CANAIS[slot.chave].fonte === "hls");
+      }
+      function hlsMudoDesejado() {
+        return muted || !somAtivado || radioAtiva || jogosAtivo;
+      }
+      /* hls.js sob demanda (só quando um canal HLS é sintonizado
+         pela
+         1ª vez sem suporte nativo): mesma versão/CDN da rádio.
+         Se a rádio já carregou, window.Hls já existe e nada
+         baixa de novo. */
+      function carregarHlsJs(quandoPronto) {
+        if (window.Hls) { quandoPronto(true); return; }
+        hlsTvFila.push(quandoPronto);
+        if (hlsTvScript) return;
+        hlsTvScript = document.createElement("script");
+        hlsTvScript.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js";
+        hlsTvScript.async = true;
+        hlsTvScript.addEventListener("load", function () {
+          var fila = hlsTvFila; hlsTvFila = [];
+          fila.forEach(function (cb) { try { cb(true); } catch (e) {} });
+        });
+        hlsTvScript.addEventListener("error", function () {
+          hlsTvScript = null;
+          var fila = hlsTvFila; hlsTvFila = [];
+          fila.forEach(function (cb) { try { cb(false); } catch (e) {} });
+        });
+        document.head.appendChild(hlsTvScript);
+      }
+      /* Muito atrás da borda do ao vivo (rádio/jogos por um bom
+         tempo, aba escondida): volta pra perto da borda em vez
+         de seguir atrasado. Perto da borda, não mexe em nada. */
+      function hlsIrPraBorda(slot) {
+        var video = slot.hlsVideo;
+        if (!video) return;
+        try {
+          if (video.seekable && video.seekable.length) {
+            var fim = video.seekable.end(video.seekable.length - 1);
+            if (isFinite(fim) && fim - video.currentTime > 45) {
+              video.currentTime = Math.max(0, fim - 12);
+            }
+          }
+        } catch (e) {}
+      }
+      /* Play tentando COM som (volume salvo aplicado antes).
+         Se o navegador barrar o som automático, cai pro mutado
+         tocando na hora e o caminho de sempre (checagem de som,
+         toque na tela) tenta desmutar sozinho — sem botão
+         ATIVAR SOM e sem PLAY na tela, igual aos outros canais. */
+      function hlsTocar(slot) {
+        var video = slot.hlsVideo;
+        if (!video || !slot.hlsQuerTocar) return;
+        hlsIrPraBorda(slot);
+        var promessa;
+        try { promessa = video.play(); } catch (e) { return; }
+        if (promessa && promessa.catch) {
+          promessa.catch(function (err) {
+            if (slot.hlsVideo !== video || !slot.hlsQuerTocar) return;
+            if (!err || err.name !== "NotAllowedError") return;
+            if (video.muted) return; /* nem mutado entrou: vigia/autoplay cuida */
+            /* Som automático barrado: imagem primeiro, mutada. */
+            video.muted = true;
+            if (slot === slotAtivo() && !modoOnDemand &&
+                !mudoPeloUsuario && !radioAtiva && !jogosAtivo) {
+              tentandoAutoplayComSom = false;
+              somRecuperando = true;
+              somAtivado = true; muted = true; /* mudo só interno */
+              $("btn-mute").setAttribute("aria-pressed", "false");
+              atualizarBotaoSom();
+              agendarChecagemSom(3000); /* tenta o som de novo, sozinho */
+            }
+            hlsTocar(slot); /* agora mutado, entra tocando */
+          });
+        }
+      }
+      /* Fonte caiu de vez (retries esgotados): SEM SINAL já
+         existente, sem tela preta travada. "Sintonizar de novo"
+         recria o player do zero (hlsErro força a recriação). */
+      function hlsFalhou(slot) {
+        if (slot.hlsErro) return;
+        slot.hlsErro = true;
+        slot.hlsTocando = false;
+        clearTimeout(slot.hlsEsperaTimer);
+        clearTimeout(slot.hlsCargaTimer);
+        if (slot === slotAtivo() && !modoOnDemand) {
+          onPlayerError(slot); /* live sem episódios restantes = SEM SINAL */
+        }
+      }
+      /* Esperando dados por muito tempo (fonte travou sem erro
+         fatal): 1ª vez tenta recuperar (startLoad + borda do ao
+         vivo + play); persistindo, troca nativo→hls.js ou cai
+         pro SEM SINAL. Rádio/jogos/aba escondida: adia a
+         decisão, sem derrubar a TV por trás deles. */
+      function hlsArmarEspera(slot) {
+        clearTimeout(slot.hlsEsperaTimer);
+        slot.hlsEsperaTimer = setTimeout(function () {
+          if (!slot.hlsVideo || !slot.hlsEsperando || slot.hlsErro) return;
+          if (slot !== slotAtivo() || modoOnDemand) return;
+          if (radioAtiva || jogosAtivo || document.hidden) {
+            hlsArmarEspera(slot); /* decide quando a TV voltar */
+            return;
+          }
+          slot.hlsEsperas = (slot.hlsEsperas || 0) + 1;
+          if (slot.hlsEsperas === 1) {
+            if (slot.hlsInstancia) {
+              try { slot.hlsInstancia.startLoad(); } catch (e) {}
+            }
+            hlsIrPraBorda(slot);
+            hlsTocar(slot);
+            hlsArmarEspera(slot);
+            return;
+          }
+          if (slot.hlsNativo && !slot.hlsTentouMse) {
+            criarPlayerHls(slot, true); /* nativo travou: tenta hls.js */
+            return;
+          }
+          hlsFalhou(slot);
+        }, 15000);
+      }
+      function criarAdaptadorHls(slot) {
+        return {
+          playVideo: function () {
+            slot.hlsQuerTocar = true;
+            hlsTocar(slot);
+          },
+          pauseVideo: function () {
+            slot.hlsQuerTocar = false;
+            if (slot.hlsVideo) { try { slot.hlsVideo.pause(); } catch (e) {} }
+          },
+          mute: function () {
+            if (slot.hlsVideo) slot.hlsVideo.muted = true;
+          },
+          unMute: function () {
+            if (volume === 0) return;
+            if (slot.hlsVideo) slot.hlsVideo.muted = false;
+          },
+          setVolume: function (v) {
+            slot.hlsVolume = Math.max(0, Math.min(100, v || 0));
+            if (slot.hlsVideo) {
+              try { slot.hlsVideo.volume = slot.hlsVolume / 100; } catch (e) {}
+            }
+          },
+          getVolume: function () {
+            return slot.hlsVideo
+              ? Math.round(slot.hlsVideo.volume * 100)
+              : (slot.hlsVolume || 0);
+          },
+          isMuted: function () {
+            return !slot.hlsVideo || slot.hlsVideo.muted ||
+              slot.hlsVideo.volume === 0;
+          },
+          /* Live: seek de grade não existe; só volta pra borda
+             do ao vivo se ficou muito pra trás. */
+          seekTo: function () { hlsIrPraBorda(slot); },
+          loadVideoById: function () { carregarHls(slot, true); },
+          getCurrentTime: function () {
+            return slot.hlsVideo ? (slot.hlsVideo.currentTime || 0) : 0;
+          },
+          getDuration: function () { return 0; }, /* live: sem duração */
+          unloadModule: function () {},
+          setOption: function () {}
+        };
+      }
+      /* Cria o <video> do canal HLS no slot dele (1ª visita, volta
+         depois de sair — destruído na saída —, último recurso do
+         vigia ou "Sintonizar de novo" depois do SEM SINAL).
+         Nasce já com o volume salvo e o mudo certo (som desejado,
+         MUDO da pessoa, rádio/jogos) e tentando tocar: chiado
+         cobrindo, sem controles nativos, sem PLAY na tela. */
+      function criarPlayerHls(slot, forcarMse) {
+        if (slot.hlsVideo || slot.hlsInstancia) destruirPlayerHls(slot);
+        var urlHls = CANAIS[slot.chave].hlsUrl; /* URL deste canal (CH 09/CH 10/CH 11/CH 12) */
+        var geracao = (slot.hlsGeracao = (slot.hlsGeracao || 0) + 1);
+        slot.wrap.innerHTML = "";
+        var video = document.createElement("video");
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.setAttribute("preload", "auto");
+        video.setAttribute("aria-hidden", "true");
+        video.tabIndex = -1; /* foco do controle nunca entra no vídeo */
+        video.controls = false;
+        video.volume = Math.max(0, Math.min(100, volume)) / 100;
+        video.muted = hlsMudoDesejado();
+        slot.wrap.appendChild(video);
+        slot.hlsVideo = video;
+        slot.hlsInstancia = null;
+        slot.hlsNativo = false;
+        slot.hlsTentouMse = !!forcarMse;
+        slot.hlsErro = false;
+        slot.hlsTocando = false;
+        slot.hlsEsperando = false;
+        slot.hlsEsperas = 0;
+        slot.hlsRetriesRede = 0;
+        slot.hlsRetriesMidia = 0;
+        slot.hlsQuerTocar = true;
+        slot.hlsVolume = volume;
+        slot.player = criarAdaptadorHls(slot);
+        slot.ready = true; /* adaptador responde desde já (volume/mudo/play) */
+        slot.iframe = null;
+        slot.carregadoId = CANAIS[slot.chave].episodios[0].id;
+        slot.pendente = null;
+        clearTimeout(slot.pendenteTimer);
+        slot.pendenteTimer = null;
+        if (slot === slotAtivo()) {
+          player = slot.player;
+          playerReady = true;
+          iframeEl = null;
+          playerCarregadoId = slot.carregadoId;
+          cargaPendente = null;
+          clearTimeout(cargaPendenteTimer);
+        }
+        function vivo() {
+          return slot.hlsVideo === video && slot.hlsGeracao === geracao;
+        }
+        video.addEventListener("playing", function () {
+          if (!vivo()) return;
+          slot.hlsTocando = true;
+          slot.hlsEsperando = false;
+          slot.hlsEsperas = 0;
+          slot.hlsRetriesRede = 0;
+          slot.hlsRetriesMidia = 0;
+          clearTimeout(slot.hlsEsperaTimer);
+          clearTimeout(slot.hlsCargaTimer);
+          onPlayerState(slot, { data: 1 });
+        });
+        video.addEventListener("waiting", function () {
+          if (!vivo()) return;
+          slot.hlsEsperando = true;
+          if (slot === slotAtivo() && !modoOnDemand) {
+            onPlayerState(slot, { data: 3 });
+          }
+          hlsArmarEspera(slot);
+        });
+        video.addEventListener("stalled", function () {
+          if (!vivo()) return;
+          slot.hlsEsperando = true;
+          hlsArmarEspera(slot);
+        });
+        video.addEventListener("canplay", function () {
+          if (!vivo()) return;
+          slot.hlsEsperando = false;
+          clearTimeout(slot.hlsEsperaTimer);
+        });
+        video.addEventListener("pause", function () {
+          if (!vivo()) return;
+          slot.hlsTocando = false;
+          if (slot === slotAtivo() && !modoOnDemand) {
+            onPlayerState(slot, { data: 2 });
+          }
+        });
+        video.addEventListener("ended", function () {
+          if (!vivo()) return;
+          slot.hlsTocando = false;
+          if (slot === slotAtivo() && !modoOnDemand) {
+            onPlayerState(slot, { data: 0 }); /* live acabou: SEM SINAL */
+          }
+        });
+        video.addEventListener("error", function () {
+          if (!vivo() || slot.hlsErro) return;
+          /* Com hls.js quem manda no erro é ele (abaixo); o erro
+             do <video> só decide no caminho nativo. */
+          if (slot.hlsInstancia) return;
+          if (slot.hlsNativo && !slot.hlsTentouMse) {
+            criarPlayerHls(slot, true); /* nativo falhou: tenta hls.js */
+            return;
+          }
+          hlsFalhou(slot);
+        });
+        /* Carga que nunca entra (fonte morta sem erro claro):
+           SEM SINAL em vez de "Sintonizando" pra sempre. */
+        clearTimeout(slot.hlsCargaTimer);
+        slot.hlsCargaTimer = setTimeout(function () {
+          if (!vivo() || slot.hlsTocando || slot.hlsErro) return;
+          if (slot !== slotAtivo() || modoOnDemand) return;
+          if (radioAtiva || jogosAtivo || document.hidden) return;
+          hlsFalhou(slot);
+        }, 30000);
+        var podeNativo = false;
+        try {
+          podeNativo = !!video.canPlayType("application/vnd.apple.mpegurl");
+        } catch (e) {}
+        if (!forcarMse && podeNativo &&
+            !(window.Hls && window.Hls.isSupported())) {
+          /* Safari/iOS: HLS nativo, sem baixar o hls.js. */
+          slot.hlsNativo = true;
+          video.src = urlHls;
+          hlsTocar(slot);
+          return;
+        }
+        slot.hlsTentouMse = true;
+        carregarHlsJs(function (ok) {
+          if (!vivo()) return; /* saiu do canal HLS enquanto carregava */
+          if (!ok || !window.Hls || !window.Hls.isSupported()) {
+            if (podeNativo && !slot.hlsNativo) {
+              slot.hlsNativo = true;
+              video.src = urlHls;
+              hlsTocar(slot);
+              return;
+            }
+            hlsFalhou(slot); /* sem hls.js e sem nativo: SEM SINAL */
+            return;
+          }
+          var h = new window.Hls({
+            backBufferLength: 30,
+            maxBufferLength: 30,
+            liveSyncDurationCount: 3,
+            liveMaxLatencyDurationCount: 10
+          });
+          slot.hlsInstancia = h;
+          h.on(window.Hls.Events.MANIFEST_PARSED, function () {
+            if (!vivo()) return;
+            if (slot === slotAtivo() && !modoOnDemand) {
+              aplicarVolume(); /* volume salvo + mudo certo */
+              if (!somConfirmado && somAtivado && !mudoPeloUsuario &&
+                  !radioAtiva && !jogosAtivo) {
+                agendarTentativasSom();
+              }
+              if (!jaTocou) {
+                agendarVerificacaoAutoplay(somLembrado ? 7000 : 5500);
+              }
+            }
+            hlsTocar(slot);
+          });
+          h.on(window.Hls.Events.ERROR, function (ev, dados) {
+            if (!vivo() || !dados || !dados.fatal || slot.hlsErro) return;
+            if (dados.type === window.Hls.ErrorTypes.NETWORK_ERROR &&
+                slot.hlsRetriesRede < 3) {
+              /* Rede tropeçou: tenta de novo espaçado antes de
+                 declarar SEM SINAL (o hls.js já retentou por
+                 dentro; isto é a segunda chance da sintonia). */
+              slot.hlsRetriesRede++;
+              var espera = slot.hlsRetriesRede * 2000;
+              setTimeout(function () {
+                if (vivo() && slot.hlsInstancia === h && !slot.hlsErro) {
+                  try { h.startLoad(); } catch (e) {}
+                  hlsTocar(slot);
+                }
+              }, espera);
+              return;
+            }
+            if (dados.type === window.Hls.ErrorTypes.MEDIA_ERROR &&
+                slot.hlsRetriesMidia < 2) {
+              slot.hlsRetriesMidia++;
+              try { h.recoverMediaError(); } catch (e) {}
+              hlsTocar(slot);
+              return;
+            }
+            hlsFalhou(slot);
+          });
+          h.loadSource(urlHls);
+          h.attachMedia(video);
+          hlsTocar(slot); /* play já pedido; entra quando os dados chegarem */
+        });
+      }
+      /* Sintoniza o canal HLS: player saudável já no slot = só play
+         no ponto ao vivo + volume (sem recriar à toa); sem
+         player, com erro ou forçando = cria do zero. */
+      function carregarHls(slot, forcarRecarregar) {
+        if (!slot.hlsVideo || slot.hlsErro || forcarRecarregar) {
+          criarPlayerHls(slot);
+          return;
+        }
+        slot.hlsQuerTocar = true;
+        if (slot === slotAtivo()) {
+          player = slot.player;
+          playerReady = true;
+          iframeEl = null;
+          playerCarregadoId = slot.carregadoId;
+        }
+        if (!radioAtiva && !jogosAtivo) hlsTocar(slot);
+        aplicarVolume(); /* desmuta por último, sem seek depois */
+      }
+      /* DESTRUIR o canal HLS ao sair pra outro canal/documentário,
+         igual ao cuidado com o CH 07: pausa, destrói a instância
+         HLS, limpa o src e sai do DOM — nada tocando nem
+         baixando escondido, nunca dois áudios. A geração nova
+         invalida callback atrasado (hls.js ainda carregando,
+         eventos, timers): nada do velho ressuscita. Voltar
+         recria do zero no ponto ao vivo. */
+      function destruirPlayerHls(slot) {
+        if (!ehSlotHls(slot)) return;
+        slot.hlsGeracao = (slot.hlsGeracao || 0) + 1;
+        clearTimeout(slot.hlsEsperaTimer);
+        clearTimeout(slot.hlsCargaTimer);
+        slot.hlsEsperaTimer = null;
+        slot.hlsCargaTimer = null;
+        var video = slot.hlsVideo;
+        var h = slot.hlsInstancia;
+        slot.hlsVideo = null;
+        slot.hlsInstancia = null;
+        slot.hlsNativo = false;
+        slot.hlsErro = false;
+        slot.hlsTocando = false;
+        slot.hlsEsperando = false;
+        slot.hlsQuerTocar = false;
+        slot.player = null;
+        slot.ready = false;
+        slot.iframe = null;
+        slot.carregadoId = null;
+        slot.pendente = null;
+        clearTimeout(slot.pendenteTimer);
+        slot.pendenteTimer = null;
+        if (video) {
+          try { video.pause(); } catch (e) {}
+          try { video.muted = true; } catch (e) {}
+        }
+        if (h) { try { h.destroy(); } catch (e) {} }
+        if (video) {
+          try { video.removeAttribute("src"); } catch (e) {}
+          try { video.load(); } catch (e) {}
+        }
+        if (slot.wrap) slot.wrap.innerHTML = "";
+      }
       /* ---------- slots: um player persistente por canal ----------
          Cada slot guarda o seu iframe/player e o episódio já
          carregado nele. ativarSlot(chave) é a troca de canal de
@@ -5281,6 +6057,7 @@
       function pausarSlot(s) {
         if (!s) return;
         if (ehSlotDailymotion(s)) s.dmQuerTocar = false;
+        if (ehSlotHls(s)) s.hlsQuerTocar = false;
         if (s.player) {
           try { s.player.mute(); } catch (e) {}
           try { s.player.pauseVideo(); } catch (e) {}
@@ -5294,7 +6071,7 @@
            escondido. O comando direto pro iframe vale mesmo
            antes da API responder. */
         if (s.iframe && s.iframe.contentWindow &&
-            !ehSlotDailymotion(s)) {
+            !ehSlotDailymotion(s) && !ehSlotHls(s)) {
           ["mute", "pauseVideo"].forEach(function (func) {
             try {
               s.iframe.contentWindow.postMessage(JSON.stringify(
@@ -5338,6 +6115,12 @@
                tocando atrás do outro canal, dois áudios juntos.
                Voltar recria no ponto da grade. */
             destruirPlayerDailymotion(anterior);
+          } else if (ehSlotHls(anterior)) {
+            /* Canal HLS saindo: DESTRÓI o player HLS (pausa, destrói
+               a instância, limpa o src, fora do DOM) — nada
+               tocando nem baixando escondido. Voltar recria no
+               ponto ao vivo. */
+            destruirPlayerHls(anterior);
           } else {
             /* Canal do YouTube/documentário sai pausado e mutado:
                um áudio só por vez, episódio carregado pra volta
@@ -5359,7 +6142,12 @@
             dmSeekPendente: null, dmQuerTocar: false, dmTocando: false,
             dmTempo: 0, dmTempoEm: 0, dmDuracao: 0, dmVolume: 100,
             dmMutado: false, dmIframeApagado: false, dmGeracao: 0,
-            dmFallbackTimer: null, dmEstadoEm: 0
+            dmFallbackTimer: null, dmEstadoEm: 0,
+            hlsVideo: null, hlsInstancia: null, hlsNativo: false,
+            hlsTentouMse: false, hlsErro: false, hlsTocando: false,
+            hlsEsperando: false, hlsEsperas: 0, hlsQuerTocar: false,
+            hlsVolume: 100, hlsGeracao: 0, hlsEsperaTimer: null,
+            hlsCargaTimer: null, hlsRetriesRede: 0, hlsRetriesMidia: 0
           };
           slot.wrap.className = "player-canal";
           slot.wrap.setAttribute("aria-hidden", "true");
@@ -5398,6 +6186,10 @@
         var slot = slotAtivo() || ativarSlot(chaveDoPlayerAtual());
         if (ehSlotDailymotion(slot)) {
           criarPlayerDailymotion(slot, id, startSeg);
+          return;
+        }
+        if (ehSlotHls(slot)) {
+          criarPlayerHls(slot); /* canal HLS: <video> próprio, sem iframe */
           return;
         }
         slot.wrap.innerHTML = "";
@@ -5439,6 +6231,7 @@
       function envolverPlayer(slot) {
         slot = slot || slotAtivo();
         if (ehSlotDailymotion(slot)) return; /* CH 07 tem player próprio */
+        if (ehSlotHls(slot)) return; /* canal HLS tem player próprio */
         if (!slot || !slot.iframe || slot.player || !window.YT || !YT.Player) return;
         slot.player = new YT.Player(slot.iframe, {
           events: {
@@ -5467,7 +6260,7 @@
                 if (pendente.aoVivo && !modoOnDemand) {
                   var gPend = naGrade(agora());
                   pendente.id = gPend.programa.id;
-                  pendente.inicio = gPend.offset;
+                  pendente.inicio = gPend.aoVivoReal ? null : gPend.offset;
                   currentId = pendente.id;
                 }
                 carregarVideoNoPlayer(pendente.id, pendente.inicio,
@@ -5527,13 +6320,19 @@
           carregarDailymotion(slotDestino, id, inicio, forcarRecarregar);
           return;
         }
+        if (ehSlotHls(slotDestino)) {
+          carregarHls(slotDestino, forcarRecarregar);
+          return;
+        }
         if (!iframeEl) { criarIframe(id, inicio); return; } /* primeira visita a este canal */
         if (playerReady && player && player.loadVideoById) {
           cargaPendente = null;
           clearTimeout(cargaPendenteTimer);
           if (!forcarRecarregar && playerCarregadoId === id && player.seekTo) {
             try {
-              player.seekTo(Math.floor(inicio), true);
+              /* Live (inicio null): nada de seek — só play, no
+                 ponto atual da transmissão. */
+              if (inicio != null) player.seekTo(Math.floor(inicio), true);
               desligarLegendas();
               if (!radioAtiva && !jogosAtivo) tocarAtual();
               aplicarVolume(); /* desmuta por último, sem seek depois */
@@ -5541,7 +6340,9 @@
             } catch (e) { /* seek falhou: tenta carregar no mesmo player */ }
           }
           try {
-            player.loadVideoById({ videoId: id, startSeconds: Math.floor(inicio) });
+            player.loadVideoById(inicio == null
+              ? { videoId: id }
+              : { videoId: id, startSeconds: Math.floor(inicio) });
             playerCarregadoId = id;
             desligarLegendas();
             aplicarVolume();
@@ -5580,7 +6381,7 @@
           if (pendente.aoVivo && !modoOnDemand) {
             var g = naGrade(agora());
             currentId = g.programa.id;
-            criarIframe(g.programa.id, g.offset);
+            criarIframe(g.programa.id, g.aoVivoReal ? null : g.offset);
           } else {
             criarIframe(pendente.id, pendente.inicio);
           }
@@ -5689,7 +6490,7 @@
         } else {
           var g = naGrade(agora());
           id = g.programa.id;
-          inicio = g.offset;
+          inicio = g.aoVivoReal ? null : g.offset;
           currentId = id;
         }
         mostrarCobertura(true);
@@ -5821,7 +6622,7 @@
            = seek pro ponto ao vivo; episódio mudou desde a
            última visita = loadVideoById nele; player ainda não
            pronto = fila pro onReady. Sem recriar iframe. */
-        carregarVideoNoPlayer(g.programa.id, g.offset, false, true);
+        carregarVideoNoPlayer(g.programa.id, g.aoVivoReal ? null : g.offset, false, true);
         showOsd("▶ PLAY", g.programa.titulo.toUpperCase());
         atualizarPainel(g);
         if ($("guide-backdrop").classList.contains("open")) montarGuia();
@@ -5973,6 +6774,17 @@
             return;
           }
           var g2 = naGrade(agora());
+          if (g2.aoVivoReal) {
+            /* A live acabou (ou trocou de ID): SEM SINAL, sem
+               tentar loop/replay da transmissão encerrada. */
+            $("warn-text").textContent =
+              "A transmissão ao vivo não pôde ser sintonizada aqui agora. Tente sintonizar de novo.";
+            mostrarCobertura();
+            showStatic(true);
+            esconderAvisoOkTv();
+            $("warn-overlay").classList.add("visible");
+            return;
+          }
           mostrarCobertura();
           if (g2.programa.id === currentId) {
             /* Acabou um tiquinho antes de virar o horário: chiado
@@ -6010,6 +6822,9 @@
           return;
         }
         mostrarCobertura(); /* fica coberta até o próximo episódio tocar */
+        $("warn-text").textContent = CANAIS[canalAtual].aoVivoReal
+          ? "A transmissão ao vivo não pôde ser sintonizada aqui agora. Tente sintonizar de novo."
+          : "Os vídeos da grade não puderam ser reproduzidos aqui agora. Tente sintonizar de novo.";
         if (currentId) failedIds[currentId] = true;
         var restantes = episodiosDoCanal().filter(function (p) { return !failedIds[p.id]; });
         if (!restantes.length) {
@@ -6025,6 +6840,23 @@
       /* ---------- painel NO AR AGORA + guia ---------- */
       function atualizarPainel(g) {
         g = g || naGrade(agora());
+        if (g.aoVivoReal) {
+          /* Live de verdade (CH 08 SBT, CH 09 Runtime Ação,
+             CH 10 Classique TV, CH 11 TV Padre Cícero,
+             CH 12 Xtreme TV): sem
+             horário de começo/fim nem próximo programa
+             inventados — é a live atual, e só. */
+          var canalLive = CANAIS[canalAtual];
+          $("now-title").textContent = canalLive.liveTitulo;
+          $("now-meta").innerHTML =
+            "<strong>" + canalLive.liveMeta + "</strong>, " + canalLive.liveDetalhe + "." +
+            "<br>Você entra no ponto atual da live, igual TV aberta.";
+          $("now-start").textContent = "● AO VIVO";
+          $("now-end").textContent = "";
+          $("now-remaining").textContent = "";
+          $("now-progress").style.width = "100%";
+          return;
+        }
         $("now-title").textContent = g.programa.titulo;
         $("now-meta").innerHTML =
           "Começou às <strong>" + hora(g.inicio) + "</strong> · termina às <strong>" + hora(g.inicio + g.programa.duracao) + "</strong>" +
@@ -6039,6 +6871,17 @@
       function montarGuia() {
         var canal = CANAIS[guiaCanal];
         $("guide-title").textContent = "Guia de programação — " + canal.rotulo + " " + canal.nome;
+        if (canal.aoVivoReal) {
+          /* Live de verdade: só o ao vivo, sem horários nem
+             próximos programas inventados. */
+          $("guide-sub").textContent =
+            "Transmissão ao vivo de verdade: você entra no ponto atual da live, sem grade de horários.";
+          $("guide-list").innerHTML =
+            '<li class="current"><div class="g-time">AO VIVO</div>' +
+            '<div><div class="g-title">' + canal.liveTitulo + '<span class="onair-tag">NO AR</span></div>' +
+            '<div class="g-meta">' + canal.liveMeta + '</div></div></li>';
+          return;
+        }
         $("guide-sub").textContent =
           "Horários do seu aparelho. " +
           (canal.episodios.length === 1 ? "É 1 programa" : "São " + canal.episodios.length + " episódios") +
@@ -6132,19 +6975,22 @@
           var lista = document.createElement("ol");
           lista.className = "revista-lista";
           var inicio = g.inicio;
-          var quantos = Math.min(4, g.lista.length + 1);
+          /* Live de verdade (CH 08): só o item ao vivo, sem
+             próximos inventados. */
+          var quantos = g.aoVivoReal ? 1 : Math.min(4, g.lista.length + 1);
           for (var i = 0; i < quantos; i++) {
             var p = g.lista[(g.indice + i) % g.lista.length];
             var li = document.createElement("li");
             if (i === 0) li.className = "agora";
             var horaEl = document.createElement("span");
             horaEl.className = "rv-hora";
-            horaEl.textContent = hora(inicio) + "–" + hora(inicio + p.duracao);
+            horaEl.textContent = g.aoVivoReal ? "AO VIVO"
+              : hora(inicio) + "–" + hora(inicio + p.duracao);
             var texto = document.createElement("span");
             texto.className = "rv-texto";
             var titulo = document.createElement("span");
             titulo.className = "rv-titulo";
-            titulo.textContent = p.titulo;
+            titulo.textContent = g.aoVivoReal ? canal.liveTitulo : p.titulo;
             if (i === 0) {
               var tag = document.createElement("span");
               tag.className = "onair-tag"; tag.textContent = "NO AR";
@@ -6152,13 +6998,15 @@
             }
             var meta = document.createElement("span");
             meta.className = "rv-meta";
-            meta.textContent = i === 0
+            meta.textContent = g.aoVivoReal
+              ? canal.liveMeta
+              : i === 0
               ? "Começou às " + hora(g.inicio) + " · restam " + minutos(g.restante)
               : (g.lista.length === 1
                   ? "Recomeça em loop, sem parar"
                   : "Duração de " + minutos(p.duracao));
             texto.appendChild(titulo); texto.appendChild(meta);
-            if (i === 0) {
+            if (i === 0 && !g.aoVivoReal) {
               var prog = document.createElement("span");
               prog.className = "rv-progresso";
               prog.setAttribute("aria-hidden", "true");
@@ -7162,6 +8010,7 @@
         pararRadio(false, false);
         sairOnDemandSilencioso();
         canalAtual = canal;
+        try { window.localStorage.setItem("nostaltv-canal", canal); } catch (e) {}
         ligarAudio();
         started = true;
         somTentativaInicio = Date.now();
@@ -7186,8 +8035,11 @@
       /* CANAL +/− passeia pela ORDEM_CANAIS e volta ao começo:
          Chaves (CH 01) → Chapolin (CH 02) → Mr. Bean (CH 03) →
          Futebol (CH 04) → Futebol 2 (CH 05) →
-         Futebol 3 (CH 06) → Futebol 4 (CH 07) → Chaves…
-         O CANAL − faz o caminho inverso. */
+         Futebol 3 (CH 06) → Futebol 4 (CH 07) → SBT (CH 08) →
+         Runtime Ação (CH 09) → Classique TV (CH 10) →
+         TV Padre Cícero (CH 11) → Xtreme TV (CH 12) →
+         Chaves… O CANAL − faz o
+         caminho inverso. */
       function mudarCanal(delta) {
         var i = ORDEM_CANAIS.indexOf(canalAtual);
         var proximo = ORDEM_CANAIS[(i + delta + ORDEM_CANAIS.length) % ORDEM_CANAIS.length];
@@ -7196,6 +8048,11 @@
       $("canal-chaves").addEventListener("click", function () { trocarCanal("chaves"); });
       $("canal-chapolin").addEventListener("click", function () { trocarCanal("chapolin"); });
       $("canal-mrbean").addEventListener("click", function () { trocarCanal("mrbean"); });
+      $("canal-sbt").addEventListener("click", function () { trocarCanal("sbt"); });
+      $("canal-runtime").addEventListener("click", function () { trocarCanal("runtime"); });
+      $("canal-classique").addEventListener("click", function () { trocarCanal("classique"); });
+      $("canal-padrecicero").addEventListener("click", function () { trocarCanal("padrecicero"); });
+      $("canal-xtreme").addEventListener("click", function () { trocarCanal("xtreme"); });
       $("btn-canal-down").addEventListener("click", function () { mudarCanal(-1); });
       $("btn-canal-up").addEventListener("click", function () { mudarCanal(1); });
 
@@ -8147,12 +9004,14 @@
           }
           var agoraEl = document.createElement("span");
           agoraEl.className = "c-agora";
-          agoraEl.textContent = g.programa.titulo;
+          agoraEl.textContent = g.aoVivoReal ? canal.liveTitulo : g.programa.titulo;
           var meta = document.createElement("span");
           meta.className = "c-meta";
-          meta.textContent = "Começou às " + hora(g.inicio) +
-            " · restam " + minutos(g.restante) +
-            (atual ? "" : " · toque pra assistir");
+          meta.textContent = g.aoVivoReal
+            ? canal.liveMeta + (atual ? "" : " · toque pra assistir")
+            : "Começou às " + hora(g.inicio) +
+              " · restam " + minutos(g.restante) +
+              (atual ? "" : " · toque pra assistir");
           texto.appendChild(nome);
           texto.appendChild(agoraEl);
           texto.appendChild(meta);
