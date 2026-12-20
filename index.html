@@ -4053,14 +4053,32 @@
          ligarAudio tenta de novo quando liberar). Respeita
          mudo/volume e rádio/jogos: uma fonte de áudio por vez. */
       var chiadoSrc = null, chiadoGain = null, chiadoPonteLigado = false;
-      /* Volume do chiado baixinho (pedido do Neudinho): ganho
-         máximo 0.02, menos da metade do 0.05 de antes — audível,
-         sem estourar. Acompanha o volume da TV. No APK, se a
-         ponte expuser chiadoVolume(ganho), o mesmo ganho é
-         pedido a ela; APK antigo sem esse método segue no
-         volume nativo dele até atualizar. */
-      var CHIADO_GANHO_MAX = 0.02;
-      function ganhoChiado() { return CHIADO_GANHO_MAX * (volume / 100); }
+      /* Volume do chiado BEM baixinho e nascendo suave (pedido
+         do Neudinho: "começa muito alto"): ganho máximo 0.008,
+         menos da metade do 0.02 de antes, proporcional ao
+         volume salvo da pessoa (volume 10% = ganho ~0.0003,
+         quase nada; 100% = 0.008). E nunca entra de uma vez:
+         nasce em zero e sobe em fade-in de ~0,7s até esse
+         teto — no WebAudio pela rampa do ganho e, no APK,
+         pedindo chiadoVolume(0) à ponte ANTES de ligar e
+         subindo em passinhos. APK antigo sem chiadoVolume
+         segue no volume nativo dele até atualizar.
+         Equilíbrio com o canal: o ganho cai mais rápido que
+         o volume salvo (potência 1,5), então em volume baixo
+         o chiado fica proporcionalmente ainda mais baixo
+         que o canal — nunca acima dele. */
+      var CHIADO_GANHO_MAX = 0.008;
+      var CHIADO_FADE_MS = 700;
+      var chiadoPonteFadeTimer = null, chiadoWebInicio = 0;
+      function ganhoChiado() {
+        return CHIADO_GANHO_MAX * Math.pow(volume / 100, 1.5);
+      }
+      function cancelarFadeChiadoPonte() {
+        if (chiadoPonteFadeTimer) {
+          clearInterval(chiadoPonteFadeTimer);
+          chiadoPonteFadeTimer = null;
+        }
+      }
       function ponteChiado() {
         try {
           var ponte = window.NostalAndroid;
@@ -4086,6 +4104,7 @@
         } catch (e) { try { src.stop(); } catch (e2) {} }
       }
       function pararChiadoSonoro() {
+        cancelarFadeChiadoPonte(); /* fade não ressuscita o som */
         if (chiadoPonteLigado) {
           chiadoPonteLigado = false;
           var ponte = ponteChiado();
@@ -4098,13 +4117,39 @@
         var ponte = ponteChiado();
         if (ponte) {
           pararChiadoWebAudio(); /* nativo manda: sem dobrar o som */
-          try {
-            if (typeof ponte.chiadoVolume === "function") {
-              ponte.chiadoVolume(ganhoChiado());
+          var temVolumePonte = typeof ponte.chiadoVolume === "function";
+          if (chiadoPonteLigado) {
+            /* Já chiando: acompanha o volume atual — mas se o
+               fade-in ainda está subindo, não pula pro teto:
+               a rampa lê ganhoChiado() a cada passinho, então
+               VOL+/VOL− no meio do fade já entra nela. */
+            if (temVolumePonte && !chiadoPonteFadeTimer) {
+              try { ponte.chiadoVolume(ganhoChiado()); } catch (e) {}
             }
-          } catch (e) {}
-          if (!chiadoPonteLigado) {
-            try { ponte.chiado(true); chiadoPonteLigado = true; } catch (e) {}
+            return;
+          }
+          /* Começando: zera o ganho da ponte ANTES de ligar,
+             pra primeira fração de segundo já nascer muda, e
+             sobe suave até o teto proporcional ao volume. */
+          if (temVolumePonte) {
+            try { ponte.chiadoVolume(0); } catch (e) {}
+          }
+          try { ponte.chiado(true); chiadoPonteLigado = true; } catch (e) {}
+          if (chiadoPonteLigado && temVolumePonte) {
+            var fadeInicio = Date.now();
+            cancelarFadeChiadoPonte();
+            chiadoPonteFadeTimer = setInterval(function () {
+              var p = ponteChiado();
+              if (!chiadoPonteLigado || !p ||
+                  typeof p.chiadoVolume !== "function") {
+                cancelarFadeChiadoPonte();
+                return;
+              }
+              var parte = Math.min(1, (Date.now() - fadeInicio) / CHIADO_FADE_MS);
+              var suave = parte * parte * (3 - 2 * parte); /* smoothstep */
+              try { p.chiadoVolume(ganhoChiado() * suave); } catch (e) {}
+              if (parte >= 1) cancelarFadeChiadoPonte();
+            }, 50);
           }
           return;
         }
@@ -4113,10 +4158,22 @@
           return;
         }
         if (chiadoSrc) {
-          /* Já chiando: só acompanha o volume atual. */
+          /* Já chiando: só acompanha o volume atual. Se o
+             fade-in ainda está subindo, mantém o fim dele
+             (só troca o teto) pra não pular pro volume cheio
+             no meio da subida; depois do fade, acompanha
+             suave. Cancela a rampa antiga pra ela não
+             sobrescrever o ganho novo. */
           try {
-            chiadoGain.gain.setTargetAtTime(
-              ganhoChiado(), audioCtx.currentTime, 0.03);
+            var agora = audioCtx.currentTime;
+            var fimFade = chiadoWebInicio + CHIADO_FADE_MS / 1000;
+            chiadoGain.gain.cancelScheduledValues(agora);
+            chiadoGain.gain.setValueAtTime(chiadoGain.gain.value, agora);
+            if (agora < fimFade) {
+              chiadoGain.gain.linearRampToValueAtTime(ganhoChiado(), fimFade);
+            } else {
+              chiadoGain.gain.setTargetAtTime(ganhoChiado(), agora, 0.08);
+            }
           } catch (e) {}
           return;
         }
@@ -4129,8 +4186,15 @@
           src.buffer = buffer; src.loop = true;
           var gain = audioCtx.createGain();
           var t = audioCtx.currentTime;
+          /* Nasce mudo e sobe suave em ~0,7s (antes eram
+             0,06s: entrava de uma vez, alto). Primeiro trecho
+             bem devagar, depois completa até o teto. */
           gain.gain.setValueAtTime(0, t);
-          gain.gain.linearRampToValueAtTime(ganhoChiado(), t + 0.06);
+          gain.gain.linearRampToValueAtTime(
+            ganhoChiado() * 0.25, t + CHIADO_FADE_MS / 4000);
+          gain.gain.linearRampToValueAtTime(
+            ganhoChiado(), t + CHIADO_FADE_MS / 1000);
+          chiadoWebInicio = t;
           src.connect(gain); gain.connect(audioCtx.destination);
           src.start();
           chiadoSrc = src; chiadoGain = gain;
@@ -7529,7 +7593,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T04:35:00";
+      var NOSTAL_VERSAO = "2026-12-20T04:50:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
