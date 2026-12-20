@@ -638,22 +638,29 @@
       .now .now-actions .rbtn { flex: 1 1 160px; }
 
       /* Cards dos canais AO VIVO */
-      /* 8 cards (Chaves, Chapolin, Mr. Bean, SBT, Runtime Ação,
-         Classique TV, TV Padre Cícero e Xtreme TV): no celular/
-         TV Box 4 fileiras de 2, todos do mesmo tamanho; em tela
-         larga os 8 numa fileira, com letras um pouco menores
+      /* 13 cards (Chaves, Chapolin, Mr. Bean, SBT, Runtime
+         Ação, Classique TV, TV Padre Cícero, Xtreme TV, Cine
+         Espanto, Cine Comédia, Runtime Romance, Runtime
+         Família e Runtime Crime): no celular/TV Box fileiras
+         de 2, com o último card largo embaixo; em tela larga
+         7 por fileira (7 + 6), com letras um pouco menores
          pra caber. */
       .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+      .channels .channel-btn:last-child { grid-column: span 2; aspect-ratio: 2.06 / 1.02; }
       @media (min-width: 720px) {
-        .channels { grid-template-columns: repeat(8, 1fr); }
+        .channels { grid-template-columns: repeat(7, 1fr); }
+        body:not(.modo-tvbox) .channels .channel-btn:last-child { grid-column: auto; aspect-ratio: 1 / 1.02; }
         .channels .channel-btn .ch-name { font-size: clamp(.6rem, 1.45vw, .92rem); }
         .channels .channel-btn .ch-live { font-size: clamp(.5rem, 1.25vw, .72rem); }
         .channels .channel-btn .ch-state { font-size: clamp(.34rem, .85vw, .5rem); }
         .channels .channel-btn .ch-arte .ch-letras { font-size: clamp(1.1rem, 3vw, 2.1rem); }
-        /* Nome comprido do Padre Cícero encolhe um pouco mais
-           na fileira de 8 pra não cortar. */
-        body:not(.modo-tvbox) .channel-btn.padrecicero .ch-name {
-          font-size: clamp(.5rem, 1.1vw, .72rem); }
+        /* Nome comprido do Padre Cícero, do Cine Espanto e do
+           Cine Comédia encolhe um pouco mais na fileira larga
+           pra não cortar. */
+        body:not(.modo-tvbox) .channel-btn.padrecicero .ch-name,
+        body:not(.modo-tvbox) .channel-btn.cineespanto .ch-name,
+        body:not(.modo-tvbox) .channel-btn.cinecomedia .ch-name {
+          font-size: clamp(.46rem, 1vw, .68rem); }
       }
       .channel-btn {
         appearance: none; cursor: pointer; position: relative; overflow: hidden;
@@ -678,6 +685,16 @@
       .channel-btn.padrecicero { border: 4px solid #e8b64c; background: #06281a; }
       /* Xtreme TV: roxo/magenta neon de tokusatsu/anime. */
       .channel-btn.xtreme { border: 4px solid #ff2ea6; background: #1a0530; }
+      /* Cine Espanto: preto/verde de filme de terror. */
+      .channel-btn.cineespanto { border: 4px solid #39d353; background: #02120a; }
+      /* Cine Comédia: laranja/amarelo alegre de filme de humor. */
+      .channel-btn.cinecomedia { border: 4px solid #ffb020; background: #2a1200; }
+      /* Runtime Romance: vinho/rosa de filme de amor. */
+      .channel-btn.romance { border: 4px solid #ff5c8a; background: #2b0714; }
+      /* Runtime Família: verde-azulado alegre pra toda a família. */
+      .channel-btn.familia { border: 4px solid #2fd4c4; background: #04252b; }
+      /* Runtime Crime: azul-noite de filme policial. */
+      .channel-btn.crime { border: 4px solid #4da3ff; background: #050b1c; }
       .channel-btn.runtime .ch-arte {
         background:
           radial-gradient(circle at 16% 26%, rgba(255,194,28,.9) 0 6px, transparent 7px),
@@ -720,6 +737,65 @@
           linear-gradient(155deg, #3b0a63 0%, #1a0530 58%, #0d0218 100%); }
       .channel-btn.xtreme .ch-arte .ch-letras { color: #00e5ff;
         text-shadow: 0 4px 0 rgba(13,2,24,.9), 0 0 22px rgba(255,46,166,.65); }
+      /* Arte do card do Cine Espanto: CE verde-fosforescente
+         sobre preto de cinema de terror, com lua cheia atrás
+         das letras — sem imagem externa, igual aos outros. */
+      .channel-btn.cineespanto .ch-arte {
+        background:
+          radial-gradient(circle at 78% 20%, rgba(255,243,214,.95) 0 15px, rgba(255,243,214,.25) 16px 26px, transparent 27px),
+          radial-gradient(circle at 14% 24%, rgba(57,211,83,.8) 0 5px, transparent 6px),
+          radial-gradient(circle at 88% 46%, rgba(57,211,83,.7) 0 4px, transparent 5px),
+          linear-gradient(155deg, #06281a 0%, #02120a 58%, #010604 100%); }
+      .channel-btn.cineespanto .ch-arte .ch-letras { color: #7dff9a;
+        text-shadow: 0 4px 0 rgba(1,6,4,.9), 0 0 22px rgba(57,211,83,.65); }
+      /* Arte do card do Cine Comédia: CC amarelo sobre laranja
+         de cinema de humor, com confetes coloridos atrás das
+         letras — sem imagem externa, igual aos outros. */
+      .channel-btn.cinecomedia .ch-arte {
+        background:
+          radial-gradient(circle at 16% 22%, rgba(255,59,48,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(53,199,89,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 74% 44%, rgba(53,182,255,.85) 0 5px, transparent 6px),
+          radial-gradient(circle at 26% 46%, rgba(255,214,10,.9) 0 5px, transparent 6px),
+          linear-gradient(155deg, #8a3a00 0%, #4a1e00 58%, #200c00 100%); }
+      .channel-btn.cinecomedia .ch-arte .ch-letras { color: #ffd60a;
+        text-shadow: 0 4px 0 rgba(32,12,0,.9), 0 0 22px rgba(255,176,32,.65); }
+      /* Arte do card do Runtime Romance: RR rosa sobre vinho,
+         com clarões rosados atrás das letras — sem imagem
+         externa, igual aos outros. */
+      .channel-btn.romance .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(255,92,138,.42) 0 44px, transparent 76px),
+          radial-gradient(circle at 16% 22%, rgba(255,143,171,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(255,92,138,.9) 0 7px, transparent 8px),
+          radial-gradient(circle at 74% 44%, rgba(255,214,224,.85) 0 5px, transparent 6px),
+          linear-gradient(155deg, #5c1030 0%, #2b0714 58%, #16030a 100%); }
+      .channel-btn.romance .ch-arte .ch-letras { color: #ff8fab;
+        text-shadow: 0 4px 0 rgba(22,3,10,.9), 0 0 22px rgba(255,92,138,.65); }
+      /* Arte do card do Runtime Família: RF verde-água sobre
+         verde-azulado escuro, com clarões coloridos atrás das
+         letras — sem imagem externa, igual aos outros. */
+      .channel-btn.familia .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(47,212,196,.38) 0 44px, transparent 76px),
+          radial-gradient(circle at 16% 22%, rgba(255,214,10,.9) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(47,212,196,.9) 0 7px, transparent 8px),
+          radial-gradient(circle at 74% 44%, rgba(255,143,171,.85) 0 5px, transparent 6px),
+          linear-gradient(155deg, #0a4a52 0%, #04252b 58%, #021418 100%); }
+      .channel-btn.familia .ch-arte .ch-letras { color: #5ff2df;
+        text-shadow: 0 4px 0 rgba(2,20,24,.9), 0 0 22px rgba(47,212,196,.6); }
+      /* Arte do card do Runtime Crime: RC azul-claro sobre
+         azul-noite, com luzes de sirene vermelha e azul atrás
+         das letras — sem imagem externa, igual aos outros. */
+      .channel-btn.crime .ch-arte {
+        background:
+          radial-gradient(circle at 22% 24%, rgba(255,59,48,.55) 0 26px, transparent 48px),
+          radial-gradient(circle at 78% 24%, rgba(77,163,255,.55) 0 26px, transparent 48px),
+          radial-gradient(circle at 16% 22%, rgba(255,59,48,.95) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(77,163,255,.95) 0 7px, transparent 8px),
+          linear-gradient(155deg, #10275c 0%, #050b1c 58%, #02040d 100%); }
+      .channel-btn.crime .ch-arte .ch-letras { color: #a8d4ff;
+        text-shadow: 0 4px 0 rgba(2,4,13,.9), 0 0 22px rgba(77,163,255,.65); }
       /* Arte do card do SBT: letras grandes sobre o azul da
          emissora, com faixas coloridas — sem imagem externa. */
       .channel-btn .ch-arte { position: absolute; inset: 0; z-index: 1;
@@ -759,6 +835,16 @@
         background: linear-gradient(180deg, transparent, rgba(4,36,22,.9) 45%, #02120a); }
       .channel-btn.xtreme .ch-band {
         background: linear-gradient(180deg, transparent, rgba(26,5,48,.9) 45%, #0d0218); }
+      .channel-btn.cineespanto .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(2,18,10,.9) 45%, #010604); }
+      .channel-btn.cinecomedia .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(74,30,0,.9) 45%, #200c00); }
+      .channel-btn.romance .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(43,7,20,.9) 45%, #16030a); }
+      .channel-btn.familia .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(4,37,43,.9) 45%, #021418); }
+      .channel-btn.crime .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(5,11,28,.9) 45%, #02040d); }
       .channel-btn .ch-name { display: block; font-weight: 800; line-height: 1;
         font-size: clamp(.82rem, 4.3vw, 2rem); color: var(--yellow); white-space: nowrap;
         -webkit-text-stroke: 1.5px rgba(61,36,16,.85);
@@ -2685,6 +2771,51 @@
                 <span class="ch-state" id="estado-xtreme">TOQUE PRA ASSISTIR</span>
               </span>
             </button>
+            <button class="channel-btn cineespanto" id="canal-cineespanto" type="button" aria-label="Canal Cine Espanto ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">CE</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">CINE ESPANTO</span>
+                <span class="ch-live">TERROR AO VIVO</span>
+                <span class="ch-state" id="estado-cineespanto">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn cinecomedia" id="canal-cinecomedia" type="button" aria-label="Canal Cine Comédia ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">CC</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">CINE COMÉDIA</span>
+                <span class="ch-live">HUMOR AO VIVO</span>
+                <span class="ch-state" id="estado-cinecomedia">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn romance" id="canal-romance" type="button" aria-label="Canal Runtime Romance ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">RR</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">RUNTIME</span>
+                <span class="ch-live">ROMANCE AO VIVO</span>
+                <span class="ch-state" id="estado-romance">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn familia" id="canal-familia" type="button" aria-label="Canal Runtime Família ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">RF</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">RUNTIME</span>
+                <span class="ch-live">FAMÍLIA AO VIVO</span>
+                <span class="ch-state" id="estado-familia">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn crime" id="canal-crime" type="button" aria-label="Canal Runtime Crime ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">RC</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">RUNTIME</span>
+                <span class="ch-live">CRIME AO VIVO</span>
+                <span class="ch-state" id="estado-crime">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
           </section>
 
           <button class="ondemand-card" id="btn-ondemand" type="button"
@@ -3575,6 +3706,134 @@
         { titulo: "Tokusatsu, animes e desenhos antigos", id: "xtreme-tv-live", duracao: 0 }
       ];
 
+      /* ============================================================
+         CH 13 CINE ESPANTO AO VIVO — transmissão ao vivo DE
+         VERDADE (Runtime CinEspanto, filmes de terror e
+         suspense 24h), fonte HLS (.m3u8) direta da Ottera,
+         sem token/expiração — mesmo padrão do CH 09 Runtime
+         Ação. NÃO usar link de sessão do Plex/Ottera (o trecho
+         /cl/... vence): este endereço é o fixo do canal.
+         NÃO é grade sincronizada: ao sintonizar, entra no
+         ponto atual da live, sem seek pelo relógio, sem
+         duração e sem loop (duracao 0; canal aoVivoReal,
+         igual ao CH 08/CH 09/CH 10/CH 11/CH 12). Reaproveita
+         o player HLS isolado dos CH 09–CH 12 (hls.js via CDN
+         com reserva nativa — ver PLAYER HLS mais abaixo; a
+         URL de cada canal HLS vai no cadastro CANAIS, em
+         hlsUrl): sair do CH 13 destrói o player de verdade,
+         voltar recria no ponto ao vivo. Se um dia a Runtime
+         trocar o endereço, é SÓ trocar a URL abaixo, neste
+         único lugar. Tem card na tela inicial e entra na
+         lista Canais, no Guia e no CANAL +/− depois do CH 12.
+         ============================================================ */
+      var CINEESPANTO_HLS_URL = "https://run-th-br.otteravision.com/run/th_br/th_br_720.m3u8";
+      var PROGRAMAS_CINEESPANTO = [
+        { titulo: "Filmes de terror e suspense 24h", id: "cine-espanto-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 14 CINE COMÉDIA AO VIVO — transmissão ao vivo DE
+         VERDADE (Runtime Comédia, filmes de humor 24h), fonte
+         HLS (.m3u8) direta da Ottera, sem token/expiração —
+         mesmo padrão do CH 09 Runtime Ação e do CH 13 Cine
+         Espanto. NÃO usar link de sessão do Plex/Ottera (o
+         trecho /cl/... vence): este endereço é o fixo do
+         canal, conferido tocando em 720p com áudio. NÃO é
+         grade sincronizada: ao sintonizar, entra no ponto
+         atual da live, sem seek pelo relógio, sem duração e
+         sem loop (duracao 0; canal aoVivoReal, igual ao
+         CH 08–CH 13). Reaproveita o player HLS isolado dos
+         CH 09–CH 13 (hls.js via CDN com reserva nativa — ver
+         PLAYER HLS mais abaixo; a URL de cada canal HLS vai
+         no cadastro CANAIS, em hlsUrl): sair do CH 14 destrói
+         o player de verdade, voltar recria no ponto ao vivo.
+         Se um dia a Runtime trocar o endereço, é SÓ trocar a
+         URL abaixo, neste único lugar. Tem card na tela
+         inicial e entra na lista Canais, no Guia e no
+         CANAL +/− depois do CH 13.
+         ============================================================ */
+      var CINECOMEDIA_HLS_URL = "https://run-rc-br.otteravision.com/run/rc_br/rc_br_720.m3u8";
+      var PROGRAMAS_CINECOMEDIA = [
+        { titulo: "Filmes de comédia 24h", id: "cine-comedia-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 15 RUNTIME ROMANCE AO VIVO — transmissão ao vivo DE
+         VERDADE (filmes de romance 24h), fonte HLS (.m3u8)
+         direta da Ottera, sem token/expiração — mesmo padrão
+         do CH 09 Runtime Ação, do CH 13 Cine Espanto e do
+         CH 14 Cine Comédia. NÃO usar link de sessão do
+         Plex/Ottera (o trecho /cl/... vence): este endereço é
+         o fixo do canal, conferido tocando em 720p com áudio.
+         NÃO é grade sincronizada: ao sintonizar, entra no
+         ponto atual da live, sem seek pelo relógio, sem
+         duração e sem loop (duracao 0; canal aoVivoReal,
+         igual ao CH 08–CH 14). Reaproveita o player HLS
+         isolado dos CH 09–CH 14 (hls.js via CDN com reserva
+         nativa — ver PLAYER HLS mais abaixo; a URL de cada
+         canal HLS vai no cadastro CANAIS, em hlsUrl): sair do
+         CH 15 destrói o player de verdade, voltar recria no
+         ponto ao vivo. Se um dia a Runtime trocar o endereço,
+         é SÓ trocar a URL abaixo, neste único lugar. Tem card
+         na tela inicial e entra na lista Canais, no Guia e no
+         CANAL +/− depois do CH 14.
+         ============================================================ */
+      var ROMANCE_HLS_URL = "https://run-ro-br.otteravision.com/run/ro_br/ro_br_720.m3u8";
+      var PROGRAMAS_ROMANCE = [
+        { titulo: "Filmes de romance 24h", id: "runtime-romance-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 16 RUNTIME FAMÍLIA AO VIVO — transmissão ao vivo DE
+         VERDADE (filmes pra toda a família 24h), fonte HLS
+         (.m3u8) direta da Ottera, sem token/expiração — mesmo
+         padrão do CH 09 Runtime Ação e dos CH 13–CH 15. NÃO
+         usar link de sessão do Plex/Ottera (o trecho /cl/...
+         vence): este endereço é o fixo do canal, conferido
+         tocando em 720p com áudio. NÃO é grade sincronizada:
+         ao sintonizar, entra no ponto atual da live, sem seek
+         pelo relógio, sem duração e sem loop (duracao 0;
+         canal aoVivoReal, igual ao CH 08–CH 15). Reaproveita
+         o player HLS isolado dos CH 09–CH 15 (hls.js via CDN
+         com reserva nativa — ver PLAYER HLS mais abaixo; a
+         URL de cada canal HLS vai no cadastro CANAIS, em
+         hlsUrl): sair do CH 16 destrói o player de verdade,
+         voltar recria no ponto ao vivo. Se um dia a Runtime
+         trocar o endereço, é SÓ trocar a URL abaixo, neste
+         único lugar. Tem card na tela inicial e entra na
+         lista Canais, no Guia e no CANAL +/− depois do CH 15.
+         ============================================================ */
+      var FAMILIA_HLS_URL = "https://run-rufb.otteravision.com/run/rufb/rufb_720.m3u8";
+      var PROGRAMAS_FAMILIA = [
+        { titulo: "Filmes pra toda a família 24h", id: "runtime-familia-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 17 RUNTIME CRIME AO VIVO — transmissão ao vivo DE
+         VERDADE (filmes de crime e suspense policial 24h),
+         fonte HLS (.m3u8) direta da Ottera, sem
+         token/expiração — mesmo padrão do CH 09 Runtime Ação
+         e dos CH 13–CH 16. NÃO usar link de sessão do
+         Plex/Ottera (o trecho /cl/... vence): este endereço é
+         o fixo do canal, conferido tocando em 720p com áudio.
+         NÃO é grade sincronizada: ao sintonizar, entra no
+         ponto atual da live, sem seek pelo relógio, sem
+         duração e sem loop (duracao 0; canal aoVivoReal,
+         igual ao CH 08–CH 16). Reaproveita o player HLS
+         isolado dos CH 09–CH 16 (hls.js via CDN com reserva
+         nativa — ver PLAYER HLS mais abaixo; a URL de cada
+         canal HLS vai no cadastro CANAIS, em hlsUrl): sair do
+         CH 17 destrói o player de verdade, voltar recria no
+         ponto ao vivo. Se um dia a Runtime trocar o endereço,
+         é SÓ trocar a URL abaixo, neste único lugar. Tem card
+         na tela inicial e entra na lista Canais, no Guia e no
+         CANAL +/− depois do CH 16.
+         ============================================================ */
+      var CRIME_HLS_URL = "https://run-cr-br.otteravision.com/run/cr_br/cr_br_720.m3u8";
+      var PROGRAMAS_CRIME = [
+        { titulo: "Filmes de crime 24h", id: "runtime-crime-live", duracao: 0 }
+      ];
+
       /* Canais da NostalTV. canalAtual diz qual grade está no ar.
          Chaves (CH 01), Chapolin (CH 02), Mr. Bean (CH 03),
          SBT (CH 08, live de verdade), Runtime Ação (CH 09,
@@ -3617,13 +3876,35 @@
         xtreme:   { nome: "Xtreme TV", rotulo: "CH 12", episodios: PROGRAMAS_XTREME, aoVivoReal: true,
                     fonte: "hls", hlsUrl: XTREME_HLS_URL,
                     liveTitulo: "Xtreme TV ao vivo", liveMeta: "Tokusatsu, animes e desenhos antigos",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        cineespanto: { nome: "Cine Espanto", rotulo: "CH 13", episodios: PROGRAMAS_CINEESPANTO, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: CINEESPANTO_HLS_URL,
+                    liveTitulo: "Cine Espanto ao vivo", liveMeta: "Filmes de terror e suspense 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        cinecomedia: { nome: "Cine Comédia", rotulo: "CH 14", episodios: PROGRAMAS_CINECOMEDIA, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: CINECOMEDIA_HLS_URL,
+                    liveTitulo: "Cine Comédia ao vivo", liveMeta: "Filmes de comédia 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        romance:  { nome: "Runtime Romance", rotulo: "CH 15", episodios: PROGRAMAS_ROMANCE, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: ROMANCE_HLS_URL,
+                    liveTitulo: "Runtime Romance ao vivo", liveMeta: "Filmes de romance 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        familia:  { nome: "Runtime Família", rotulo: "CH 16", episodios: PROGRAMAS_FAMILIA, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: FAMILIA_HLS_URL,
+                    liveTitulo: "Runtime Família ao vivo", liveMeta: "Filmes pra toda a família 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        crime:    { nome: "Runtime Crime", rotulo: "CH 17", episodios: PROGRAMAS_CRIME, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: CRIME_HLS_URL,
+                    liveTitulo: "Runtime Crime ao vivo", liveMeta: "Filmes de crime 24h",
                     liveDetalhe: "direto da transmissão ao vivo" }
       };
       /* Ordem do CANAL +/−:
          Chaves → Chapolin → Mr. Bean → Futebol → Futebol 2 →
          Futebol 3 → Futebol 4 → SBT → Runtime Ação →
-         Classique TV → TV Padre Cícero → Xtreme TV → Chaves… */
-      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "sbt", "runtime", "classique", "padrecicero", "xtreme"];
+         Classique TV → TV Padre Cícero → Xtreme TV →
+         Cine Espanto → Cine Comédia → Runtime Romance →
+         Runtime Família → Runtime Crime → Chaves… */
+      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "sbt", "runtime", "classique", "padrecicero", "xtreme", "cineespanto", "cinecomedia", "romance", "familia", "crime"];
       /* ============================================================
          ON DEMAND — VÍDEOS PRA ASSISTIR QUANDO QUISER (edite aqui!)
          Fora da grade ao vivo: tocar num vídeo toca ele do começo,
@@ -3908,6 +4189,11 @@
         $("canal-classique").classList.toggle("ativo", !modoOnDemand && canalAtual === "classique");
         $("canal-padrecicero").classList.toggle("ativo", !modoOnDemand && canalAtual === "padrecicero");
         $("canal-xtreme").classList.toggle("ativo", !modoOnDemand && canalAtual === "xtreme");
+        $("canal-cineespanto").classList.toggle("ativo", !modoOnDemand && canalAtual === "cineespanto");
+        $("canal-cinecomedia").classList.toggle("ativo", !modoOnDemand && canalAtual === "cinecomedia");
+        $("canal-romance").classList.toggle("ativo", !modoOnDemand && canalAtual === "romance");
+        $("canal-familia").classList.toggle("ativo", !modoOnDemand && canalAtual === "familia");
+        $("canal-crime").classList.toggle("ativo", !modoOnDemand && canalAtual === "crime");
         $("estado-chaves").textContent = (!modoOnDemand && canalAtual === "chaves") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-chapolin").textContent = (!modoOnDemand && canalAtual === "chapolin") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-mrbean").textContent = (!modoOnDemand && canalAtual === "mrbean") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
@@ -3916,6 +4202,11 @@
         $("estado-classique").textContent = (!modoOnDemand && canalAtual === "classique") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-padrecicero").textContent = (!modoOnDemand && canalAtual === "padrecicero") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-xtreme").textContent = (!modoOnDemand && canalAtual === "xtreme") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-cineespanto").textContent = (!modoOnDemand && canalAtual === "cineespanto") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-cinecomedia").textContent = (!modoOnDemand && canalAtual === "cinecomedia") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-romance").textContent = (!modoOnDemand && canalAtual === "romance") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-familia").textContent = (!modoOnDemand && canalAtual === "familia") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-crime").textContent = (!modoOnDemand && canalAtual === "crime") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("canal-chaves").setAttribute("aria-label",
           "Canal Chaves ao vivo" + ((!modoOnDemand && canalAtual === "chaves") ? ", no ar agora" : ""));
         $("canal-chapolin").setAttribute("aria-label",
@@ -3932,6 +4223,16 @@
           "Canal TV Padre Cícero ao vivo" + ((!modoOnDemand && canalAtual === "padrecicero") ? ", no ar agora" : ""));
         $("canal-xtreme").setAttribute("aria-label",
           "Canal Xtreme TV ao vivo" + ((!modoOnDemand && canalAtual === "xtreme") ? ", no ar agora" : ""));
+        $("canal-cineespanto").setAttribute("aria-label",
+          "Canal Cine Espanto ao vivo" + ((!modoOnDemand && canalAtual === "cineespanto") ? ", no ar agora" : ""));
+        $("canal-cinecomedia").setAttribute("aria-label",
+          "Canal Cine Comédia ao vivo" + ((!modoOnDemand && canalAtual === "cinecomedia") ? ", no ar agora" : ""));
+        $("canal-romance").setAttribute("aria-label",
+          "Canal Runtime Romance ao vivo" + ((!modoOnDemand && canalAtual === "romance") ? ", no ar agora" : ""));
+        $("canal-familia").setAttribute("aria-label",
+          "Canal Runtime Família ao vivo" + ((!modoOnDemand && canalAtual === "familia") ? ", no ar agora" : ""));
+        $("canal-crime").setAttribute("aria-label",
+          "Canal Runtime Crime ao vivo" + ((!modoOnDemand && canalAtual === "crime") ? ", no ar agora" : ""));
         if (modoOnDemand && ondemandAtual) {
           $("now-channel-label").textContent =
             ondemandAtual.categoria.nome.toUpperCase();
@@ -8038,7 +8339,9 @@
          Futebol 3 (CH 06) → Futebol 4 (CH 07) → SBT (CH 08) →
          Runtime Ação (CH 09) → Classique TV (CH 10) →
          TV Padre Cícero (CH 11) → Xtreme TV (CH 12) →
-         Chaves… O CANAL − faz o
+         Cine Espanto (CH 13) → Cine Comédia (CH 14) →
+         Runtime Romance (CH 15) → Runtime Família (CH 16) →
+         Runtime Crime (CH 17) → Chaves… O CANAL − faz o
          caminho inverso. */
       function mudarCanal(delta) {
         var i = ORDEM_CANAIS.indexOf(canalAtual);
@@ -8053,6 +8356,11 @@
       $("canal-classique").addEventListener("click", function () { trocarCanal("classique"); });
       $("canal-padrecicero").addEventListener("click", function () { trocarCanal("padrecicero"); });
       $("canal-xtreme").addEventListener("click", function () { trocarCanal("xtreme"); });
+      $("canal-cineespanto").addEventListener("click", function () { trocarCanal("cineespanto"); });
+      $("canal-cinecomedia").addEventListener("click", function () { trocarCanal("cinecomedia"); });
+      $("canal-romance").addEventListener("click", function () { trocarCanal("romance"); });
+      $("canal-familia").addEventListener("click", function () { trocarCanal("familia"); });
+      $("canal-crime").addEventListener("click", function () { trocarCanal("crime"); });
       $("btn-canal-down").addEventListener("click", function () { mudarCanal(-1); });
       $("btn-canal-up").addEventListener("click", function () { mudarCanal(1); });
 
@@ -8600,7 +8908,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T06:05:00";
+      var NOSTAL_VERSAO = "2026-12-20T19:30:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
