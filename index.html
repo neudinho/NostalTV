@@ -266,7 +266,7 @@
       @keyframes rt-halo { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.22); } }
 
       .rt-cabinet { position: relative; width: 100%; height: 100%;
-        max-width: 660px; max-height: 520px;
+        max-width: 600px; max-height: 480px;
         padding: clamp(9px, 2.6vmin, 20px);
         border-radius: clamp(20px, 6vmin, 44px) clamp(20px, 6vmin, 44px) clamp(14px, 4vmin, 28px) clamp(14px, 4vmin, 28px);
         background:
@@ -292,7 +292,7 @@
 
       .rt-topo { display: flex; align-items: center; gap: clamp(10px, 3.4vmin, 26px); min-height: 0; }
       .rt-falante { position: relative; flex: none;
-        width: clamp(68px, 23vmin, 148px); aspect-ratio: 1; border-radius: 50%;
+        width: clamp(62px, 20vmin, 126px); aspect-ratio: 1; border-radius: 50%;
         background:
           radial-gradient(circle, rgba(20,12,4,.9) 1.8px, transparent 2.5px) 0 0 / 9px 9px,
           repeating-radial-gradient(circle, rgba(0,0,0,.28) 0 2px, transparent 2px 11px),
@@ -342,16 +342,7 @@
       .rt-status { font-family: "VT323", monospace; letter-spacing: .08em; line-height: 1;
         font-size: clamp(1.05rem, 4.4vmin, 1.75rem); color: #8a5a12; }
       .radio-tela.tocando .rt-status { color: #067a28; text-shadow: 0 0 9px rgba(57,255,106,.45); }
-      .rt-selo { display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
-        background: var(--red); color: #fff; font-weight: 800; letter-spacing: .05em;
-        font-size: clamp(.62rem, 2.6vmin, .85rem); padding: 4px 11px 3px; white-space: nowrap;
-        border-radius: 999px; border: 2px solid rgba(255,255,255,.85);
-        box-shadow: 0 4px 12px rgba(61,36,16,.45); }
-      .rt-selo .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; flex: none; }
-      .radio-tela.tocando .rt-selo .dot { animation: pulse 1.6s infinite; }
-      .radio-tela.pausada .rt-selo { background: #6b6259; }
-
-      .rt-dial { position: relative; flex: none; height: clamp(46px, 15vmin, 92px);
+      .rt-dial { position: relative; flex: none; height: clamp(42px, 13vmin, 80px);
         border-radius: clamp(9px, 2.6vmin, 16px); overflow: hidden;
         border: 2.5px solid rgba(61,36,16,.85);
         background: linear-gradient(180deg, #cbb27e, #a98a52 60%, #8a6d38);
@@ -381,9 +372,10 @@
       .rt-dial-mhz { position: absolute; right: clamp(8px, 2.4vmin, 16px); bottom: 8%;
         font-family: "VT323", monospace; letter-spacing: .1em; line-height: 1;
         font-size: clamp(.85rem, 3.4vmin, 1.35rem); color: #8a5a12; }
-      .rt-ponteiro { position: absolute; top: 4%; bottom: 4%; left: 58%; width: clamp(3px, .9vmin, 5px);
+      .rt-ponteiro { position: absolute; top: 4%; bottom: 4%; left: 12%; width: clamp(3px, .9vmin, 5px);
         margin-left: -2px; border-radius: 3px; background: var(--red);
-        box-shadow: 0 0 9px rgba(232,18,12,.85); }
+        box-shadow: 0 0 9px rgba(232,18,12,.85);
+        transition: left .85s cubic-bezier(.3,1.35,.45,1); }
       .rt-ponteiro::after { content: ""; position: absolute; left: 50%; bottom: -1px;
         transform: translateX(-50%); border: clamp(5px, 1.6vmin, 8px) solid transparent;
         border-bottom-color: var(--red); border-top: none; }
@@ -421,51 +413,14 @@
       @keyframes rt-eq-c { 0% { transform: scaleY(.3); } 45% { transform: scaleY(1); } 100% { transform: scaleY(.48); } }
       .radio-tela.carregando .rt-eq span { opacity: .45; }
 
-      .rt-botoes { flex: none; display: flex; align-items: center; gap: clamp(10px, 3vmin, 22px); }
-      .rt-botao { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-      .rt-knob { position: relative; width: clamp(38px, 11vmin, 66px); aspect-ratio: 1; border-radius: 50%;
-        background: radial-gradient(circle at 34% 28%, #ffe9b0, #c98f2e 52%, #7c5210 100%);
-        border: 2.5px solid rgba(61,36,16,.85);
-        box-shadow: 0 5px 11px rgba(61,36,16,.5), inset 0 2px 3px rgba(255,255,255,.85),
-          inset 0 -7px 12px rgba(61,36,16,.5); }
-      .rt-knob::after { content: ""; position: absolute; left: 50%; top: 7%;
-        width: clamp(3px, .9vmin, 5px); height: 34%; margin-left: -2px; border-radius: 3px;
-        background: #4a2708; }
-      .rt-knob.sintonia { transform: rotate(38deg); }
-      .radio-tela.tocando .rt-knob.sintonia { animation: rt-sintonia 3.4s ease-in-out infinite; }
-      @keyframes rt-sintonia {
-        0%, 100% { transform: rotate(31deg); }
-        30% { transform: rotate(44deg); }
-        55% { transform: rotate(36deg); }
-        78% { transform: rotate(47deg); } }
-      .rt-botao-rotulo { font-family: "VT323", monospace; letter-spacing: .14em; line-height: 1;
-        font-size: clamp(.8rem, 3vmin, 1.15rem); color: #7c5210; }
-
-      .rt-nota { position: absolute; z-index: 2; pointer-events: none; opacity: 0;
-        font-weight: 800; color: #ffd60a; text-shadow: 0 2px 8px rgba(0,0,0,.65), 0 0 16px rgba(255,194,28,.7);
-        font-size: clamp(1.1rem, 4.6vmin, 2rem); }
-      .rt-nota.n1 { left: 9%; bottom: 16%; }
-      .rt-nota.n2 { right: 8%; bottom: 24%; font-size: clamp(.95rem, 3.8vmin, 1.6rem); color: #ffe9b0; }
-      .rt-nota.n3 { left: 16%; bottom: 8%; font-size: clamp(.85rem, 3.2vmin, 1.35rem); }
-      .radio-tela.tocando .rt-nota { animation: rt-nota 3.6s ease-in infinite; }
-      .radio-tela.tocando .rt-nota.n2 { animation-delay: 1.2s; }
-      .radio-tela.tocando .rt-nota.n3 { animation-delay: 2.3s; }
-      @keyframes rt-nota {
-        0% { opacity: 0; transform: translateY(0) rotate(-7deg); }
-        18% { opacity: .95; }
-        70% { opacity: .75; }
-        100% { opacity: 0; transform: translateY(clamp(-90px, -26vmin, -48px)) translateX(14px) rotate(11deg); } }
-
       /* Pausada: congela tudo onde está (a luz e o brilho do dial
          já apagam pelas regras de estado acima). */
       .radio-tela.pausada .rt-eq span, .radio-tela.pausada .rt-ponteiro,
-      .radio-tela.pausada .rt-falante, .radio-tela.pausada .rt-nota,
-      .radio-tela.pausada .rt-knob.sintonia { animation-play-state: paused; }
-      .radio-tela.pausada .rt-nota { opacity: 0; }
+      .radio-tela.pausada .rt-falante { animation-play-state: paused; }
 
       /* Tela estreita (celular): tudo encolhe junto com a largura
-         pra caber inteiro na tela 4:3 da TV, sem cortar selo,
-         dial, equalizador nem os botões. */
+         pra caber inteiro na tela 4:3 da TV, sem cortar
+         dial nem equalizador. */
       @media (max-width: 700px) {
         .radio-tela { padding: 6px; }
         .rt-cabinet { padding: 7px; border-radius: 20px 20px 14px 14px; }
@@ -478,19 +433,11 @@
         .rt-status-linha { margin-top: 5px; gap: 6px; flex-wrap: nowrap; }
         .rt-luz { width: 11px; }
         .rt-status { font-size: 3.9vw; white-space: nowrap; }
-        .rt-selo { flex: none; font-size: .58rem; padding: 3px 8px 2px; gap: 4px; }
-        .rt-selo .dot { width: 6px; height: 6px; }
         .rt-dial { height: 11vw; min-height: 38px; }
         .rt-dial-escala { font-size: .92rem; }
         .rt-dial-fm { font-size: .88rem; left: 8px; }
         .rt-dial-mhz { font-size: .8rem; right: 8px; }
-        .rt-baixo { gap: 10px; }
         .rt-eq { min-height: 32px; padding: 6px 8px; gap: 2px; }
-        .rt-botoes { gap: 10px; }
-        .rt-knob { width: 8.6vw; min-width: 30px; }
-        .rt-botao { gap: 2px; }
-        .rt-botao-rotulo { font-size: .66rem; letter-spacing: .08em; }
-        .rt-nota { font-size: 1rem; }
       }
       /* Expandido (horizontal): a altura manda, então a escala
          segue o lado menor da tela. */
@@ -501,7 +448,6 @@
       body.expandido .rt-nome { font-size: clamp(1rem, 4.6vmin, 1.9rem); }
       body.expandido .rt-dial { height: clamp(38px, 10.5vmin, 68px); }
       body.expandido .rt-eq { min-height: clamp(30px, 9vmin, 60px); }
-      body.expandido .rt-knob { width: clamp(30px, 8.4vmin, 54px); }
 
       /* Botões físicos da carcaça */
       .remote { position: relative; z-index: 1; margin-top: clamp(10px, 2.6vw, 16px);
@@ -1128,22 +1074,22 @@
       /* ---------- Rádio ----------
          Aparelho de rádio retrô na mesma carcaça grafite da TV,
          com os acentos seguindo o tema (--t-*). */
-      .radio-aparelho { margin-top: 16px; border-radius: 24px; padding: 18px;
+      .radio-aparelho { margin-top: 12px; border-radius: 18px; padding: 14px;
         color: #f5ecd9;
         background:
           linear-gradient(180deg, rgba(255,255,255,.16), transparent 22%),
           linear-gradient(180deg, #454b54 0%, #262a30 42%, #14161a 100%);
         box-shadow: inset 0 3px 3px rgba(255,255,255,.35),
           inset 0 -18px 28px rgba(0,0,0,.6), 0 16px 32px rgba(0,0,0,.35); }
-      .radio-topo { display: flex; align-items: center; gap: 14px; }
-      .radio-altofalante { flex: none; width: 72px; height: 72px; border-radius: 50%;
+      .radio-topo { display: flex; align-items: center; gap: 12px; }
+      .radio-altofalante { flex: none; width: 52px; height: 52px; border-radius: 50%;
         display: grid; place-items: center;
         background:
           radial-gradient(circle, rgba(0,0,0,.85) 2.2px, transparent 2.8px) 0 0 / 11px 11px,
           radial-gradient(circle at 35% 30%, #4a505a, #1c1f24 72%);
         border: 3px solid #0a0b0d;
         box-shadow: inset 0 3px 8px rgba(0,0,0,.8), 0 3px 8px rgba(0,0,0,.5); }
-      .radio-eq { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+      .radio-eq { display: flex; align-items: flex-end; gap: 3px; height: 20px; }
       .radio-eq span { width: 5px; height: 22%; border-radius: 3px;
         background: var(--osd); box-shadow: 0 0 7px rgba(57,255,106,.8); }
       .radio-aparelho.tocando .radio-eq span { animation: radio-eq 0.9s ease-in-out infinite; }
@@ -1154,30 +1100,25 @@
       @keyframes radio-eq { 0%, 100% { height: 22%; } 50% { height: 100%; } }
       .radio-estacao { flex: 1; min-width: 0; }
       .radio-nome { font-weight: 800; line-height: 1.15;
-        font-size: clamp(1.25rem, 5.4vw, 1.7rem); color: #fff; }
-      .radio-cidade { margin-top: 3px; font-weight: 700; color: #d8c9a8; font-size: .95rem; }
-      .radio-selo { flex: none; align-self: flex-start;
-        display: inline-flex; align-items: center; gap: 6px;
-        background: var(--red); color: #fff; font-weight: 800; letter-spacing: .05em;
-        font-size: .72rem; padding: 5px 12px 4px; border-radius: 999px;
-        border: 2px solid rgba(255,255,255,.8); box-shadow: 0 4px 12px rgba(0,0,0,.4); }
-      .radio-selo .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff;
-        animation: pulse 1.6s infinite; }
-      .radio-dial { position: relative; margin-top: 16px; height: 44px; border-radius: 12px;
+        font-size: clamp(1.12rem, 4.8vw, 1.45rem); color: #fff; }
+      .radio-cidade { margin-top: 2px; font-weight: 700; color: #d8c9a8; font-size: .88rem; }
+      .radio-dial { position: relative; margin-top: 12px; height: 32px; border-radius: 10px;
         overflow: hidden; border: 2px solid #0a0b0d;
         background:
           repeating-linear-gradient(90deg, rgba(61,36,16,.55) 0 2px, transparent 2px 26px),
           linear-gradient(180deg, #ffeec4, #ffd98a 55%, #f5c15c);
         box-shadow: inset 0 3px 8px rgba(90,52,16,.45); }
       .radio-dial .dial-fm { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-        font-family: "VT323", monospace; font-size: 1.35rem; color: #8a5a12; letter-spacing: .1em; }
-      .radio-dial .dial-agulha { position: absolute; top: 0; bottom: 0; left: 58%; width: 4px;
-        background: var(--red); box-shadow: 0 0 8px rgba(232,18,12,.8); }
+        font-family: "VT323", monospace; font-size: 1.15rem; color: #8a5a12; letter-spacing: .1em; }
+      .radio-dial .dial-agulha { position: absolute; top: 0; bottom: 0; left: 12%; width: 4px;
+        background: var(--red); box-shadow: 0 0 8px rgba(232,18,12,.8);
+        transition: left .85s cubic-bezier(.3,1.35,.45,1); }
       .radio-aparelho.tocando .radio-dial {
         box-shadow: inset 0 3px 8px rgba(90,52,16,.45), 0 0 20px rgba(255,176,44,.6); }
       .radio-aparelho.tocando .dial-agulha { animation: rt-ponteiro 3.4s ease-in-out infinite; }
-      .radio-status { margin-top: 13px; display: flex; align-items: center; gap: 9px;
-        font-family: "VT323", monospace; font-size: 1.3rem; letter-spacing: .05em;
+      .radio-aparelho.carregando .dial-agulha { animation: rt-busca 1.15s ease-in-out infinite alternate; }
+      .radio-status { margin-top: 9px; display: flex; align-items: center; gap: 9px;
+        font-family: "VT323", monospace; font-size: 1.15rem; letter-spacing: .05em;
         color: var(--osd); text-shadow: 0 0 8px rgba(57,255,106,.6); }
       .radio-status .st-dot { flex: none; width: 10px; height: 10px; border-radius: 50%;
         background: #8b8f96; }
@@ -1190,8 +1131,8 @@
       .radio-status.erro .st-dot { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; }
       .radio-status.pausada { color: #d8c9a8; text-shadow: none; }
       .radio-status.pausada .st-dot { background: #ffb02c; box-shadow: 0 0 7px rgba(255,176,44,.7); }
-      .radio-controles { margin-top: 14px; display: flex; align-items: center; gap: 18px; }
-      .radio-play { flex: none; width: 84px; height: 84px; border-radius: 50%;
+      .radio-controles { margin-top: 10px; display: flex; align-items: center; gap: 14px; }
+      .radio-play { flex: none; width: 60px; height: 60px; border-radius: 50%;
         border: 2px solid #0a0b0d; cursor: pointer;
         background: radial-gradient(circle at 32% 26%, #6a717c 0%, #33373f 55%, #17191e 100%);
         box-shadow: 0 8px 22px rgba(0,0,0,.7), inset 0 2px 2px rgba(255,255,255,.4),
@@ -1203,39 +1144,39 @@
       .radio-play:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
       .radio-play svg { width: 42%; height: 42%; fill: #fff; }
       .radio-play .icone-play { transform: translateX(1.6px); }
-      .radio-volume { flex: 1; min-width: 0; }
+      .radio-volume { flex: 1; min-width: 130px; }
       .radio-volume label { display: flex; align-items: center; gap: 8px;
         font-weight: 800; letter-spacing: .07em; font-size: .78rem; color: #e8eaed; }
       .radio-volume label svg { width: 20px; height: 20px; fill: #e8eaed; flex: none; }
       .radio-volume .vol-num { margin-left: auto; font-family: "VT323", monospace;
         font-size: 1.3rem; color: var(--osd); letter-spacing: .05em; }
-      .radio-volume input[type="range"] { width: 100%; margin: 10px 0 0; height: 34px;
+      .radio-volume input[type="range"] { width: 100%; margin: 4px 0 0; height: 28px;
         accent-color: var(--amber); cursor: pointer; }
-      .radio-erro { margin-top: 14px; border-radius: 16px; padding: 14px 16px;
+      .radio-erro { margin-top: 11px; border-radius: 14px; padding: 11px 13px;
         background: rgba(165,13,9,.28); border: 2px dashed rgba(255,138,128,.8);
         color: #ffe9e6; font-weight: 700; line-height: 1.5; }
       .radio-erro[hidden] { display: none; }
       .radio-erro .rbtn { margin-top: 11px; }
-      .estacoes-titulo { margin: 20px 0 0; font-weight: 800; font-size: 1.02rem; color: var(--t-ink); }
-      .estacoes-lista { list-style: none; margin: 11px 0 0; padding: 0; display: grid; gap: 9px; }
+      .estacoes-titulo { margin: 15px 0 0; font-weight: 800; font-size: .98rem; color: var(--t-ink); }
+      .estacoes-lista { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
       .estacao-btn { appearance: none; cursor: pointer; width: 100%; text-align: left;
-        font-family: inherit; display: flex; align-items: center; gap: 13px;
+        font-family: inherit; display: flex; align-items: center; gap: 11px;
         background: var(--t-item); border: 2px solid var(--t-card-border);
-        border-radius: 18px; padding: 14px 16px; color: var(--t-ink);
+        border-radius: 14px; padding: 9px 12px; color: var(--t-ink);
         -webkit-tap-highlight-color: transparent; touch-action: manipulation;
         transition: transform .08s ease; }
       .estacao-btn:active { transform: translateY(2px); }
       .estacao-btn:focus-visible { outline: 3px solid var(--t-accent); outline-offset: 2px; }
-      .estacao-btn .e-icone { flex: none; width: 46px; height: 46px; border-radius: 50%;
+      .estacao-btn .e-icone { flex: none; width: 36px; height: 36px; border-radius: 50%;
         display: grid; place-items: center; color: #fff;
         background: radial-gradient(circle at 32% 26%, #6a717c, #33373f 55%, #17191e);
         border: 2px solid #0a0b0d; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
-      .estacao-btn .e-icone svg { width: 20px; height: 20px; fill: currentColor; }
+      .estacao-btn .e-icone svg { width: 16px; height: 16px; fill: currentColor; }
       .estacao-btn .e-icone .icone-play { transform: translateX(1.6px); }
       .estacao-btn .e-texto { flex: 1; min-width: 0; }
-      .estacao-btn .e-nome { display: block; font-weight: 800; line-height: 1.25; }
-      .estacao-btn .e-cidade { display: block; margin-top: 2px; color: var(--t-muted);
-        font-size: .86rem; font-weight: 700; }
+      .estacao-btn .e-nome { display: block; font-weight: 800; line-height: 1.2; font-size: .96rem; }
+      .estacao-btn .e-cidade { display: block; margin-top: 1px; color: var(--t-muted);
+        font-size: .8rem; font-weight: 700; }
       .estacao-btn .e-estado { flex: none; font-size: .68rem; font-weight: 800;
         letter-spacing: .1em; color: var(--t-muted); }
       .estacao-btn.ativa { border-color: var(--t-accent); box-shadow: 0 0 0 2px var(--t-accent); }
@@ -2027,10 +1968,10 @@
       body.modo-tvbox .od-lista .od-item-titulo { font-size: 1.22rem; }
       body.modo-tvbox .od-lista .od-item-meta { font-size: 1rem; }
       body.modo-tvbox .od-lista .od-item-estado { font-size: .8rem; padding: 6px 14px; }
-      body.modo-tvbox .radio-nome { font-size: 1.8rem; }
-      body.modo-tvbox .radio-play { width: 98px; height: 98px; }
-      body.modo-tvbox .estacao-btn { padding: 18px; }
-      body.modo-tvbox .estacao-btn .e-nome { font-size: 1.18rem; }
+      body.modo-tvbox .radio-nome { font-size: 1.55rem; }
+      body.modo-tvbox .radio-play { width: 72px; height: 72px; }
+      body.modo-tvbox .estacao-btn { padding: 12px 16px; }
+      body.modo-tvbox .estacao-btn .e-nome { font-size: 1.1rem; }
       body.modo-tvbox .jogo-card { padding: 20px; }
       body.modo-tvbox .jogo-card .j-arte { width: 96px; height: 96px; }
       body.modo-tvbox .jogo-card .j-nome { font-size: 1.55rem; }
@@ -2281,17 +2222,15 @@
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
         .channel-btn .ch-selo .dot, .now .now-label .dot,
-        .ativar-som, .cover .cover-sub, .radio-selo .dot,
+        .ativar-som, .cover .cover-sub,
         .radio-status .st-dot, .bottom-nav button.tocando .nav-radio-dot,
         .radio-aparelho.tocando .radio-eq span { animation: none; }
         .radio-tela::before, .radio-tela.tocando .rt-falante, .radio-tela.tocando .rt-luz,
         .radio-tela.carregando .rt-luz, .radio-tela.carregando .rt-dial,
         .radio-tela .rt-ponteiro, .radio-tela.visivel .rt-eq span,
-        .radio-tela.tocando .rt-knob.sintonia, .radio-tela.tocando .rt-nota,
-        .radio-tela.tocando .rt-selo .dot,
         .radio-aparelho.tocando .dial-agulha { animation: none; }
-        .radio-tela, .radio-tela.visivel, .rt-cabinet { transition: none; }
-        .rt-nota { display: none; }
+        .radio-tela, .radio-tela.visivel, .rt-cabinet,
+        .rt-ponteiro, .dial-agulha { transition: none; }
         .cover, .cover.visible { transition: none; }
         .expand-btn, .remote .pbtn .key, .toast { transition: none; }
         .progress > div { transition: none; }
@@ -2422,24 +2361,18 @@
                         <div class="rt-status-linha">
                           <span class="rt-luz"></span>
                           <span class="rt-status" id="rt-status">PARADA</span>
-                          <span class="rt-selo" id="rt-selo"><span class="dot"></span><span id="rt-selo-texto">AO VIVO</span></span>
                         </div>
                       </div>
                     </div>
                     <div class="rt-dial">
                       <div class="rt-dial-escala"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
                       <span class="rt-dial-fm">FM</span><span class="rt-dial-mhz">MHz</span>
-                      <div class="rt-ponteiro"></div>
+                      <div class="rt-ponteiro" id="rt-ponteiro"></div>
                     </div>
                     <div class="rt-baixo">
                       <div class="rt-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                      <div class="rt-botoes">
-                        <div class="rt-botao"><div class="rt-knob"></div><span class="rt-botao-rotulo">VOLUME</span></div>
-                        <div class="rt-botao"><div class="rt-knob sintonia"></div><span class="rt-botao-rotulo">SINTONIA</span></div>
-                      </div>
                     </div>
                   </div>
-                  <span class="rt-nota n1">♪</span><span class="rt-nota n2">♫</span><span class="rt-nota n3">♪</span>
                 </div>
               </div>
 
@@ -2765,7 +2698,7 @@
         <div class="guide-head">
           <div>
             <h2 id="radio-title">Rádio</h2>
-            <div class="g-sub">Ao tocar em Rádio ela já começa a tocar, a TV fica muda e a tela vira um rádio antigo animado. Fechar o painel não para a rádio; pausar para a rádio e a TV ao vivo volta sozinha, com som.</div>
+            <div class="g-sub">Toque numa estação pra ouvir — a tela vira um rádio antigo animado. Fechar não para a rádio; pausar volta pra TV ao vivo, com som.</div>
           </div>
           <button class="guide-close" id="radio-close" type="button" aria-label="Fechar a rádio">✕</button>
         </div>
@@ -2779,10 +2712,9 @@
               <div class="radio-nome" id="radio-nome">Rádio Forró das Antigas</div>
               <div class="radio-cidade" id="radio-cidade">Crato/CE</div>
             </div>
-            <span class="radio-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
           </div>
           <div class="radio-dial" aria-hidden="true">
-            <span class="dial-fm">FM</span><span class="dial-agulha"></span>
+            <span class="dial-fm">FM</span><span class="dial-agulha" id="dial-agulha"></span>
           </div>
           <div class="radio-status" id="radio-status" role="status" aria-live="polite">
             <span class="st-dot" aria-hidden="true"></span><span id="radio-status-texto">PARADA</span>
@@ -2794,7 +2726,7 @@
             <div class="radio-volume">
               <label for="radio-volume">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm13.5 3a3.5 3.5 0 0 0-2-3.15v6.3a3.5 3.5 0 0 0 2-3.15zM15.5 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
-                VOLUME DA RÁDIO
+                VOLUME
                 <span class="vol-num" id="radio-volume-num">90</span>
               </label>
               <input type="range" id="radio-volume" min="0" max="100" step="1" value="90" aria-label="Volume da rádio" />
@@ -7276,12 +7208,59 @@
                      stream, não o da página da rádio)
          A primeira estação é a que toca ao abrir a Rádio.
          ============================================================ */
+      /* Estações conferidas tocando (áudio ao vivo) em
+         20/12/2026, na ordem do dial: a lista e as setas
+         do controle andam por ela e o ponteiro acompanha. */
       var ESTACOES = [
         { nome: "Rádio Forró das Antigas", cidade: "Crato/CE",
-          stream: "https://hts04.brascast.com:8366/live" }
+          stream: "https://hts04.brascast.com:8366/live" },
+        { nome: "Rádio Brega", cidade: "Brega ao vivo",
+          stream: "https://thost-painel.vox.social.br/stream/8090" },
+        { nome: "Sertaneja Pop", cidade: "Ipatinga/MG",
+          stream: "https://srv3.soundstream.com.br/listen/sertanejapop/live" },
+        { nome: "Rádio Católica", cidade: "Santa Cruz do Capibaribe/PE",
+          stream: "https://stm5.painelcast.com:7574/live" },
+        { nome: "Gospel FM 89", cidade: "Gospel ao vivo",
+          stream: "https://stream3.svrdedicado.org/8070/stream" },
+        { nome: "Rádio Canção Nova", cidade: "Cachoeira Paulista/SP",
+          stream: "https://cloud1.cdnseguro.com:20038/live" },
+        { nome: "Rádio Santíssima", cidade: "Católica ao vivo",
+          stream: "https://s18.maxcast.com.br:8703/live" },
+        /* As 12 abaixo entraram em 20/12/2026, todas conferidas
+           tocando (200 + áudio) antes de entrar. A Gaúcha só
+           transmite em HLS (.m3u8): hls:true faz tocar via
+           hls.js (carregado só quando ela é escolhida). */
+        { nome: "Rádio Gaúcha 93.7 FM", cidade: "Porto Alegre/RS", hls: true,
+          stream: "https://liverdgaupoa.rbsdirect.com.br/primary/gaucha_rbs.sdp/playlist.m3u8" },
+        { nome: "Rádio Bandeirantes 107.3 FM", cidade: "São Paulo/SP",
+          stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/RadioBandeirantesAAC.aac" },
+        { nome: "Super Rádio Tupi 96.5 FM", cidade: "Rio de Janeiro/RJ",
+          stream: "https://8923.brasilstream.com.br/stream" },
+        { nome: "Rádio Itatiaia 610 AM · 95.7 FM", cidade: "Belo Horizonte/MG",
+          stream: "https://8903.brasilstream.com.br/stream" },
+        { nome: "Rádio Jovem Pan News", cidade: "São Paulo/SP",
+          stream: "https://stream.zeno.fm/vlcraijc6yiuv" },
+        { nome: "CBN São Paulo 90.5 FM", cidade: "São Paulo/SP",
+          stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SPAAC.aac" },
+        { nome: "BandNews FM 96.9", cidade: "São Paulo/SP",
+          stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/BANDNEWSFM_SPAAC.aac" },
+        { nome: "Rádio Grenal 95.9 FM", cidade: "Porto Alegre/RS",
+          stream: "https://grenal.audiostream.com.br:20000/aac" },
+        { nome: "Antena 1 94.7 FM", cidade: "São Paulo/SP",
+          stream: "https://hd-antena1.crossradio.com.br/stream/2;" },
+        { nome: "Rádio Saudade 99.7 FM", cidade: "Santos/SP",
+          stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SAUDADE_FMAAC.aac" },
+        { nome: "Salgueiro FM 102.9", cidade: "Salgueiro/PE",
+          stream: "https://stm1.matutos.com.br:9144/stream" },
+        { nome: "Rádio Asa Branca 91.5 FM", cidade: "Salgueiro/PE",
+          stream: "https://player.srvaudio.com.br/player-ssl/10636" }
       ];
       var estacaoAtual = 0;
+      var sintoniaTimer = null, sintoniaSom = null;
       var radioAudio = $("radio-audio");
+      var radioHls = null;        /* instância do hls.js (só Gaúcha) */
+      var radioHlsScript = null;  /* carregamento do hls.js em curso */
+      var radioIgnorarErroAte = 0; /* troca de fonte não é "sem sinal" */
       var radioPrecisaRecarregar = true; /* próximo play entra no ponto ao vivo */
       var radioLoadTimer = null;
       var ICONE_PLAY = '<path class="icone-play" d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8z"/>';
@@ -7308,9 +7287,9 @@
           cidade.className = "e-cidade"; cidade.textContent = est.cidade;
           texto.appendChild(nome); texto.appendChild(cidade);
           var estado = document.createElement("span");
-          estado.className = "e-estado"; estado.textContent = "TOQUE PRA OUVIR";
+          estado.className = "e-estado"; estado.textContent = "";
           btn.appendChild(icone); btn.appendChild(texto); btn.appendChild(estado);
-          btn.addEventListener("click", function () { tocarRadio(i); });
+          btn.addEventListener("click", function () { trocarParaEstacao(i); });
           li.appendChild(btn);
           lista.appendChild(li);
         });
@@ -7334,8 +7313,14 @@
           estado === "tocando" ? "TOCANDO AGORA" :
           estado === "carregando" ? "SINTONIZANDO..." :
           estado === "pausada" ? "PAUSADA" : "PARADA";
-        $("rt-selo-texto").textContent = estado === "pausada" ? "PAUSADA" : "AO VIVO";
         $("radio-aparelho").classList.toggle("tocando", estado === "tocando");
+        $("radio-aparelho").classList.toggle("carregando", estado === "carregando");
+        /* Ponteiro do dial na posição da estação (procurando,
+           ele varre a escala pela animação de carregando). */
+        var posDial = ESTACOES.length > 1
+          ? 12 + (76 * estacaoAtual) / (ESTACOES.length - 1) : 50;
+        $("rt-ponteiro").style.left = posDial + "%";
+        $("dial-agulha").style.left = posDial + "%";
         var status = $("radio-status");
         status.className = "radio-status" + (estado === "parada" ? "" : " " + estado);
         $("radio-status-texto").textContent =
@@ -7363,7 +7348,7 @@
             ativa && estado === "tocando" ? "● TOCANDO" :
             ativa && estado === "carregando" ? "SINTONIZANDO..." :
             ativa && estado === "pausada" ? "PAUSADA" :
-            ativa && estado === "erro" ? "SEM SINAL" : "TOQUE PRA OUVIR";
+            ativa && estado === "erro" ? "SEM SINAL" : "";
         });
       }
 
@@ -7407,8 +7392,63 @@
         }
       }
 
+      /* Estação em HLS (.m3u8, hoje só a Gaúcha): o <audio> do
+         Android/WebView não toca HLS sozinho, então o hls.js
+         entra sob demanda (só quando ela é escolhida) e alimenta
+         o mesmo radioAudio — volume, status e erro seguem os
+         mesmos. Safari/iPhone toca HLS nativo, sem hls.js. */
+      function destruirHlsRadio() {
+        if (!radioHls) return;
+        var h = radioHls; radioHls = null;
+        radioIgnorarErroAte = Date.now() + 700;
+        try { h.destroy(); } catch (e) {}
+      }
+      function tocarViaHls(est, indice) {
+        var anexar = function () {
+          /* Trocou de estação (ou parou) enquanto carregava: desiste. */
+          if (!radioAtiva || estacaoAtual !== indice) return;
+          if (!window.Hls || !window.Hls.isSupported()) { erroRadio(); return; }
+          destruirHlsRadio();
+          var h = new window.Hls({ backBufferLength: 30 });
+          radioHls = h;
+          h.on(window.Hls.Events.ERROR, function (ev, dados) {
+            if (dados && dados.fatal && radioHls === h) erroRadio();
+          });
+          h.on(window.Hls.Events.MANIFEST_PARSED, function () {
+            if (radioAtiva && estacaoAtual === indice && radioHls === h) {
+              iniciarPlayRadio();
+            }
+          });
+          h.loadSource(est.stream);
+          h.attachMedia(radioAudio);
+        };
+        if (window.Hls) { anexar(); return; }
+        if (!radioHlsScript) {
+          radioHlsScript = document.createElement("script");
+          radioHlsScript.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js";
+          radioHlsScript.async = true;
+          document.head.appendChild(radioHlsScript);
+        }
+        radioHlsScript.addEventListener("load", anexar);
+        radioHlsScript.addEventListener("error", function () {
+          radioHlsScript = null;
+          if (radioAtiva && estacaoAtual === indice) erroRadio();
+        });
+      }
+      function iniciarPlayRadio() {
+        var promessa = radioAudio.play();
+        if (promessa && promessa.catch) {
+          promessa.catch(function (err) {
+            if (radioAtiva && (!err || err.name !== "AbortError")) erroRadio();
+          });
+        }
+      }
+
       function erroRadio() {
         if (!radioAtiva || radioPausada) return;
+        clearTimeout(sintoniaTimer); sintoniaTimer = null;
+        pararSomSintonia();
+        destruirHlsRadio();
         radioAtiva = false;
         radioTocando = false;
         radioNaTela = false; /* sem rádio, o vídeo volta pra tela */
@@ -7418,6 +7458,99 @@
         try { radioAudio.pause(); } catch (e) {}
         atualizarRadioUI("erro");
         restaurarSomTv(true); /* sem rádio, a TV volta a ter som */
+      }
+
+      /* Som de procurando faixa: chiado varrendo a escala
+         (filtro passa-banda subindo e descendo), baixinho e
+         acompanhando o volume da rádio — nunca acima dele.
+         Um áudio só: a estação antiga para antes dele entrar
+         e a nova só entra quando ele acaba. */
+      function pararSomSintonia() {
+        if (!sintoniaSom) return;
+        var som = sintoniaSom; sintoniaSom = null;
+        try {
+          var t = audioCtx.currentTime;
+          som.gain.gain.cancelScheduledValues(t);
+          som.gain.gain.setValueAtTime(som.gain.gain.value, t);
+          som.gain.gain.linearRampToValueAtTime(0, t + 0.09);
+          som.src.stop(t + 0.11);
+        } catch (e) { try { som.src.stop(); } catch (e2) {} }
+      }
+      function tocarSomSintonia() {
+        pararSomSintonia();
+        ligarAudio();
+        if (!audioCtx) return;
+        var comecar = function () {
+          if (audioCtx.state !== "running") return;
+          try {
+            var rate = audioCtx.sampleRate;
+            var buffer = audioCtx.createBuffer(1, rate, rate);
+            var ch = buffer.getChannelData(0);
+            for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+            var src = audioCtx.createBufferSource();
+            src.buffer = buffer; src.loop = true;
+            var filtro = audioCtx.createBiquadFilter();
+            filtro.type = "bandpass"; filtro.Q.value = 1.1;
+            var gain = audioCtx.createGain();
+            var t = audioCtx.currentTime;
+            var vol = Number($("radio-volume").value) / 100;
+            var teto = 0.011 * Math.pow(vol, 1.5); /* baixinho */
+            filtro.frequency.setValueAtTime(420, t);
+            filtro.frequency.exponentialRampToValueAtTime(2600, t + 0.42);
+            filtro.frequency.exponentialRampToValueAtTime(650, t + 0.78);
+            filtro.frequency.exponentialRampToValueAtTime(1500, t + 0.98);
+            gain.gain.setValueAtTime(0, t);
+            gain.gain.linearRampToValueAtTime(teto, t + 0.12);
+            gain.gain.setValueAtTime(teto, t + 0.72);
+            gain.gain.linearRampToValueAtTime(0, t + 1.02);
+            src.connect(filtro); filtro.connect(gain);
+            gain.connect(audioCtx.destination);
+            src.start(); src.stop(t + 1.08);
+            sintoniaSom = { src: src, gain: gain };
+            src.onended = function () {
+              if (sintoniaSom && sintoniaSom.src === src) sintoniaSom = null;
+            };
+          } catch (e) { /* sem som de sintonia, sem problema */ }
+        };
+        if (audioCtx.state === "running") comecar();
+        else if (audioCtx.resume) {
+          var pr = audioCtx.resume();
+          if (pr && pr.then) pr.then(comecar).catch(function () {});
+        }
+      }
+
+      /* Tocar numa estação da lista (ou setas ◀ ▶ no
+         controle): o ponteiro varre o dial, faz o som
+         baixinho de procurando faixa e a estação nova entra
+         em seguida. Trocar de novo no meio só muda o
+         destino — continua um áudio só. */
+      function trocarParaEstacao(indice) {
+        if (!ESTACOES[indice]) return;
+        if (indice === estacaoAtual && radioAtiva && !sintoniaTimer) {
+          tocarRadio(indice); /* já é ela: não reinicia */
+          return;
+        }
+        estacaoAtual = indice;
+        radioPrecisaRecarregar = true;
+        radioErro = false;
+        radioAtiva = true; /* TV continua muda durante a procura */
+        radioTocando = false;
+        radioNaTela = true;
+        radioPausada = false;
+        silenciarTvParaRadio();
+        clearTimeout(radioLoadTimer);
+        try { radioAudio.pause(); } catch (e) {}
+        atualizarRadioUI("carregando");
+        tocarSomSintonia();
+        clearTimeout(sintoniaTimer);
+        sintoniaTimer = setTimeout(function () {
+          sintoniaTimer = null;
+          if (radioAtiva) tocarRadio(estacaoAtual);
+        }, 780);
+      }
+      function mudarEstacao(delta) {
+        var total = ESTACOES.length;
+        trocarParaEstacao(((estacaoAtual + delta) % total + total) % total);
       }
 
       function tocarRadio(indice) {
@@ -7442,10 +7575,17 @@
         if (estavaOnDemand) sintonizar("silencioso"); /* grade ao vivo, muda, atrás do rádio */
         atualizarRadioUI("carregando");
         var est = ESTACOES[estacaoAtual];
+        var aguardandoHls = false;
         if (radioPrecisaRecarregar || radioAudio.src !== est.stream) {
-          radioAudio.src = est.stream;
-          radioAudio.load(); /* recarrega pra entrar no ponto ao vivo */
           radioPrecisaRecarregar = false;
+          destruirHlsRadio(); /* fonte antiga sai antes da nova */
+          if (est.hls && !radioAudio.canPlayType("application/vnd.apple.mpegurl")) {
+            aguardandoHls = true; /* o play vem no MANIFEST_PARSED */
+            tocarViaHls(est, estacaoAtual);
+          } else {
+            radioAudio.src = est.stream;
+            radioAudio.load(); /* recarrega pra entrar no ponto ao vivo */
+          }
         }
         radioAudio.volume = Number($("radio-volume").value) / 100;
         clearTimeout(radioLoadTimer);
@@ -7462,12 +7602,7 @@
             navigator.mediaSession.setActionHandler("stop", function () { pararRadio(true, true); });
           } catch (e) {}
         }
-        var promessa = radioAudio.play();
-        if (promessa && promessa.catch) {
-          promessa.catch(function (err) {
-            if (radioAtiva && (!err || err.name !== "AbortError")) erroRadio();
-          });
-        }
+        if (!aguardandoHls) iniciarPlayRadio();
       }
 
       /* Pausar/parar pelo painel: a rádio para de verdade, o rádio
@@ -7491,7 +7626,10 @@
         radioPausada = false;
         radioNaTela = false; /* o vídeo da TV volta pra tela */
         clearTimeout(radioLoadTimer);
+        clearTimeout(sintoniaTimer); sintoniaTimer = null;
+        pararSomSintonia();
         try { radioAudio.pause(); } catch (e) {}
+        destruirHlsRadio(); /* para de baixar o HLS; próximo play entra ao vivo */
         radioPrecisaRecarregar = true;
         atualizarRadioUI(radioErro ? "erro" : "parada");
         if (restaurar) {
@@ -7503,6 +7641,7 @@
 
       radioAudio.addEventListener("playing", function () {
         if (!radioAtiva || radioPausada) return;
+        pararSomSintonia(); /* achou a faixa: o chiado sai */
         radioTocando = true;
         radioErro = false;
         clearTimeout(radioLoadTimer);
@@ -7517,7 +7656,10 @@
           if (radioAtiva && !radioTocando) erroRadio();
         }, 20000);
       });
-      radioAudio.addEventListener("error", function () { erroRadio(); });
+      radioAudio.addEventListener("error", function () {
+        if (Date.now() < radioIgnorarErroAte) return; /* troca de fonte */
+        erroRadio();
+      });
 
       $("radio-play").addEventListener("click", function () {
         if (radioAtiva && !radioPausada) {
@@ -7601,7 +7743,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T05:10:00";
+      var NOSTAL_VERSAO = "2026-12-20T06:05:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -10251,6 +10393,28 @@
           if (atual && atual.id === "ativar-som" &&
               atual.classList.contains("hidden")) {
             focarTv(focoInicialTv());
+          }
+          /* Painel da Rádio: ◀ ▶ troca de estação (com o som
+             baixinho de procurando faixa); ▲ ▼ anda pela lista
+             e o OK escolhe. Com o foco no volume, ◀ ▶ ajusta
+             o volume da rádio. */
+          var folhaRadio = folhaAbertaTv();
+          if (seta[0] && folhaRadio && folhaRadio.id === "radio-backdrop") {
+            if (atual && atual.id === "radio-volume") {
+              var volRadio = Math.max(0, Math.min(100,
+                Number(atual.value) + seta[0] * 5));
+              atual.value = String(volRadio);
+              atual.dispatchEvent(new Event("input", { bubbles: true }));
+            } else {
+              var focoNaLista = atual && atual.classList &&
+                atual.classList.contains("estacao-btn");
+              mudarEstacao(seta[0]);
+              if (focoNaLista) {
+                focarTv(document.querySelector(
+                  '.estacao-btn[data-estacao="' + estacaoAtual + '"]'));
+              }
+            }
+            return;
           }
           moverFocoTv(seta[0], seta[1]);
           return;
