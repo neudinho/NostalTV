@@ -3092,7 +3092,7 @@
           </div>
           <div class="temas-bloco atualizacoes-bloco">
             <div class="c-nome">Atualizações</div>
-            <div class="c-desc"><span id="versao-atual">Versão atual: 19/12/2026</span>. Procure pra ver se já saiu uma versão nova do app; se tiver, é só apertar em Atualizar agora.</div>
+            <div class="c-desc"><span id="versao-atual">Versão atual: 19/12/2026</span>. A página se atualiza sozinha ao abrir. Use Procurar atualizações pra ver se saiu uma versão nova do aplicativo; se tiver, é só apertar em Atualizar agora.</div>
             <div class="atualizacoes-acoes">
               <button class="rbtn" id="btn-procurar-atualizacao" type="button">Procurar atualizações</button>
               <button class="rbtn destaque" id="btn-atualizar-agora" type="button" hidden>Atualizar agora</button>
@@ -6796,7 +6796,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T00:30:00";
+      var NOSTAL_VERSAO = "2026-12-20T00:45:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -6830,18 +6830,71 @@
         el.textContent = texto;
         el.classList.toggle("nova", !!ehNova);
       }
+      var chegouAtualizando = false;
       (function mostrarVersaoAtual() {
         $("versao-atual").textContent =
           "Versão atual: " + formatarVersao(NOSTAL_VERSAO);
-        /* Chegou aqui pelo "Atualizar agora": limpa o parâmetro
-           de cache do endereço, pra ele não ficar na URL. */
+        /* Chegou aqui pelo "Atualizar agora" (ou pela atualização
+           automática abaixo): limpa o parâmetro de cache do
+           endereço, pra ele não ficar na URL. */
         try {
           var u = new URL(window.location.href);
           if (u.searchParams.has("atualizar")) {
+            chegouAtualizando = true;
             u.searchParams.delete("atualizar");
             window.history.replaceState(null, "", u.toString());
           }
         } catch (e) {}
+      })();
+
+      /* ---------- atualização automática da página ao abrir ----------
+         Fechar e abrir de novo já pega a versão nova, sem precisar
+         ir em Procurar atualizações (esse botão fica pro aviso do
+         aplicativo/APK, e como caminho manual pra aplicar).
+         Ao carregar, busca a própria página sem cache e compara o
+         marcador NOSTAL_VERSAO: se o publicado for mais novo,
+         recarrega uma vez pegando a página nova, sem o cache
+         velho. A conferência começa já na abertura, pra recarregar
+         ainda no chiado/sintonizando, antes de a TV firmar — e os
+         canais são sincronizados pelo relógio, então volta no
+         ponto certo. Se já estiver na última versão, nada
+         acontece. Trava anti-loop: só tenta uma vez por versão
+         nesta abertura (sessionStorage) e nunca de novo numa
+         página que já chegou pelo recarregamento de atualização —
+         se o cache entregar a página velha outra vez, a TV segue
+         nela em vez de ficar recarregando sem parar. */
+      (function atualizarPaginaAoAbrir() {
+        if (chegouAtualizando) return;
+        if (window.location.protocol !== "http:" &&
+            window.location.protocol !== "https:") return;
+        var chave = "nostal-auto-atualizou-para";
+        var jaTentou = null;
+        try { jaTentou = window.sessionStorage.getItem(chave); } catch (e) {}
+        var opcoes = { cache: "no-store", credentials: "same-origin" };
+        var controlador = null, timer = null;
+        if (window.AbortController) {
+          controlador = new AbortController();
+          opcoes.signal = controlador.signal;
+          timer = setTimeout(function () { controlador.abort(); }, 15000);
+        }
+        fetch(urlSemCache(), opcoes).then(function (resp) {
+          if (!resp.ok) throw new Error("http " + resp.status);
+          return resp.text();
+        }).then(function (html) {
+          /* Só confia se a resposta for a página do app mesmo. */
+          if (html.indexOf('id="config-backdrop"') === -1) return;
+          var m = /NOSTAL_VERSAO\s*=\s*"([^"]+)"/.exec(html);
+          var versaoNova = m ? m[1] : null;
+          if (!versaoNova || versaoNova <= NOSTAL_VERSAO) return;
+          if (jaTentou === versaoNova) return;
+          try { window.sessionStorage.setItem(chave, versaoNova); } catch (e) {}
+          window.location.replace(urlSemCache());
+        }).catch(function () {
+          /* Sem internet ou erro na busca: silêncio, a TV segue
+             normal na versão que já abriu. */
+        }).then(function () {
+          clearTimeout(timer);
+        });
       })();
 
       /* ---------- atualização do APK (aplicativo) ----------
@@ -8960,9 +9013,10 @@
            grade (não vai pro expandir/vídeo) e ▶ trava na borda.
            Sair da grade pra barra de baixo (Início/Jogos/
            Canais/Rádio/Configurações) é SÓ apertando ▼ a partir
-           do último item da grade. Do menu, ▲ volta pra grade
-           (último item dela) — menos no Início: do Início, ▲
-           sobe pra tela da TV (botão expandir). */
+           do último item da grade. Do menu, ▲ sobe pra tela da
+           TV (botão expandir) a partir de Início, Jogos e
+           Canais; de Rádio e Configurações, ▲ volta pra grade
+           (último item dela). */
         var folhaZona = folhaAbertaTv();
         if (folhaZona && folhaZona.contains(atual)) {
           cands = cands.filter(function (el) {
@@ -8970,10 +9024,11 @@
           });
         } else if (!estaExpandido() && dy < 0 && atual.closest &&
                    atual.closest(".bottom-nav")) {
-          /* Início + ▲: sobe pra tela da TV (botão expandir).
-             É o único caminho do menu pra tela: dos outros
-             itens, ▲ volta pra grade (abaixo). */
-          if (atual.id === "nav-inicio") {
+          /* Início, Jogos ou Canais + ▲: sobe pra tela da TV
+             (botão expandir). De Rádio e Configurações, ▲
+             volta pra grade (abaixo). */
+          if (atual.id === "nav-inicio" || atual.id === "nav-jogos" ||
+              atual.id === "nav-canais") {
             mostrarExpandir(6000);
             if (focarTv($("btn-expand"))) return $("btn-expand");
             return atual;
@@ -9045,7 +9100,7 @@
             if (vizinho) { focarTv(vizinho); return vizinho; }
             /* ◀ na grade não sai pra tela da TV: trava. Pra
                chegar no expandir, desce até a barra de baixo,
-               vai até o Início e aperta ▲. */
+               vai até Início, Jogos ou Canais e aperta ▲. */
             return atual;
           }
         }
