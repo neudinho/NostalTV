@@ -111,7 +111,7 @@
          as barras (e as laterais do quadro 16:9), sem distorcer.
          Vale igual pra todos os canais; a tela corta o excesso. */
       #player-slot { transform: scale(1.3334); transform-origin: center center; }
-      /* Um player persistente por canal (CH 01–CH 07) + um dos
+      /* Um player persistente por canal (CH 01–CH 07, CH 18–CH 20) + um dos
          Documentários, cada um na sua caixinha dentro do
          #player-slot: só a do canal atual fica visível; as
          outras ficam escondidas (visibility, nunca opacity/
@@ -614,7 +614,7 @@
         border: 2px dashed rgba(217,154,62,.75);
         box-shadow: 0 10px 26px rgba(90,52,16,.14); }
       .now .now-label { display: flex; align-items: center; gap: 8px; white-space: nowrap;
-        font-size: clamp(.68rem, 3.1vw, .8rem); font-weight: 800; letter-spacing: .1em; color: var(--red-dark); }
+        font-size: clamp(.58rem, 2.75vw, .8rem); font-weight: 800; letter-spacing: .05em; color: var(--red-dark); }
       .now .now-label .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30;
         box-shadow: 0 0 9px #ff3b30; animation: pulse 1.6s infinite; flex: none; }
       /* Nome comprido (CH 09 RUNTIME AÇÃO, CH 10 CLASSIQUE TV,
@@ -638,18 +638,16 @@
       .now .now-actions .rbtn { flex: 1 1 160px; }
 
       /* Cards dos canais AO VIVO */
-      /* 13 cards (Chaves, Chapolin, Mr. Bean, SBT, Runtime
+      /* 16 cards (Chaves, Chapolin, Mr. Bean, SBT, Runtime
          Ação, Classique TV, TV Padre Cícero, Xtreme TV, Cine
          Espanto, Cine Comédia, Runtime Romance, Runtime
-         Família e Runtime Crime): no celular/TV Box fileiras
-         de 2, com o último card largo embaixo; em tela larga
-         7 por fileira (7 + 6), com letras um pouco menores
-         pra caber. */
+         Família, Runtime Crime, Os Trapalhões, Escolinha
+         do Golias e Caverna do Dragão): no celular/TV Box
+         fileiras de 2; em tela larga 5 por fileira, com
+         letras um pouco menores pra caber. */
       .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
-      .channels .channel-btn:last-child { grid-column: span 2; aspect-ratio: 2.06 / 1.02; }
       @media (min-width: 720px) {
-        .channels { grid-template-columns: repeat(7, 1fr); }
-        body:not(.modo-tvbox) .channels .channel-btn:last-child { grid-column: auto; aspect-ratio: 1 / 1.02; }
+        .channels { grid-template-columns: repeat(5, 1fr); }
         .channels .channel-btn .ch-name { font-size: clamp(.6rem, 1.45vw, .92rem); }
         .channels .channel-btn .ch-live { font-size: clamp(.5rem, 1.25vw, .72rem); }
         .channels .channel-btn .ch-state { font-size: clamp(.34rem, .85vw, .5rem); }
@@ -659,7 +657,8 @@
            pra não cortar. */
         body:not(.modo-tvbox) .channel-btn.padrecicero .ch-name,
         body:not(.modo-tvbox) .channel-btn.cineespanto .ch-name,
-        body:not(.modo-tvbox) .channel-btn.cinecomedia .ch-name {
+        body:not(.modo-tvbox) .channel-btn.cinecomedia .ch-name,
+        body:not(.modo-tvbox) .channel-btn.trapalhoes .ch-name {
           font-size: clamp(.46rem, 1vw, .68rem); }
       }
       .channel-btn {
@@ -695,6 +694,12 @@
       .channel-btn.familia { border: 4px solid #2fd4c4; background: #04252b; }
       /* Runtime Crime: azul-noite de filme policial. */
       .channel-btn.crime { border: 4px solid #4da3ff; background: #050b1c; }
+      /* Os Trapalhões: roxo de palco com amarelo de comédia. */
+      .channel-btn.trapalhoes { border: 4px solid #ffd60a; background: #2a0a4a; }
+      /* Escolinha do Golias: verde de lousa com giz creme. */
+      .channel-btn.golias { border: 4px solid #fff3d6; background: #07332b; }
+      /* Caverna do Dragão: índigo de caverna com laranja de fogo. */
+      .channel-btn.caverna { border: 4px solid #ff8a00; background: #160a33; }
       .channel-btn.runtime .ch-arte {
         background:
           radial-gradient(circle at 16% 26%, rgba(255,194,28,.9) 0 6px, transparent 7px),
@@ -796,6 +801,45 @@
           linear-gradient(155deg, #10275c 0%, #050b1c 58%, #02040d 100%); }
       .channel-btn.crime .ch-arte .ch-letras { color: #a8d4ff;
         text-shadow: 0 4px 0 rgba(2,4,13,.9), 0 0 22px rgba(77,163,255,.65); }
+      /* Arte do card dos Trapalhões: OT amarelo sobre roxo de
+         palco, com confetes coloridos atrás das letras — sem
+         imagem externa, igual aos outros. */
+      .channel-btn.trapalhoes .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(255,214,10,.35) 0 44px, transparent 76px),
+          radial-gradient(circle at 16% 22%, rgba(255,59,48,.95) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(53,199,89,.95) 0 7px, transparent 8px),
+          radial-gradient(circle at 74% 44%, rgba(53,182,255,.9) 0 5px, transparent 6px),
+          radial-gradient(circle at 26% 46%, rgba(255,92,138,.9) 0 5px, transparent 6px),
+          linear-gradient(155deg, #4a148c 0%, #2a0a4a 58%, #150424 100%); }
+      .channel-btn.trapalhoes .ch-arte .ch-letras { color: #ffd60a;
+        text-shadow: 0 4px 0 rgba(21,4,36,.9), 0 0 22px rgba(255,214,10,.6); }
+      /* Arte do card da Escolinha do Golias: EG cor de giz
+         sobre lousa verde, com poeira de giz colorida atrás
+         das letras — sem imagem externa, igual aos outros. */
+      .channel-btn.golias .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(255,243,214,.32) 0 44px, transparent 76px),
+          radial-gradient(circle at 16% 22%, rgba(255,255,255,.95) 0 5px, transparent 6px),
+          radial-gradient(circle at 84% 18%, rgba(255,214,10,.95) 0 6px, transparent 7px),
+          radial-gradient(circle at 74% 44%, rgba(255,143,171,.9) 0 5px, transparent 6px),
+          radial-gradient(circle at 26% 46%, rgba(125,255,154,.9) 0 5px, transparent 6px),
+          linear-gradient(155deg, #0d5c4a 0%, #07332b 58%, #031a15 100%); }
+      .channel-btn.golias .ch-arte .ch-letras { color: #ffe9a8;
+        text-shadow: 0 4px 0 rgba(3,26,21,.9), 0 0 22px rgba(255,243,214,.55); }
+      /* Arte do card da Caverna do Dragão: CD laranja-fogo sobre
+         índigo de caverna, com o clarão do portal e brasas atrás
+         das letras — sem imagem externa, igual aos outros. */
+      .channel-btn.caverna .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(255,138,0,.42) 0 44px, transparent 78px),
+          radial-gradient(circle at 16% 22%, rgba(255,214,10,.95) 0 5px, transparent 6px),
+          radial-gradient(circle at 84% 18%, rgba(255,77,46,.95) 0 6px, transparent 7px),
+          radial-gradient(circle at 74% 44%, rgba(255,176,32,.9) 0 5px, transparent 6px),
+          radial-gradient(circle at 26% 46%, rgba(168,212,255,.85) 0 4px, transparent 5px),
+          linear-gradient(155deg, #2c1660 0%, #160a33 58%, #0a0419 100%); }
+      .channel-btn.caverna .ch-arte .ch-letras { color: #ffb020;
+        text-shadow: 0 4px 0 rgba(10,4,25,.9), 0 0 22px rgba(255,138,0,.65); }
       /* Arte do card do SBT: letras grandes sobre o azul da
          emissora, com faixas coloridas — sem imagem externa. */
       .channel-btn .ch-arte { position: absolute; inset: 0; z-index: 1;
@@ -845,6 +889,12 @@
         background: linear-gradient(180deg, transparent, rgba(4,37,43,.9) 45%, #021418); }
       .channel-btn.crime .ch-band {
         background: linear-gradient(180deg, transparent, rgba(5,11,28,.9) 45%, #02040d); }
+      .channel-btn.trapalhoes .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(42,10,74,.9) 45%, #150424); }
+      .channel-btn.golias .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(7,51,43,.9) 45%, #031a15); }
+      .channel-btn.caverna .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(22,10,51,.9) 45%, #0a0419); }
       .channel-btn .ch-name { display: block; font-weight: 800; line-height: 1;
         font-size: clamp(.82rem, 4.3vw, 2rem); color: var(--yellow); white-space: nowrap;
         -webkit-text-stroke: 1.5px rgba(61,36,16,.85);
@@ -2878,6 +2928,33 @@
                 <span class="ch-state" id="estado-crime">TOQUE PRA ASSISTIR</span>
               </span>
             </button>
+            <button class="channel-btn trapalhoes" id="canal-trapalhoes" type="button" aria-label="Canal Os Trapalhões ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">OT</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">OS TRAPALHÕES</span>
+                <span class="ch-live">AO VIVO</span>
+                <span class="ch-state" id="estado-trapalhoes">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn golias" id="canal-golias" type="button" aria-label="Canal Escolinha do Golias ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">EG</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">ESCOLINHA</span>
+                <span class="ch-live">DO GOLIAS AO VIVO</span>
+                <span class="ch-state" id="estado-golias">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn caverna" id="canal-caverna" type="button" aria-label="Canal Caverna do Dragão ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">CD</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">CAVERNA</span>
+                <span class="ch-live">DO DRAGÃO AO VIVO</span>
+                <span class="ch-state" id="estado-caverna">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
           </section>
 
           <button class="ondemand-card" id="btn-ondemand" type="button"
@@ -3359,7 +3436,7 @@
           </div>
           <div class="temas-bloco atualizacoes-bloco">
             <div class="c-nome">Atualizações</div>
-            <div class="c-desc"><span id="versao-atual">Versão atual: 19/12/2026</span>. A página se atualiza sozinha ao abrir. Use Procurar atualizações pra ver se saiu uma versão nova do aplicativo; se tiver, é só apertar em Atualizar agora.</div>
+            <div class="c-desc"><span id="versao-atual">Versão atual: 21/12/2026</span>. A página se atualiza sozinha ao abrir. Use Procurar atualizações pra ver se saiu uma versão nova do aplicativo; se tiver, é só apertar em Atualizar agora.</div>
             <div class="atualizacoes-acoes">
               <button class="rbtn" id="btn-procurar-atualizacao" type="button">Procurar atualizações</button>
               <button class="rbtn destaque" id="btn-atualizar-agora" type="button" hidden>Atualizar agora</button>
@@ -3914,6 +3991,478 @@
         { titulo: "Filmes de crime 24h", id: "runtime-crime-live", duracao: 0 }
       ];
 
+      /* ============================================================
+         CH 18 OS TRAPALHÕES AO VIVO — grade sincronizada pelo
+         relógio, igual Chaves/Chapolin/Mr. Bean: todo mundo cai
+         no mesmo ponto do quadro.
+         Os 334 quadros da playlist "Os Trapalhões"
+         (PL3V84Qmdq4sep4zo1IxuIYzHA8f9dGizb), na ordem da
+         playlist. A playlist anuncia 714 vídeos, mas só 489
+         estão visíveis (o resto está indisponível/oculto);
+         dos visíveis, os repetidos entraram uma vez só e 12
+         que bloqueiam a incorporação ficaram fora. Loop de
+         122582s (34h03m02s) repetindo sem parar. Tem card na
+         tela inicial e entra na lista Canais, no Guia e no
+         CANAL +/− depois do CH 17.
+         ============================================================ */
+      var PROGRAMAS_TRAPALHOES = [
+        { titulo: "Os Trapalhões - \"Quartel da SUAT: A Aposta\" (primeira versão)", id: "AUbeetIGhQU", duracao: 639 },
+        { titulo: "Os Trapalhões - \"O Bingo\"", id: "D7LNnId6Xs0", duracao: 424 },
+        { titulo: "Os Trapalhões - DIDI Ameaçado", id: "j0SczkPdtfI", duracao: 553 },
+        { titulo: "Os Trapalhões - \"Didi, O Marido da Mulher Maravilha\"", id: "QEA_FT49_4A", duracao: 707 },
+        { titulo: "OS TRAPALHOES   Parte 21", id: "lrbJTqvBV9U", duracao: 538 },
+        { titulo: "Os Trapalhões - \"A Escola da S.U.A.T.\"", id: "43rC1gqsiLI", duracao: 897 },
+        { titulo: "Os Trapalhoes - The Power of Water", id: "NndgvN1U-IM", duracao: 525 },
+        { titulo: "Os Trapalhões - \"Shogay\"", id: "QUTlnGqevgQ", duracao: 499 },
+        { titulo: "Os Trapalhões", id: "2W9sO3I8CPc", duracao: 361 },
+        { titulo: "OS TRAPALHOES   Parte 39", id: "dXmoKRaitVc", duracao: 546 },
+        { titulo: "the bunglers cause confusion at the hospital", id: "TjzYYmWUjnE", duracao: 814 },
+        { titulo: "Os Trapalhões - The Clumsy Cobblers", id: "dtqkCfyY-S8", duracao: 498 },
+        { titulo: "OS TRAPALHOES - O ROUBO AO COFRE.mpg", id: "K9AapmA6b9Y", duracao: 316 },
+        { titulo: "Os Trapalhões - \"Avacalhando o Desfile de Modas\"", id: "GSkKpTf8PS4", duracao: 562 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi perturba seu sogro e quase se dá mal", id: "DbsgStgOZPY", duracao: 415 },
+        { titulo: "Os Trapalhões - \"Esculhambando a Lua-de-Mel\"", id: "7cx-5qVgeUY", duracao: 328 },
+        { titulo: "Os Trapalhões - Didi curioso se dando mal (FINALMENTE!)", id: "jtEaZqbVS88", duracao: 588 },
+        { titulo: "The Clumsy Ones - Didi in Jail", id: "XyVPH8R5MmM", duracao: 554 },
+        { titulo: "Os Trapalhões - \"O Dono da Companhia\"", id: "lHjZ1x_Z29Q", duracao: 463 },
+        { titulo: "Os Trapalhões - \"Quinhentos Cruzeiros\"", id: "wme0C9hcfLo", duracao: 483 },
+        { titulo: "Os Trapalhões em Acapulco (RARIDADE)", id: "EkYmUoAyDUQ", duracao: 556 },
+        { titulo: "Os Trapalhões - Super Heróis fazendo compras", id: "FYuQhHxbGUE", duracao: 491 },
+        { titulo: "Os Trapalhões - Super-Homem", id: "EFHJlQcAiUY", duracao: 315 },
+        { titulo: "Alcione Mazzeo, Iran Lima e Os Trapalhões", id: "BkZgavm3WJU", duracao: 692 },
+        { titulo: "Brazilian Planet Of The Apes - Part 3 -  ( Os Trapalhões no Planalto dos Macacos )", id: "NdztLkvB1As", duracao: 659 },
+        { titulo: "Os Trapalhões - \"Restaurante Top Less\" (imagem bem melhor)", id: "Q-sdNPF6fbI", duracao: 345 },
+        { titulo: "os trapalhoes  - parodias musicais.", id: "xVqizOou_o8", duracao: 696 },
+        { titulo: "Os Trapalhões: Didi, his girlfriend, and his father-in-law", id: "KkvpoY7XffQ", duracao: 452 },
+        { titulo: "Os Trapalhões - \"O Descobrimento do Brasil\"", id: "9OcWK-uuGic", duracao: 568 },
+        { titulo: "Os Trapalhões - \"Sinceridade?\"", id: "by37oO9gJi4", duracao: 324 },
+        { titulo: "Os Trapalhões - Mussum the tough boss", id: "FtYX69-w-qI", duracao: 480 },
+        { titulo: "Os Trapalhões - Na Praia", id: "igiLB9TOzdg", duracao: 438 },
+        { titulo: "Os Trapalhoes - Os Tecnicos de TV", id: "jRLrCXyAZjE", duracao: 594 },
+        { titulo: "OS TRAPALHOES   Parte 79", id: "aZJlfZc79fo", duracao: 549 },
+        { titulo: "The Trapalhões: Didi's Bar and the Bullies", id: "WEuOP6rxg4I", duracao: 412 },
+        { titulo: "THE TRAPALHÕES Part 33", id: "N6fl2mot9oQ", duracao: 503 },
+        { titulo: "Os Trapalhões - \"Recepção a Napoleão\"", id: "IzoOzkc0D8Q", duracao: 483 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Os trapalhões vão pegar a chave do Jipe na casa do comandante", id: "j06GjlZHI24", duracao: 441 },
+        { titulo: "OS TRAPALHOES - DIDI E DEDÉ PINTORES.mpg", id: "Rp48NGDTUzo", duracao: 678 },
+        { titulo: "OS TRAPALHOES Part 7", id: "lRb_c8HNQlo", duracao: 560 },
+        { titulo: "Os Trapalhões - Volume 01 - Part 06", id: "8CYXrRv8kQo", duracao: 1232 },
+        { titulo: "Os Trapalhoes - Quartel", id: "QFkEP_BQWlI", duracao: 565 },
+        { titulo: "Os Trapalhões: Didi waiting for the doctor", id: "YswyrwcEAqg", duracao: 125 },
+        { titulo: "Os Trapalhões - Volume 01 - Parte 08", id: "pZOY-Z64OTw", duracao: 345 },
+        { titulo: "THE TRAPALHÕES Part 12", id: "Fqd8CzLZ08g", duracao: 525 },
+        { titulo: "The Clumsy Ones - Child in Lap", id: "D-D_K2_RZSo", duracao: 542 },
+        { titulo: "OS TRAPALHOES Part 29", id: "OPEE53kdIN8", duracao: 408 },
+        { titulo: "The Trapalhões Part 59", id: "RTgqAtDhrZs", duracao: 501 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi passeia com o caranguejo de estimação. Part: Rogério Cardoso", id: "2HnXmj0EkSI", duracao: 121 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Chico Tapioca dá um tapa em quem falar: \" Me dá uma mão\".", id: "VbWJzM--yRg", duracao: 275 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi é assaltado e engana o bandido by *Hemerson Santos*", id: "wcwxAI_JYXg", duracao: 203 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi faz matador beber whisky até cair duro no chão", id: "jt3UkYnfT08", duracao: 183 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi atura valentões", id: "5wBC6e_24OU", duracao: 379 },
+        { titulo: "[Trapalhões na TV] Os mosqueteiros Didi e Dedé disputam a mão de uma linda dama.", id: "LD39K-inMgU", duracao: 578 },
+        { titulo: "Os Trapalhões: The Trunk", id: "HLfS8K860bc", duracao: 584 },
+        { titulo: "[Trapalhões na TV] Didi se mete em briga de marido e mulher", id: "IbN51akQe_Y", duracao: 403 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Disputa musical entre Wanderley Cardoso e Didi Hemerson Santos", id: "aJBbUbFs1fQ", duracao: 597 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi muda de personalidade a cada paulada que toma na cabeça", id: "8FRXqcI_jqA", duracao: 393 },
+        { titulo: "os trapalhoes zacarias e didi malucos", id: "BlIMATcT9-0", duracao: 354 },
+        { titulo: "Os Trapalhões - O menor abandonado", id: "N0-Ya-_oW2I", duracao: 458 },
+        { titulo: "Os Trapalhões - The meat thief", id: "JpVx5veYvug", duracao: 258 },
+        { titulo: "Os Trapalhões - \"Na Concentração do Vasco\" (com Roberto e Dirceu)", id: "GsOTNEAUx8w", duracao: 507 },
+        { titulo: "Os Trapalhões - A titia", id: "_cPX_iMXB_4", duracao: 654 },
+        { titulo: "MUSSUM ARMANDO UMA PINDURETA", id: "2NhvnXsCkJ8", duracao: 274 },
+        { titulo: "Os Trapalhões - Conselhos Medicos", id: "MIYgVdACLtc", duracao: 97 },
+        { titulo: "Mussum vai para igreja do Pastor Trapalhão", id: "I-MHG88grZM", duracao: 119 },
+        { titulo: "THE TRAPALHÕES - Nheco Nheco Pum (hilarious)", id: "PUtPbkUSyEY", duracao: 412 },
+        { titulo: "OS TRAPALHOES  Didi na cadeira eletrica", id: "w1wqAh6YgHo", duracao: 116 },
+        { titulo: "Os Trapalhões - Sem mulheres no quartel", id: "mRYgeU2-RsE", duracao: 770 },
+        { titulo: "Os Trapalhões - O coitadinho", id: "6C1d8EFtDJE", duracao: 693 },
+        { titulo: "Trapalhoes na Cozinha Didi e Mussum", id: "sdJwCHzf-2Q", duracao: 313 },
+        { titulo: "Os Trapalhões - Sátira ao \"Planeta dos Homens\"", id: "LXf5rJvgTho", duracao: 226 },
+        { titulo: "OS TRAPALHOES - RARIDADE - DIDI E O GAGO.mpg", id: "OLeFLE97b6A", duracao: 269 },
+        { titulo: "Os Trapalhões - A Orquestra Atrapalhada", id: "RWWgeTcXZRE", duracao: 271 },
+        { titulo: "Os Trapalhões - The Pharmacy - 1980s", id: "2I9j69vYXgI", duracao: 133 },
+        { titulo: "Os Trapalhões - O cobrador de aluguel e as falsas vovós (HD)", id: "XgFZrf9a_nI", duracao: 526 },
+        { titulo: "Os Trapalhões - Didi Catatonic", id: "cNvmkfG8V9A", duracao: 393 },
+        { titulo: "Os Trapalhões - \"O Garoto que Nunca Saiu do Quarto\" - Clássico", id: "9iGnE8tVu58", duracao: 569 },
+        { titulo: "Os Trapalhões   Mussum e a Máquina que adivinha", id: "ui0oGj7J2ag", duracao: 193 },
+        { titulo: "Os Trapalhões - Super Heróis", id: "4V8AKRI95DU", duracao: 642 },
+        { titulo: "Os Trapalhões - \"O Ajudante do Costureiro\"", id: "gXLaHRTSdAw", duracao: 749 },
+        { titulo: "Os Trapalhões - A lata de cerveja", id: "TvrfpsiG8Co", duracao: 48 },
+        { titulo: "Os Trapalhões - Uma empurradinha", id: "Y09bCu3sIXY", duracao: 112 },
+        { titulo: "Os Trapalhões - Lições para não ser assaltado", id: "d6FqGq2knzs", duracao: 330 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi procura emprego nos Classificados para a esposa", id: "OPbHbyZOla4", duracao: 146 },
+        { titulo: "Os Trapalhões - O telefone do pensamento quebrado", id: "Anop4nBAGq8", duracao: 532 },
+        { titulo: "Os Trapalhões - Didi grávido", id: "aPOSzNvV7EU", duracao: 233 },
+        { titulo: "Os Trapalhões - Aparício and the Sunday Paper", id: "pmWt9WYwZtQ", duracao: 152 },
+        { titulo: "Os Trapalhões - Costinha, Didi, Dedé e Tião Macalé juntos!", id: "v7Th0br2KUQ", duracao: 223 },
+        { titulo: "Os Trapalhões - \"Os Loucos Recuperados\"", id: "Id0X4XjjM40", duracao: 209 },
+        { titulo: "Os Trapalhões - \"Cabral & Gonzaguinha\"", id: "fYZD2N5ZmzI", duracao: 259 },
+        { titulo: "Os Trapalhões - Didi e o Imposto de Renda", id: "CMn7AbLpFVw", duracao: 224 },
+        { titulo: "Os Trapalhões - Estou CORTANDO SALÁRIO", id: "IkQ_n_sKeAc", duracao: 105 },
+        { titulo: "Os Trapalhões - Didi vendedor", id: "BpWYgvEpuYg", duracao: 599 },
+        { titulo: "Os Trapalhões - O baú misterioso do Didi", id: "VyyuVv6XDVQ", duracao: 536 },
+        { titulo: "Os Trapalhões - Mussum dormindo na praça", id: "h7sFbC276CY", duracao: 24 },
+        { titulo: "Os Trapalhões - Didi e Catifunda", id: "STTFYaCnkUs", duracao: 591 },
+        { titulo: "Os Trapalhões - O açougue trapalhão!", id: "wpav79dApNo", duracao: 93 },
+        { titulo: "Os Trapalhões - Exame de sangue do Dedé", id: "bmVJPuO1Vf0", duracao: 258 },
+        { titulo: "OS TRAPALHÕES   Dr  Mussum e Didi  o delay", id: "6LGcaR3-3wM", duracao: 107 },
+        { titulo: "Os Trapalhões - Didi odeia o noivo mauricinho", id: "vlRII5haEss", duracao: 711 },
+        { titulo: "Os Trapalhões - Funcionário Exemplar", id: "y5S57BzPQ7o", duracao: 565 },
+        { titulo: "Os Trapalhões - A nova minissérie brasileira Saia de Rabo", id: "ujVzXaXG4x8", duracao: 541 },
+        { titulo: "Os Trapalhões - Seguro de brinquedo", id: "b3kPHhDq6tk", duracao: 192 },
+        { titulo: "OS TRAPALHÕES   Tem bomba na casa", id: "OKzxI7jnGEo", duracao: 250 },
+        { titulo: "OS TRAPALHOES   Parte 24", id: "H3CbRwgLHzQ", duracao: 405 },
+        { titulo: "Os Trapalhões - O churrasco", id: "6PBoBNLU1Hw", duracao: 192 },
+        { titulo: "Os Trapalhões - A proposta", id: "DRh2KZZXj2M", duracao: 167 },
+        { titulo: "[Trapalhões na TV] Trapalhões param em frente ao cemitério e escutam alma penada", id: "fvqHfivg0w0", duracao: 172 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Dedé entra na jaula do gorila, mas o gorila não era o Didi", id: "V3gciHZFnHI", duracao: 147 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Índio Didi disputa a mão de Iracema com Lusitano", id: "I8YTsX96QTw", duracao: 357 },
+        { titulo: "OS TRAPALHOES - DIDI DANDO BANHO NO CACHORRO.mpg", id: "ZQkkXP8AxBs", duracao: 145 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi vai trabalhar em casa de objetos de luxo que se movem", id: "4am9A42hmsI", duracao: 244 },
+        { titulo: "[Os Trapalhões Melhores Momentos] A casa dos trapalhões explode e Didi engana a galera", id: "nIuxWo23UDQ", duracao: 249 },
+        { titulo: "Mussum e tião macalé os mestres do 71", id: "TQAKaudi_qI", duracao: 273 },
+        { titulo: "OS TRAPALHÕES COM COSTINHA.avi", id: "Gkm_br4AcfU", duracao: 174 },
+        { titulo: "Os Trapalhões - O trote no Didi", id: "Hvh8AnPOf68", duracao: 572 },
+        { titulo: "OS TRAPALHÕES - AULA DE JUDÔ", id: "KaOaDhhJv0s", duracao: 94 },
+        { titulo: "Os Trapalhões - \"A Banca de Jornal\"", id: "ZkgWYf6dLEE", duracao: 467 },
+        { titulo: "OS TRAPALHOES   Parte 92", id: "Qzz-Ee3y0XQ", duracao: 418 },
+        { titulo: "OS TRAPALHOES - ENFERMEIROS TENTANDO LEVAR HOMEM PARA AMBULANCIA.avi", id: "SdTOwlaoz9E", duracao: 399 },
+        { titulo: "Trapalhoes - Hotel & Na Praia", id: "Z6yzftvhGAg", duracao: 556 },
+        { titulo: "Os Trapalhoes   Didi o Boy do Hotel", id: "vd1NeP8jFyk", duracao: 351 },
+        { titulo: "OS TRAPALHOES - DIDI GOZANDO MUSSUM.mpg", id: "Y5y1h2WbrDA", duracao: 188 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi fala 4 frases para o resto da vida e é enforcado", id: "oPozwHKgfz8", duracao: 136 },
+        { titulo: "Os trapalhoes - Banco com cola.mpg", id: "TzRSlUBCbaI", duracao: 143 },
+        { titulo: "Os Trapalhoes - Didi Vende Tudo", id: "NiMYWoc6OZ4", duracao: 599 },
+        { titulo: "[Trapalhões na TV] Didi vende uma corda \"mágica\" ganha a grana dos outros Trapalhões", id: "V_3ADJNk39s", duracao: 545 },
+        { titulo: "OS TRAPALHOES   Parte 22", id: "r8DmuVke9zo", duracao: 344 },
+        { titulo: "[Trapalhões na TV] Q.G da S.U.A.T: Tiroteio acontecendo e os Trapalhões são chamados para averiguar", id: "LHa0bK-0zKA", duracao: 481 },
+        { titulo: "Os Trapalhões - Fiscalizando Malas (EPISÓDIO RARO)", id: "6Bg3WE72Alc", duracao: 399 },
+        { titulo: "Os Trapalhões - Dedé tenta pegar Didi com uma \"galinha princesa\" (EPISÓDIO RARO)", id: "dcu8WXfQ4nk", duracao: 691 },
+        { titulo: "Os Trapalhões - Didi e Mussum na delegacia (EPISÓDIO RARO)", id: "D9VafBgq8rQ", duracao: 667 },
+        { titulo: "Os Trapalhoes - 'Pesquisa nas Ruas'", id: "dPk84MqVWDI", duracao: 188 },
+        { titulo: "Os Trapalhões - O governo tá certis", id: "1IeI_NX2h2g", duracao: 118 },
+        { titulo: "mussum e a gravida", id: "mOZxzxgxUx4", duracao: 173 },
+        { titulo: "Mussum no ponto de ônibus", id: "wKso3xdRCE0", duracao: 158 },
+        { titulo: "Os Trapalhões - A Caixa dos Beijos 1983", id: "opmWdgHmXm4", duracao: 335 },
+        { titulo: "Os trapalhões - As namoradas dos Trapalhões", id: "LFPjulNNZT8", duracao: 224 },
+        { titulo: "OS TRAPALHOES VENDEDORES DE QUADRO", id: "wFqDBi7lIG8", duracao: 247 },
+        { titulo: "Os Trapalhões (1981) - Show de Calouros", id: "Dii4_zspX5w", duracao: 302 },
+        { titulo: "Didi e Mussum em duelo musical.mp4", id: "F0GJ7fz-Q_E", duracao: 140 },
+        { titulo: "OS TRAPALHOES - DIDI - TROCA DE CASAIS.mpg", id: "eZHcf-2UHBw", duracao: 215 },
+        { titulo: "Os Trapalhões - Gravando a novela Renascer", id: "myrUF60JE-o", duracao: 413 },
+        { titulo: "Os Trapalhões - O Grande Prêmio", id: "Rfqaz1oy9-Y", duracao: 476 },
+        { titulo: "OS TRAPALHOES   Parte 28", id: "FmQVyJRou1o", duracao: 567 },
+        { titulo: "OS TRAPALHOES - Parte 32 - YouTube.flv", id: "bXLdKzpfFmU", duracao: 565 },
+        { titulo: "Os Trapalhoes - Didi & Mussum Manequins", id: "GEsxrdNvvq0", duracao: 456 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Os tatuadores trapalhões fazem tatuagens na galera", id: "2R7NYcwS3kU", duracao: 240 },
+        { titulo: "Mussum no Bar - O melhor episódio de todos", id: "xkPWRge0mgo", duracao: 81 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi fica na expectativa da babá dá leite pro bebê", id: "Z7BLiM3jop4", duracao: 309 },
+        { titulo: "OS TRAPALHÕES -MUSSUM COM ALCIONE MAZZEO.avi", id: "TQ94GAtDKVU", duracao: 113 },
+        { titulo: "MUSSUM ENFRENTANDO PROBLEMAS DE CONVIVIS", id: "mdnpZ43Auks", duracao: 89 },
+        { titulo: "Os Trapalhoes - Mussum, é mais embaixo", id: "7zDhswrP9kc", duracao: 222 },
+        { titulo: "Trapalhões   Teoria do trabalho", id: "Q9BgXXscb6s", duracao: 362 },
+        { titulo: "[Trapalhões na TV] Os cozinheiros Didi e Mussum fazem maior bagunça na cozinha", id: "YfP4L_dVHaM", duracao: 328 },
+        { titulo: "Os Trapalhões - Mussum o Azulão", id: "_d6WWbpj-L8", duracao: 158 },
+        { titulo: "Os Trapalhões - Didi Imitando Ney Matogrosso", id: "fN0PWTNUtEk", duracao: 186 },
+        { titulo: "OS TRAPALHOES - RARIDADE - Cuidado com o doido.avi", id: "4RQ1vzQRxUo", duracao: 369 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi leva o filho no consultório do pediatra Zacarias", id: "S6V0iTFCr1s", duracao: 327 },
+        { titulo: "Trapalhoes - Os Soldados, O Sargento e o Capitao", id: "O3h6kL3I53o", duracao: 522 },
+        { titulo: "OS TRAPALHÕES - DIDI FAZ MÚSICAS PARA ROBERTO CARLOS", id: "kFmHWVAaDos", duracao: 240 },
+        { titulo: "Paródia Didi O portão Roberto Carlos", id: "vO0uWfXzMGg", duracao: 152 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi Chico Choco advinha tudo, prega peça nos outros trapalhões", id: "IJuL1s7Mw80", duracao: 249 },
+        { titulo: "[Trapalhões na TV] Didi e Zacarias reclamam do salário e pedem aumento", id: "fru0ma6C15g", duracao: 170 },
+        { titulo: "OS TRAPALHOES - DIDI COM ANÃO E GIGANTE EMIL RACHED.mpg", id: "F8fN-E9R18U", duracao: 344 },
+        { titulo: "[Trapalhões na TV] Didi engana Dedé, bebe whisky e sai sem pagar", id: "2Q2896Fm1-4", duracao: 123 },
+        { titulo: "OS TRAPALHOES - DIDI E DEDÉ DANDO UMA DE MACHAO.mpg", id: "N15m1ySl7Cc", duracao: 226 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi se finge de surdo, mudo e cego para enganar oficial", id: "9R1UxDBoRHM", duracao: 215 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Os Trapalhões praticando artes marciais", id: "dRQZ4Vl6NGQ", duracao: 112 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Todos usam o jornal do Didi, Mussum usa para suas necessidades", id: "qBOs2PL0mgI", duracao: 141 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi sai do escritório e deixa recado para os Trapalhões", id: "LgjDeYtNHus", duracao: 188 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi explica a Dedé como saber de que estado Nordestino nasceu", id: "ZfQcuglKNmw", duracao: 219 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi engana Dedé, bebe whisky e sai sem pagar", id: "Bcdk9cTGnvc", duracao: 123 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Quem for o mais inteligente come o sanduíche", id: "mSlGWy49uJE", duracao: 105 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi Super-herói", id: "9eHGReyaMbc", duracao: 314 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Mussum come todo tipo de carne na Churrascaria Rodízio", id: "nb9D9tNYah0", duracao: 98 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Mosquito africano pica as moças no restaurante", id: "HZZnFvEAycc", duracao: 142 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi consulta Mãe Bilu para tentar conquistar Isabel", id: "DqNztjHC_Xw", duracao: 160 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Mussum se estressa com grávida no ponto de ônibus", id: "5h34R5lCjE8", duracao: 173 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Forasteiro chega em restaurante desafiando todo mundo", id: "QU-EN4GgqFo", duracao: 91 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Dedé e Didi fazem piada um do outro", id: "88Vp6pN4Tec", duracao: 207 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Zacarias vai se consultar com médico Dedé", id: "OMLqBZe7T44", duracao: 117 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Dedé e namorada morrem de medo do Didi", id: "FhGuZ1kvbdI", duracao: 214 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Reinado de Mussum vai de mal a pior", id: "btc1PVwSQkM", duracao: 429 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Pintor Mussum leva modelo para casa", id: "y9pMpVK_QzI", duracao: 130 },
+        { titulo: "[Os Trapalhões Melhores Momentos] TV Pirâmide, comerciais para a novela e direção de Didi", id: "e75kQyfB0Vo", duracao: 219 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Os caçadores Dedé e Zacarias conversam com o canibal Mussum", id: "cee3LT9_9KA", duracao: 99 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi não consegue identificar quem é a mãe de cada bebê", id: "qYp0QtDJTHY", duracao: 92 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Professor Zacarovisky e Didi dão um golpe no turista", id: "bL7yqfK0dvY", duracao: 135 },
+        { titulo: "[Os Trapalhões Melhores Momentos]Guilherme Tell tenta acertar maçã, mas acerta peruca de Zacarias", id: "LRWbrwR_2oM", duracao: 76 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi desafia Adolf, esquece o colete, toma 3 tipos e morre", id: "BvNWDXeaVD0", duracao: 698 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi sente dor de dente e rir do assalto que a sogra sofreu", id: "7fGz9UHeoFc", duracao: 66 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Tudo que o Didi compra na promoção encolhe, até o carro", id: "qrCH_E5h4gU", duracao: 75 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Trapalhões são acusados de roubo e causam confusão em hospital", id: "o_rF-SQbgNA", duracao: 748 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi se separa da esposa, mas a empregada Mariana quebra o galho", id: "SGK06ZiZ6cw", duracao: 65 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi interpreta briga de casal, se dá mal e casal fica na boa", id: "qwJ0DlSgy1Y", duracao: 193 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Cangaceiro Didi é valente, mas tem medo de injeção", id: "SA-YRXDrgNQ", duracao: 117 },
+        { titulo: "Os trapalhões tentam tirar dente de Didi, mas acabam destruindo parede", id: "HMCYkr5r3tM", duracao: 62 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Os Trapa evitam dizer que Dedé foi traído e Didi dá um jeito", id: "aRdxEDMG-Gw", duracao: 136 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Na frente de valentão, Didi se faz até de maricas", id: "pttZUHUWbQ4", duracao: 69 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi e Dedé fazem luta no ringue com os olhos vendados", id: "osXzZoVHONQ", duracao: 170 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Didi mata irmãos sem querer", id: "wmO6qmgANpA", duracao: 128 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Golpe do quadro pintado pelo tataraneto de Toulouse Lautrec", id: "IoUyoh4aqv4", duracao: 247 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Entrevista sobre a formação do grupo e de como tudo começou", id: "Hcm3IB9buSw", duracao: 935 },
+        { titulo: "[Os Trapalhões] - Show de improviso", id: "tv9ixQuhWy8", duracao: 515 },
+        { titulo: "[Os Trapalhões Melhores Momentos] Os trapalhões tentam tirar Didi do apartamento, mas Didi se safa", id: "j0KYGwig3Lc", duracao: 538 },
+        { titulo: "Os Trapalhões Mussum o anestesista", id: "nmhyLICC0Jc", duracao: 185 },
+        { titulo: "Os Trapalhões  Anestesista", id: "HabQLRv6djM", duracao: 187 },
+        { titulo: "Os Trapalhões - Didi tenta colar a prova de qualquer jeito (EPISÓDIO RARO!!!)", id: "iojxVOLNgHA", duracao: 691 },
+        { titulo: "Os Trapalhões - Didi e Mussum no Fla x Flu", id: "0EMJDZPB-jk", duracao: 352 },
+        { titulo: "OS TRAPALHÕES - O vizinho chato (1988)", id: "c5xVcaSdiy4", duracao: 340 },
+        { titulo: "Os Trapalhões - Trabalhando em troca de uma refeição", id: "652ycHGIbP0", duracao: 445 },
+        { titulo: "Os Trapalhões - Dedé aposta tudo que tem numa partida de sinuca", id: "TE2QONNCTpk", duracao: 679 },
+        { titulo: "Trapalhoes - As Coisas Que Nao Serao Mais Usadas", id: "p5O5gOXiGRI", duracao: 125 },
+        { titulo: "Os Trapalhões e Robi Draco Rosa - A gata que pega jacaré. Robi canta \"Como de costume\"", id: "TDJtnfQVS64", duracao: 504 },
+        { titulo: "Os Trapalhões são convidados para a festa do Alfredão", id: "VUp5LWkQaW8", duracao: 426 },
+        { titulo: "Os Trapalhões - Didi e os valentões da casa de samba", id: "r2H8OgTkkGY", duracao: 564 },
+        { titulo: "OS TRAPALHOES - RARIDADE -  DIDI E A HERANÇA.mpg", id: "M29NOU_Pu7U", duracao: 200 },
+        { titulo: "OS TRAPALHOES - PADRE DIDI E ZACARIAS.mpg", id: "g3aHu7cfXsY", duracao: 252 },
+        { titulo: "Os Trapalhoes - Exame de Sangue", id: "9mo9AWK7hRQ", duracao: 259 },
+        { titulo: "OS TRAPALHOES   Parte 82", id: "QOmbs2xHWOQ", duracao: 389 },
+        { titulo: "OS TRAPALHOES   Parte 25", id: "E8NAdyO3zr4", duracao: 254 },
+        { titulo: "Os Trapalhões tentam aplicar um golpe para não pagar a conta do bar", id: "f9uEC7kjzLI", duracao: 394 },
+        { titulo: "OS TRAPALHOES   Parte 104", id: "aSRV_Ba9g8U", duracao: 333 },
+        { titulo: "OS TRAPALHOES   Parte 35", id: "V3AiNdAMWSA", duracao: 309 },
+        { titulo: "Os Trapalhoes", id: "7HOTljPaiLE", duracao: 478 },
+        { titulo: "Os Trapalhões - Mussum e Tião Macalé tentam pendurar a conta no bar do Didi", id: "W_3ghQCiTrA", duracao: 260 },
+        { titulo: "Os Trapalhões - A crise chega ao circo", id: "HKF2s6Kc_sU", duracao: 316 },
+        { titulo: "Mussum e a Grávida No Ponto de Ônibus (COMPLETO)", id: "S9Za7yjOcq4", duracao: 192 },
+        { titulo: "Os trapalhoes   uma nova forma de falar no telefone   YouTube", id: "sk4NFXtKxDE", duracao: 532 },
+        { titulo: "Os Trapalhões - A partida de futebol entre o céu e o inferno", id: "Lw5cHxWsprc", duracao: 314 },
+        { titulo: "Os Trapalhões - Didi Mocó, o mais macho de todos", id: "smirsQyD4po", duracao: 319 },
+        { titulo: "Os Trapalhões - Didi mão de vaca", id: "gEEVK1Pkocs", duracao: 447 },
+        { titulo: "Os Trapalhões - Confusão na Boate", id: "ZYDnQi4yzVA", duracao: 578 },
+        { titulo: "Os Trapalhões - As novas vizinhas", id: "jZL9eCHGTUU", duracao: 491 },
+        { titulo: "Trapalhoes - Didi O Presidente do Clube das Freneticas", id: "UUneZs0ydpU", duracao: 695 },
+        { titulo: "Os Trapalhões - Mais um dos \"recados\" do Didi", id: "QYY0pq_IdLc", duracao: 296 },
+        { titulo: "Os Trapalhões - A visita do tio que é pai do Didi", id: "lCUs9S1WBEU", duracao: 602 },
+        { titulo: "Os Trapalhões Didi o cara mais folgado do Mundo", id: "t7TEHon6Zfw", duracao: 433 },
+        { titulo: "Os Trapalhões - Didi em viagem para o Latviešu", id: "D4z2Fa_lSg8", duracao: 503 },
+        { titulo: "OS TRAPALHOES COM FRANCISCO MILANI.mpg", id: "SlT27BBP5kY", duracao: 347 },
+        { titulo: "Os Trapalhões - Mussum - Episódio: O Aluno", id: "4Njp_aEMjlw", duracao: 372 },
+        { titulo: "Os Trapalhões ep 1 completo", id: "Uha8sCHKiJE", duracao: 498 },
+        { titulo: "OS TRAPALHÕES - Alegria (Música)", id: "rPOWn_pMm7A", duracao: 226 },
+        { titulo: "Os Trapalhões na Copa da Espanha (1982)", id: "TPQJ8grVjgA", duracao: 565 },
+        { titulo: "Os Trapalhões - Quebrando o barraco", id: "NkBkw82CyUk", duracao: 634 },
+        { titulo: "Os Trapalhões - O conquistador das namoradas dos amigos", id: "syS6h262tH0", duracao: 521 },
+        { titulo: "Os Trapalhões - Uma noite bem difícil para dormir", id: "HNvUB5D85fA", duracao: 621 },
+        { titulo: "Os Trapalhões - As esposas brabas e os maridos paspalhões", id: "tnnzxDXLBzw", duracao: 477 },
+        { titulo: "DIDI NO VELHO OESTE DESAFIANDO OS BANDIDOS", id: "twvSpajbFFU", duracao: 280 },
+        { titulo: "Os Trapalhões fazem uma prova para conseguir emprego", id: "KfJZ3tneh3E", duracao: 739 },
+        { titulo: "Os Trapalhões   Teste para Emprego", id: "lAY2e-aVJIQ", duracao: 783 },
+        { titulo: "TRAPALHOES DIDI AMIGO DO CAVALCANTE   YouTube", id: "jEhiHw-nCpA", duracao: 440 },
+        { titulo: "Os Trapalhões - Didi e os assaltantes de banco", id: "pEiooawiq5k", duracao: 436 },
+        { titulo: "Os Trapalhões - Enrolando os cobradores", id: "hzWYowHWY0w", duracao: 652 },
+        { titulo: "Os Trapalhões - Didi e Mussum trabalhando em um hotel", id: "D-efXr7oxV8", duracao: 254 },
+        { titulo: "Os Trapalhões - Didi não consegue dormir em paz", id: "4lSAilEB7jo", duracao: 350 },
+        { titulo: "Os Insociáveis - Foi o começo dos Trapalhões - Episódio completo (1973)", id: "kDGmhz2RfyE", duracao: 1894 },
+        { titulo: "Os Trapalhões - Trapalhadas numa serenata", id: "jFUOJ_ZvRNY", duracao: 453 },
+        { titulo: "Conheça a história do Mussum dos Trapalhões (Fantástico - 15.06.2014)", id: "G9Qi90svPok", duracao: 459 },
+        { titulo: "Os Trapalhões - A casa dos \"gigantes\"", id: "07WlKssI42U", duracao: 388 },
+        { titulo: "Os Trapalhões - As Múmias", id: "fT4qbz0xnC0", duracao: 381 },
+        { titulo: "Os Trapalhões - A vingança do Zacarias", id: "Ci1yADK4Y3Y", duracao: 614 },
+        { titulo: "Os Trapalhões - Didi atrapalhando casal em lua de mel", id: "P0aXrG6NQwc", duracao: 560 },
+        { titulo: "Quero Água (Os Trapalhões, 1980)", id: "UNiGzYvvBo4", duracao: 824 },
+        { titulo: "Os Trapalhões - O faro fino do Didi", id: "d6JR-CX5XbU", duracao: 526 },
+        { titulo: "Bandalusa \"Alma coração e vida\"", id: "9xox6EM1hEA", duracao: 240 },
+        { titulo: "Os Trapalhões & Bezerra da Silva - \"Pega Eu\" (melhor qualidade)", id: "Jsfmxqc2aVw", duracao: 176 },
+        { titulo: "Os Trapalhões - Mussum, o aluno", id: "yfJKJwGCXzo", duracao: 372 },
+        { titulo: "Os Trapalhões Inédito", id: "U5SdhW53O3M", duracao: 133 },
+        { titulo: "Os Trapalhões - Certidão de Casamento", id: "K-C2R1V-gjQ", duracao: 246 },
+        { titulo: "Os Trapalhões em Mussum x3 O Lago (Inédito) , A Mala e a  Praia", id: "mm4SajGkRtc", duracao: 163 },
+        { titulo: "Os Trapalhões - Didi Mocó Coçador Profissional (Não tem como não Rir)", id: "yRZHjYfXoPQ", duracao: 388 },
+        { titulo: "Os Trapalhões - Aprendendo a controlar os tiques nervosos", id: "Ufreb02NcOk", duracao: 179 },
+        { titulo: "Os Trapalhões - Acordando para o trabalho", id: "Q4Luu2Ai-CI", duracao: 141 },
+        { titulo: "Os Trapalhões - O pedido de aumento e a psicologia aplicada", id: "8ntW4nReayc", duracao: 542 },
+        { titulo: "Bruno & Marrone - Seu Amor Ainda é Tudo (Ao Vivo)", id: "foQlUbiYOuM", duracao: 217 },
+        { titulo: "Os Trapalhões - O novo amigo do Mussum", id: "o5oaoNSPxgw", duracao: 348 },
+        { titulo: "A VIDA DO TRAPALHÃO ZACARIAS   TRAPINHAS", id: "AqJHybM-sO4", duracao: 478 },
+        { titulo: "Os Trapalhões - India Canibal", id: "4tjevXklZTQ", duracao: 169 },
+        { titulo: "Os Trapalhões - Lutando contra o vício do fumo", id: "Fdsf4GY14IY", duracao: 549 },
+        { titulo: "Roubaram a Bike do Zacarias! | Os Trapalhões", id: "no5qzIo68X8", duracao: 70 },
+        { titulo: "Os trapalhões - Calma Didi!", id: "aWAPRCsrXzs", duracao: 694 },
+        { titulo: "Os Trapalhões - A aposta do balde e da escada", id: "Jb32KX2LmBA", duracao: 629 },
+        { titulo: "Gosta de Bolacha ? (Os Trapalhões, 1982)", id: "u3NlI7FBrJw", duracao: 300 },
+        { titulo: "Os Trapalhões - Provocando o Sargento Pincel", id: "134NvV9N6aI", duracao: 479 },
+        { titulo: "Os Trapalhões - A porca do Didi", id: "ZONQsorYr28", duracao: 100 },
+        { titulo: "Boas Vindas A Vizinha | Os Trapalhões", id: "lL_yXtJ6VrY", duracao: 583 },
+        { titulo: "Empregos pra Rapaziada (Os Trapalhões, 1982)", id: "xzt0UrC3UCY", duracao: 297 },
+        { titulo: "Os Trapalhões - \"Pesquisa nas Ruas\" - Upload original - 10 Milhões de Visualizações!", id: "uGc5-KdPOBY", duracao: 188 },
+        { titulo: "Os Trapalhões - A sorte do Didi", id: "6AS6E-BCh-w", duracao: 237 },
+        { titulo: "Mussum um Mé e uma Salsicha | Os Trapalhões", id: "PyfqIiOt_vU", duracao: 113 },
+        { titulo: "Os Trapalhões - O marido que não procura mais a esposa", id: "043OT9jgtUQ", duracao: 141 },
+        { titulo: "Os Trapalhões - Quadros atrapalhados / Os paqueradores da aula de ginástica", id: "aMzmTiXquB8", duracao: 467 },
+        { titulo: "Os Trapalhões - Didi sofre preconceito por ser um homem divorciado", id: "l9fWcyK4K9w", duracao: 439 },
+        { titulo: "Os Trapalhões - Madame Vivalda sabe tudo", id: "HeYFFbN4P7E", duracao: 580 },
+        { titulo: "OS TRAPALHOES - DIDI POLICIAL.mpg", id: "qQXosnWiSo8", duracao: 117 },
+        { titulo: "Os trapalhões - Didi aposta e deixa capitão pelado no quartel.mpg", id: "FmXpiosrDYg", duracao: 442 },
+        { titulo: "OS TRAPALHOES - DIDI E DEDÉ NO HOTEL COM BAGAGEM ESTRANHA.mpg", id: "lbnEk_3BWKc", duracao: 318 },
+        { titulo: "OS TRAPALHOES - APRONTANDO AUTO FALANTE DA PRAÇA.mpg", id: "XU7RaMcMyu4", duracao: 300 },
+        { titulo: "Os Trapalhoes", id: "zj2ahM3gnIU", duracao: 236 },
+        { titulo: "OS TRAPALHOES - RARIDADE - PARE DE MEXER COM NAMORADA DO DIDI.mpg", id: "3YIfk5iOmsA", duracao: 357 },
+        { titulo: "Os trapalhões - O assalto ao Banco.mpg", id: "KW7UNjUmBhQ", duracao: 323 },
+        { titulo: "Os trapalhões - Didi na prisão", id: "O6aKeC2hYu0", duracao: 134 },
+        { titulo: "[Trapalhões na TV] S.U.A.T: Os Trapalhões se disfarçam para entrar em festa e pegar um microfilme", id: "rybTJhkirq8", duracao: 590 },
+        { titulo: "\"TEREZINHA DE JESUS\" | OS TRAPALHÕES | Didi, Dedé, Mussum, Zacarias", id: "fFJL49miWPo", duracao: 184 },
+        { titulo: "Os Trapalhões - Trapalhadas no posto de gasolina", id: "3BOsHJT3BU4", duracao: 306 },
+        { titulo: "Os Trapalhões - Desejo de comer jaca", id: "mxFI46AUb5w", duracao: 415 },
+        { titulo: "Os Trapalhões - Mussum, faminto, é atendido pelo garçom Carlos Alberto de Nóbrega", id: "upohkY7kvbs", duracao: 170 },
+        { titulo: "1994 - ENTERRO DO TRAPALHÃO MUSSUM,  DIDI E DEDÉ REZAM E UNICEF DIVULGA MENSAGEM", id: "ZNamdl9AUss", duracao: 403 },
+        { titulo: "Os Trapalhões, Didi e o assaltante", id: "-pwSShlU6bk", duracao: 203 },
+        { titulo: "Os Trapalhões - A bebedeira do Mussum", id: "fCGdn34D3ns", duracao: 213 },
+        { titulo: "Os Trapalhões - O golpe da troca", id: "oK_X95eT4vQ", duracao: 195 },
+        { titulo: "Os Trapalhões - Comendo com a força do pensamento", id: "BUAa4av_Z-0", duracao: 301 },
+        { titulo: "Os Trapalhões - Didi procura emprego (ESQUETE RARA)", id: "y7aKsAY_l3M", duracao: 168 },
+        { titulo: "Os Trapalhões - Didi dá aula de história ao Mussum", id: "Au6QU9DJbZg", duracao: 372 },
+        { titulo: "Os trapalhões - Juramento Em Família", id: "mH5dBdwGHf4", duracao: 605 },
+        { titulo: "Os Trapalhões - Os conquistadores da casa de forró", id: "Lm8xdPoQ3G4", duracao: 586 },
+        { titulo: "Os Trapalhões -  Um sonâmbulo bem irritante", id: "nLXG3eB2uig", duracao: 567 },
+        { titulo: "Os Trapalhões • \"O Casamento Forçado\"", id: "J297U_KxL30", duracao: 665 },
+        { titulo: "Os Trapalhões - O teste de QI", id: "0HUjszM-NhE", duracao: 392 },
+        { titulo: "Os Trapalhões - A calça / O amigo esnobe", id: "sMsNd9e8bMw", duracao: 239 },
+        { titulo: "Os Trapalhões - O novo tipo de beleza feminina", id: "p_x7o_JdVS8", duracao: 361 },
+        { titulo: "Os Trapalhões - O papagaio do Didi", id: "08UJpRuo4C0", duracao: 202 },
+        { titulo: "Erros de Gravação - Os Trapalhões (1988)", id: "vTCGavQqT-E", duracao: 347 },
+        { titulo: "Zacarias vendedor de bicicletas - Os trapalhões", id: "l7fdOpAEHAI", duracao: 184 },
+        { titulo: "Os Trapalhões - Dois presos trapalhões", id: "STbkIS293UM", duracao: 798 },
+        { titulo: "Ele escondeu isso até o ultimo momento", id: "zw6VV00BMB8", duracao: 376 },
+        { titulo: "Os Trapalhões - Mussum e a loja de antiguidades", id: "LWqKfjHxMLw", duracao: 168 },
+        { titulo: "A HISTÓRIA D'OS TRAPALHÕES | Uma Trajetória Linda Com Final Triste", id: "IRASnokAzDg", duracao: 631 },
+        { titulo: "Chegando no Céu Os Trapalhões, 1977", id: "1VkTzaK7mrs", duracao: 418 },
+        { titulo: "Os Trapalhões - Quebra-quebra no Didi's Bar", id: "pagsZTQD3MI", duracao: 384 },
+        { titulo: "Os Trapalhões - A cachaça e a vela", id: "k5htfjk1RQ8", duracao: 152 }
+      ];
+
+
+      /* ============================================================
+         CH 19 ESCOLINHA DO GOLIAS AO VIVO — grade sincronizada
+         pelo relógio, igual Chaves/Chapolin/Mr. Bean/Os
+         Trapalhões: todo mundo cai no mesmo ponto do episódio.
+         Os 88 episódios da playlist "A Escolinha Do Golias
+         (SBT)" (PLioGVqbWQU44szgYTMZ61yNdQW_WlrGSM), na ordem
+         da playlist. A playlist anuncia 99 vídeos: 9 estão
+         indisponíveis/ocultos (bloqueados pelo SBT, entre eles
+         o episódio 05) e 2 no fim não são da Escolinha
+         (ficaram fora). Todos os 88 permitem
+         incorporação (conferido um a um). Loop de 122600s (34h03m20s)
+         repetindo sem parar. Tem card na tela inicial e entra
+         na lista Canais, no Guia e no CANAL +/− depois do
+         CH 18.
+         ============================================================ */
+      var PROGRAMAS_GOLIAS = [
+        { titulo: "A Escolinha Do Golias - Episódio 01", id: "xrkSUBcBPc4", duracao: 1561 },
+        { titulo: "A Escolinha Do Golias - Episódio 02", id: "j1veE6Rcmng", duracao: 1289 },
+        { titulo: "A Escolinha Do Golias - Episódio 03", id: "dj5K8JdgEHQ", duracao: 1410 },
+        { titulo: "A Escolinha Do Golias - Episódio 04", id: "Zh41Y9DqvFg", duracao: 1493 },
+        { titulo: "A Escolinha Do Golias - Episódio 06", id: "iD7nrzS-mMg", duracao: 1215 },
+        { titulo: "A Escolinha Do Golias - Episódio 07", id: "YJN2HDwgxzE", duracao: 1253 },
+        { titulo: "A Escolinha Do Golias - Episódio 08", id: "OjxI46AgACE", duracao: 1046 },
+        { titulo: "A Escolinha Do Golias - Episódio 09", id: "L8jpZMsZ1dE", duracao: 1199 },
+        { titulo: "A Escolinha Do Golias - Episódio 10", id: "BPwM0g8OsWI", duracao: 1244 },
+        { titulo: "A Escolinha Do Golias - Episódio 12", id: "AMebFb7JoEA", duracao: 1314 },
+        { titulo: "A Escolinha Do Golias - Episódio 13", id: "tXMFcubrIgk", duracao: 1308 },
+        { titulo: "A Escolinha Do Golias - Episódio 14", id: "Jn1cgCkN3uA", duracao: 1241 },
+        { titulo: "A Escolinha Do Golias - Episódio 15", id: "wCdBZ3EkFjU", duracao: 1214 },
+        { titulo: "A Escolinha Do Golias - Episódio 16", id: "3kwjX0N9nzQ", duracao: 1204 },
+        { titulo: "A Escolinha Do Golias - Episódio 17", id: "OJllbTJZzAg", duracao: 1234 },
+        { titulo: "A Escolinha Do Golias - Episódio 18", id: "jKKtTx4CWYw", duracao: 1392 },
+        { titulo: "A Escolinha Do Golias - Episódio 19", id: "1SKWbQcIzOM", duracao: 971 },
+        { titulo: "A Escolinha Do Golias - Episódio 22", id: "Gu1gx87klkg", duracao: 1066 },
+        { titulo: "A Escolinha Do Golias - Episódio 23", id: "ufjdOcm7hic", duracao: 1213 },
+        { titulo: "A Escolinha Do Golias - Episódio 24", id: "CBMhXiPHqVY", duracao: 1217 },
+        { titulo: "A Escolinha Do Golias - Episódio 25", id: "Pin1gD53Fcs", duracao: 1271 },
+        { titulo: "A Escolinha Do Golias - Episódio 26", id: "RNI0DGtuZXM", duracao: 1227 },
+        { titulo: "A Escolinha Do Golias - Episódio 27", id: "h4LOOgDmeIQ", duracao: 1282 },
+        { titulo: "A Escolinha Do Golias - Episódio 28", id: "lKZ20oAaJ0U", duracao: 1033 },
+        { titulo: "A Escolinha Do Golias - Episódio 29", id: "1GVX3jXV5ZA", duracao: 1066 },
+        { titulo: "A Escolinha Do Golias - Episódio 30", id: "I-3BLIrpFR4", duracao: 1232 },
+        { titulo: "A Escolinha Do Golias - Episódio 31", id: "KxyEq0FCxA4", duracao: 1229 },
+        { titulo: "A Escolinha Do Golias - Episódio 32", id: "DWcDJyJkiqk", duracao: 1478 },
+        { titulo: "A Escolinha Do Golias - Episódio 33", id: "K-smmY8twI4", duracao: 1071 },
+        { titulo: "A Escolinha Do Golias - Episódio 34", id: "t8xdP8n7w4M", duracao: 1179 },
+        { titulo: "A Escolinha Do Golias - Episódio 35", id: "v-7YGy5oFPk", duracao: 1136 },
+        { titulo: "A Escolinha Do Golias - Episódio 36", id: "CulEDRDmYYY", duracao: 1270 },
+        { titulo: "A Escolinha Do Golias - Episódio 37", id: "fwTTlZnzy-Q", duracao: 1099 },
+        { titulo: "A Escolinha Do Golias - Episódio 40", id: "9DDDR6mXgf8", duracao: 1245 },
+        { titulo: "A Escolinha Do Golias - Episódio 41", id: "fGHmBWlPCwA", duracao: 1151 },
+        { titulo: "A Escolinha Do Golias - Episódio 42", id: "w_IWLVihu6c", duracao: 1214 },
+        { titulo: "A Escolinha Do Golias - Episódio 43", id: "hR6WJDtNPno", duracao: 1448 },
+        { titulo: "A Escolinha Do Golias - Episódio 44", id: "RF7M-_ovBfw", duracao: 1288 },
+        { titulo: "A Escolinha Do Golias - Episódio 45", id: "YgtGvbSpFGA", duracao: 1158 },
+        { titulo: "A Escolinha Do Golias - Episódio 46", id: "rQQxk2e8f4U", duracao: 1389 },
+        { titulo: "A Escolinha Do Golias - Episódio 47", id: "5oSwXiPx_As", duracao: 1135 },
+        { titulo: "A Escolinha Do Golias - Episódio 48", id: "eLJkMxso-Uw", duracao: 1329 },
+        { titulo: "A Escolinha Do Golias - Episódio 49", id: "pBXHHQwLOeE", duracao: 1360 },
+        { titulo: "A Escolinha Do Golias - Episódio 50", id: "Yu9vJL2Vs1A", duracao: 1372 },
+        { titulo: "A Escolinha Do Golias - Episódio 51", id: "7RMg4BrvlsE", duracao: 1220 },
+        { titulo: "A Escolinha Do Golias - Episódio 52", id: "qqNBLd_SqJ0", duracao: 1499 },
+        { titulo: "A Escolinha Do Golias - Episódio 53", id: "4lNbL8LaZTY", duracao: 1377 },
+        { titulo: "A Escolinha Do Golias - Episódio 54", id: "XqzWsA-BvAE", duracao: 1361 },
+        { titulo: "A Escolinha Do Golias - Episódio 55", id: "ynjnXG3A8Zw", duracao: 1346 },
+        { titulo: "A Escolinha Do Golias - Episódio 56", id: "chNCToWUdCQ", duracao: 1378 },
+        { titulo: "A Escolinha Do Golias - Episódio 57", id: "N5uRPnyjQyg", duracao: 1202 },
+        { titulo: "A Escolinha Do Golias - Episódio 58", id: "vGt8cCyd3j8", duracao: 1443 },
+        { titulo: "A Escolinha Do Golias - Episódio 59", id: "cwi4RJo9shI", duracao: 1181 },
+        { titulo: "A Escolinha Do Golias - Episódio 60", id: "7uKYg4fw-EM", duracao: 1534 },
+        { titulo: "A Escolinha Do Golias - Episódio 61", id: "EGKC43Bd6rs", duracao: 1310 },
+        { titulo: "A Escolinha Do Golias - Episódio 62", id: "A_f5JrgxwvY", duracao: 1829 },
+        { titulo: "A Escolinha Do Golias - Episódio 63", id: "7AaqTfHsqNQ", duracao: 1934 },
+        { titulo: "A Escolinha Do Golias - Episódio 65", id: "zvp1gebiVrc", duracao: 1993 },
+        { titulo: "A Escolinha Do Golias - Episódio 66", id: "uIudqtWisEE", duracao: 2170 },
+        { titulo: "A Escolinha Do Golias - Episódio 67", id: "auAW-veFRVM", duracao: 1725 },
+        { titulo: "A Escolinha Do Golias - Episódio 68", id: "3DffpFkE1WY", duracao: 2005 },
+        { titulo: "A Escolinha Do Golias - Episódio 69", id: "VAa7_GH3ddE", duracao: 1845 },
+        { titulo: "A Escolinha Do Golias - Episódio 71", id: "RoBEQDtpf20", duracao: 1779 },
+        { titulo: "A Escolinha Do Golias - Episódio 72", id: "xVRiwVxgUsA", duracao: 1710 },
+        { titulo: "A Escolinha Do Golias - Episódio 73", id: "9maQhOMylHE", duracao: 1889 },
+        { titulo: "A Escolinha Do Golias - Episódio 74", id: "qV67AEOrXvs", duracao: 1999 },
+        { titulo: "A Escolinha Do Golias - Episódio 75", id: "x7coLbgwdKg", duracao: 1566 },
+        { titulo: "A Escolinha Do Golias - Episódio 76", id: "NS2vf7S-CyM", duracao: 2360 },
+        { titulo: "A Escolinha Do Golias - Episódio 77", id: "9Y7VN1OVQuk", duracao: 2309 },
+        { titulo: "A Escolinha Do Golias - Episódio 78", id: "5qjkhyUqj3s", duracao: 1872 },
+        { titulo: "A Escolinha Do Golias - Episódio 79 (Último Episódio)", id: "apwsm3TFTSA", duracao: 1394 },
+        { titulo: "A Escolinha Do Golias - Episódio Descartado Devido A Muitas Falhas (O Que Deu Para Salvar)", id: "xlakvubwY2k", duracao: 634 },
+        { titulo: "A Escolinha Do Golias - Trecho De Um Episódio Ainda Não Mostrado Por Completo", id: "Ln8kelxb1ZI", duracao: 435 },
+        { titulo: "A Escolinha Do Golias - Episódio 04 (Sem Cortes)", id: "dfsHr9Kkqsk", duracao: 1505 },
+        { titulo: "A Escolinha Do Golias - Episódio 07 (Sem Cortes)", id: "2dNFj1J1sPU", duracao: 1327 },
+        { titulo: "A Escolinha Do Golias - Episódio 08 (Sem Cortes)", id: "6l2XVuvybbQ", duracao: 1058 },
+        { titulo: "A Escolinha Do Golias - Episódio 09 (Sem Cortes)", id: "o26_3iS3s0o", duracao: 1210 },
+        { titulo: "A Escolinha Do Golias - Episódio 32 (Sem Cortes)", id: "_tUQuJEiWXg", duracao: 1491 },
+        { titulo: "A Escolinha Do Golias - Episódio 33 (Sem Cortes)", id: "hGmLnm5lVCM", duracao: 1158 },
+        { titulo: "A Escolinha Do Golias - Episódio 34 (Sem Cortes)", id: "3YXdCOsYPZs", duracao: 1200 },
+        { titulo: "A Escolinha Do Golias - Episódio 35 (Sem Cortes)", id: "4gS5lqgt1Jc", duracao: 1159 },
+        { titulo: "A Escolinha Do Golias - Episódio 36 (Sem Cortes)", id: "xsnRU8l3Uuc", duracao: 1302 },
+        { titulo: "A Escolinha Do Golias - Episódio 37 (Sem Cortes)", id: "JVnzkIpmbcU", duracao: 1137 },
+        { titulo: "A Escolinha Do Golias - Episódio 39 (Sem Cortes)", id: "D0QFwi9Vn2o", duracao: 1350 },
+        { titulo: "A Escolinha Do Golias - Episódio 40 (Sem Cortes)", id: "B4_Dvi9VIKE", duracao: 1271 },
+        { titulo: "A Escolinha Do Golias - Episódio 75 (Sem Cortes)", id: "m9osPwo4oBI", duracao: 1719 },
+        { titulo: "A Escolinha Do Golias - Episódio 76 (Sem Cortes)", id: "MaebPiSNX8c", duracao: 2415 },
+        { titulo: "A Escolinha Do Golias - Episódio 79 (Sem Cortes)", id: "mwxkuCTncwA", duracao: 2253 }
+      ];
+
+      /* ============================================================
+         CH 20 CAVERNA DO DRAGÃO AO VIVO — a série completa num
+         vídeo só (todos os episódios emendados), em loop de
+         42.895s (11h54m55s), sincronizado pelo relógio igual
+         aos outros canais: todo mundo cai no mesmo ponto da
+         série e, quando ela acaba, recomeça sozinha. Permite
+         incorporação (conferido). Tem card na tela inicial e
+         entra na lista Canais, no Guia e no CANAL +/− depois
+         do CH 19.
+         ============================================================ */
+      var PROGRAMAS_CAVERNA = [
+        { titulo: "CAVERNA DO DRAGÃO 🐉 | TODOS OS EPISÓDIOS – A SÉRIE COMPLETA!", id: "MpQZ7lWKb-0", duracao: 42895 }
+      ];
+
       /* Canais da NostalTV. canalAtual diz qual grade está no ar.
          Chaves (CH 01), Chapolin (CH 02), Mr. Bean (CH 03),
          SBT (CH 08, live de verdade), Runtime Ação (CH 09,
@@ -3976,15 +4525,19 @@
         crime:    { nome: "Runtime Crime", rotulo: "CH 17", episodios: PROGRAMAS_CRIME, aoVivoReal: true,
                     fonte: "hls", hlsUrl: CRIME_HLS_URL,
                     liveTitulo: "Runtime Crime ao vivo", liveMeta: "Filmes de crime 24h",
-                    liveDetalhe: "direto da transmissão ao vivo" }
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        trapalhoes: { nome: "Os Trapalhões", rotulo: "CH 18", episodios: PROGRAMAS_TRAPALHOES },
+        golias:   { nome: "Escolinha do Golias", rotulo: "CH 19", episodios: PROGRAMAS_GOLIAS },
+        caverna:  { nome: "Caverna do Dragão", rotulo: "CH 20", episodios: PROGRAMAS_CAVERNA }
       };
       /* Ordem do CANAL +/−:
          Chaves → Chapolin → Mr. Bean → Futebol → Futebol 2 →
          Futebol 3 → Futebol 4 → SBT → Runtime Ação →
          Classique TV → TV Padre Cícero → Xtreme TV →
          Cine Espanto → Cine Comédia → Runtime Romance →
-         Runtime Família → Runtime Crime → Chaves… */
-      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "sbt", "runtime", "classique", "padrecicero", "xtreme", "cineespanto", "cinecomedia", "romance", "familia", "crime"];
+         Runtime Família → Runtime Crime → Os Trapalhões →
+         Escolinha do Golias → Caverna do Dragão → Chaves… */
+      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "sbt", "runtime", "classique", "padrecicero", "xtreme", "cineespanto", "cinecomedia", "romance", "familia", "crime", "trapalhoes", "golias", "caverna"];
       /* ============================================================
          ON DEMAND — VÍDEOS PRA ASSISTIR QUANDO QUISER (edite aqui!)
          Fora da grade ao vivo: tocar num vídeo toca ele do começo,
@@ -4079,7 +4632,7 @@
       var jaTocou = false;        // o vídeo já chegou a tocar nesta visita
       var ultimoEstadoPlayer = null;
       var autoplayTimer = null;
-      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 07) + um dos
+      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 07, CH 18–CH 20) + um dos
          Documentários ("ondemand"), criados na primeira visita
          a cada um e mantidos vivos: os que não estão na tela
          ficam pausados, mutados e escondidos atrás do
@@ -4300,6 +4853,9 @@
         $("canal-romance").classList.toggle("ativo", !modoOnDemand && canalAtual === "romance");
         $("canal-familia").classList.toggle("ativo", !modoOnDemand && canalAtual === "familia");
         $("canal-crime").classList.toggle("ativo", !modoOnDemand && canalAtual === "crime");
+        $("canal-trapalhoes").classList.toggle("ativo", !modoOnDemand && canalAtual === "trapalhoes");
+        $("canal-golias").classList.toggle("ativo", !modoOnDemand && canalAtual === "golias");
+        $("canal-caverna").classList.toggle("ativo", !modoOnDemand && canalAtual === "caverna");
         $("estado-chaves").textContent = (!modoOnDemand && canalAtual === "chaves") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-chapolin").textContent = (!modoOnDemand && canalAtual === "chapolin") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-mrbean").textContent = (!modoOnDemand && canalAtual === "mrbean") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
@@ -4313,6 +4869,9 @@
         $("estado-romance").textContent = (!modoOnDemand && canalAtual === "romance") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-familia").textContent = (!modoOnDemand && canalAtual === "familia") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-crime").textContent = (!modoOnDemand && canalAtual === "crime") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-trapalhoes").textContent = (!modoOnDemand && canalAtual === "trapalhoes") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-golias").textContent = (!modoOnDemand && canalAtual === "golias") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-caverna").textContent = (!modoOnDemand && canalAtual === "caverna") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("canal-chaves").setAttribute("aria-label",
           "Canal Chaves ao vivo" + ((!modoOnDemand && canalAtual === "chaves") ? ", no ar agora" : ""));
         $("canal-chapolin").setAttribute("aria-label",
@@ -4339,6 +4898,12 @@
           "Canal Runtime Família ao vivo" + ((!modoOnDemand && canalAtual === "familia") ? ", no ar agora" : ""));
         $("canal-crime").setAttribute("aria-label",
           "Canal Runtime Crime ao vivo" + ((!modoOnDemand && canalAtual === "crime") ? ", no ar agora" : ""));
+        $("canal-trapalhoes").setAttribute("aria-label",
+          "Canal Os Trapalhões ao vivo" + ((!modoOnDemand && canalAtual === "trapalhoes") ? ", no ar agora" : ""));
+        $("canal-golias").setAttribute("aria-label",
+          "Canal Escolinha do Golias ao vivo" + ((!modoOnDemand && canalAtual === "golias") ? ", no ar agora" : ""));
+        $("canal-caverna").setAttribute("aria-label",
+          "Canal Caverna do Dragão ao vivo" + ((!modoOnDemand && canalAtual === "caverna") ? ", no ar agora" : ""));
         if (modoOnDemand && ondemandAtual) {
           $("now-channel-label").textContent =
             ondemandAtual.categoria.nome.toUpperCase();
@@ -8569,7 +9134,9 @@
          TV Padre Cícero (CH 11) → Xtreme TV (CH 12) →
          Cine Espanto (CH 13) → Cine Comédia (CH 14) →
          Runtime Romance (CH 15) → Runtime Família (CH 16) →
-         Runtime Crime (CH 17) → Chaves… O CANAL − faz o
+         Runtime Crime (CH 17) → Os Trapalhões (CH 18) →
+         Escolinha do Golias (CH 19) → Caverna do Dragão
+         (CH 20) → Chaves… O CANAL − faz o
          caminho inverso. */
       function mudarCanal(delta) {
         var i = ORDEM_CANAIS.indexOf(canalAtual);
@@ -8589,6 +9156,9 @@
       $("canal-romance").addEventListener("click", function () { trocarCanal("romance"); });
       $("canal-familia").addEventListener("click", function () { trocarCanal("familia"); });
       $("canal-crime").addEventListener("click", function () { trocarCanal("crime"); });
+      $("canal-trapalhoes").addEventListener("click", function () { trocarCanal("trapalhoes"); });
+      $("canal-golias").addEventListener("click", function () { trocarCanal("golias"); });
+      $("canal-caverna").addEventListener("click", function () { trocarCanal("caverna"); });
       $("btn-canal-down").addEventListener("click", function () { mudarCanal(-1); });
       $("btn-canal-up").addEventListener("click", function () { mudarCanal(1); });
 
@@ -9136,7 +9706,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T21:12:00";
+      var NOSTAL_VERSAO = "2026-12-21T00:40:45";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
