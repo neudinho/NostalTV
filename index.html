@@ -913,10 +913,10 @@
          sem a camada de toque por cima. O botão expandir fica
          visível no canto superior direito, fora da barra de
          controles do player. Expandido, os controles sobre a
-         tela são o play/pause no canto inferior esquerdo e a
-         barrinha vermelha com a bolinha arrastável (voltar/
-         adiantar livremente, sem pulo de 10s). No celular, o
-         painel de baixo tem pausar e a barrinha pra arrastar. */
+         tela são os mesmos dos Documentários: play/pause no
+         canto inferior esquerdo e a barrinha vermelha com a
+         bolinha arrastável. No celular, o painel de baixo tem
+         pausar e a barrinha pra arrastar. */
       body.filme-okru:not(.expandido) .tap-layer { display: none; }
       /* TV Box: se a seleção do controle entrar no player do
          filme, anel âmbar em volta da TV pra pessoa ver onde
@@ -932,42 +932,37 @@
       body.filme-okru .expand-btn { top: 12px; bottom: auto;
         width: 48px; height: 48px;
         opacity: 1; pointer-events: auto; transform: none; }
-      /* Filme no TV Box: a coluna da direita não mostra
-         informações nem controles do filme — só fica o Voltar
+      /* Filmes e Documentários no TV Box: a coluna da direita
+         não mostra informações nem controles — só fica o Voltar
          pra TV ao vivo. Pausar, barrinha e tempos aparecem só
-         expandido, sobre a tela. Documentários e
-         TV ao vivo não mudam; no celular o painel continua. */
-      body.modo-tvbox.filme-okru .now .now-label,
-      body.modo-tvbox.filme-okru .now .now-clock,
-      body.modo-tvbox.filme-okru .now h1,
-      body.modo-tvbox.filme-okru .now .now-meta,
-      body.modo-tvbox.filme-okru .now .od-seek,
-      body.modo-tvbox.filme-okru .now .od-actions .rbtn:not(#od-voltar-tv) {
+         expandido, sobre a tela. TV ao vivo não muda; no
+         celular o painel de baixo continua (sem pulo de 10s:
+         voltar/adiantar é só mexendo na bolinha, livremente). */
+      body.modo-tvbox.od-filme .now .now-label,
+      body.modo-tvbox.od-filme .now .now-clock,
+      body.modo-tvbox.od-filme .now h1,
+      body.modo-tvbox.od-filme .now .now-meta,
+      body.modo-tvbox.od-filme .now .od-seek,
+      body.modo-tvbox.od-filme .now .od-actions .rbtn:not(#od-voltar-tv) {
         display: none !important; }
-      body.modo-tvbox.filme-okru .now .od-actions { margin-top: 0; }
-      body.modo-tvbox.filme-okru .now .od-actions #od-voltar-tv {
+      body.modo-tvbox.od-filme .now .od-actions { margin-top: 0; }
+      body.modo-tvbox.od-filme .now .od-actions #od-voltar-tv {
         flex: 1 1 auto; }
-      /* Filme: sem botão de pulo de 10s em lugar nenhum — voltar/
-         adiantar é só mexendo na bolinha da barrinha, livremente.
-         Documentários continuam com −10s/+10s como sempre. */
-      body.filme-okru .now .od-actions #od-voltar-10,
-      body.filme-okru .now .od-actions #od-avancar-10 { display: none !important; }
       /* Painel assistindo ON DEMAND: selo roxo em vez do vermelho AO VIVO */
       .now.ondemand .now-label { color: #6d28a8; }
       .now.ondemand .now-label .dot { background: #8b5cf6; box-shadow: 0 0 9px #8b5cf6; }
       body.tema-alt .now.ondemand .now-label { color: #c4b5fd; }
       .now .now-actions[hidden] { display: none !important; }
       .now .od-actions .rbtn { flex: 1 1 132px; padding-left: 10px; padding-right: 10px; }
-      /* Controles em duas linhas no celular: pausar/−10s/+10s e
-         do começo/voltar — o voltar pra TV ao vivo fica visível
-         sem precisar rolar a página. */
+      /* Botões do painel no celular: pausar, do começo e voltar
+         pra TV ao vivo, visíveis sem precisar rolar a página. */
       .now .od-actions #od-pausar { flex: 1.35 1 116px; }
-      .now .od-actions #od-voltar-10, .now .od-actions #od-avancar-10 { flex: .65 1 62px; }
       .now .od-actions #od-recomecar { flex: 1 1 102px; }
       .now .od-actions #od-voltar-tv { flex: 1.6 1 158px; font-size: .9rem; }
       .now .od-actions .rbtn:disabled { opacity: .45; cursor: default; }
-      /* Barra pra arrastar e escolher o ponto (só Documentários):
-         substitui a barrinha e os horários da grade ao vivo. */
+      /* Barra pra arrastar e escolher o ponto (Filmes e
+         Documentários, painel do celular): substitui a barrinha
+         e os horários da grade ao vivo. */
       .now.ondemand .progress, .now.ondemand .times { display: none; }
       .od-seek { margin-top: 12px; }
       .od-seek[hidden] { display: none !important; }
@@ -1002,59 +997,33 @@
       .od-seek input[type="range"]::-moz-range-thumb { width: 22px; height: 22px;
         border-radius: 50%; background: var(--yellow);
         border: 3px solid #4c1d95; box-shadow: 0 3px 8px rgba(42,20,84,.45); }
-      /* Botão pausar/continuar sobre a tela (aparece junto do expandir) */
-      .od-pause-tela { position: absolute; left: 10px; bottom: 10px; z-index: 12;
-        appearance: none; cursor: pointer; border: 2.5px solid rgba(255,255,255,.85);
-        border-radius: 999px; min-height: 46px; padding: 8px 16px;
-        background: rgba(42,20,84,.88); color: #fff; font-family: inherit;
-        font-weight: 800; font-size: .9rem; display: none; align-items: center; gap: 8px;
-        box-shadow: 0 6px 16px rgba(0,0,0,.45);
-        -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-      .od-pause-tela.visible { display: inline-flex; }
-      .od-pause-tela svg { width: 18px; height: 18px; fill: #ffd60a; flex: none; }
-      /* Controles SOBRE a tela, estilo YouTube (só Documentários):
-         toque mostra; barra arrastável embaixo da tela; botão
-         grande no centro pausa/continua; dois toques nos lados
-         voltam/avançam 10s. Fica acima do chiado (z 6), da camada
-         de toque (z 6) e do OSD, e abaixo do expandir (z 30) —
-         a barra reserva espaço à direita pra ele. A barra do
-         painel continua existindo embaixo da TV. */
+      /* Controles SOBRE a tela expandida (Filmes e
+         Documentários, do mesmo jeito): play/pause no canto
+         inferior esquerdo e, embaixo, a barrinha vermelha com a
+         bolinha — no celular arrasta a bolinha; no controle,
+         ◀ ▶ move a bolinha livremente e o OK confirma o ponto.
+         Sem botão grande no centro e sem pulo de 10s. Fica acima
+         do chiado (z 6), da camada de toque (z 6) e do OSD, e
+         abaixo do expandir (z 30) — a barra reserva espaço à
+         direita pra ele. Na tela normal os controles não
+         aparecem: no celular fica o painel de baixo e no TV Box
+         a coluna da direita só tem o Voltar pra TV ao vivo. */
       .od-yt { position: absolute; inset: 0; z-index: 20; pointer-events: none;
         opacity: 0; visibility: hidden;
         transition: opacity .22s ease, visibility 0s linear .22s; }
       .od-yt[hidden] { display: none !important; }
       .od-yt.visible { opacity: 1; visibility: visible; transition: opacity .22s ease; }
-      .od-yt-centro { position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%);
-        width: clamp(62px, 15vw, 84px); height: clamp(62px, 15vw, 84px);
-        border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
-        background: rgba(10,10,14,.62); display: grid; place-items: center;
-        cursor: pointer; pointer-events: none; padding: 0;
-        box-shadow: 0 8px 24px rgba(0,0,0,.55);
-        -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-      .od-yt.visible .od-yt-centro { pointer-events: auto; }
-      /* Filme expandido: SEM botão grande no centro, sem toque
-         duplo nos lados e sem botão de pulo de 10s. Fica o
-         play/pause no canto inferior esquerdo e, embaixo, a
-         barrinha vermelha com a bolinha: no celular arrasta a
-         bolinha; no controle, ◀ ▶ move a bolinha livremente e
-         o OK confirma o ponto. Documentários seguem como estão
-         (centro + 2 toques); TV ao vivo não muda. */
-      body.filme-okru .od-yt-centro,
-      body.filme-okru .od-yt-dica,
-      body.filme-okru .od-yt-skip { display: none !important; }
-      .od-filme-dica { display: none; }
-      body.filme-okru .od-filme-dica { display: block; margin-left: auto;
+      .od-filme-dica { display: block; margin-left: auto;
         font-size: .78rem; font-weight: 700; text-align: right;
         color: rgba(255,255,255,.92); }
-      body.modo-tvbox.filme-okru .od-filme-dica { font-size: 1rem; }
+      body.modo-tvbox .od-filme-dica { font-size: 1rem; }
       /* Mexendo na bolinha (arrastando ou pelas setas): o tempo
          do ponto escolhido fica amarelo e maior, pra pessoa ver
          onde vai parar antes de soltar/apertar OK. */
-      body.filme-bolinha .od-yt-tempos #od-yt-atual {
+      body.od-bolinha .od-yt-tempos #od-yt-atual {
         color: #ffd60a; font-size: 1.25em; }
       .od-filme-controles { display: none; }
-      body.filme-okru .od-filme-controles { display: flex;
+      body.od-filme .od-filme-controles { display: flex;
         align-items: center; gap: 10px; flex-wrap: wrap;
         margin-bottom: 4px; }
       .od-filme-btn { appearance: none; cursor: pointer;
@@ -1076,8 +1045,6 @@
       body.modo-tvbox .od-filme-btn { min-height: 64px;
         padding: 14px 26px; font-size: 1.2rem; }
       body.modo-tvbox .od-filme-btn svg { width: 26px; height: 26px; }
-      .od-yt-centro:active { transform: translate(-50%, -50%) scale(.94); }
-      .od-yt-centro svg { width: 38%; height: 38%; fill: #fff; }
       .od-yt-bottom { position: absolute; left: 0; right: 0; bottom: 0;
         padding: 36px 84px calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 14px;
         background: linear-gradient(180deg, transparent, rgba(0,0,0,.82));
@@ -1085,8 +1052,6 @@
       .od-yt-tempos { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
         color: #fff; font-weight: 800; font-size: .92rem;
         font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
-      .od-yt-tempos .od-yt-dica { margin-left: auto; font-size: .72rem; font-weight: 700;
-        color: rgba(255,255,255,.88); text-align: right; }
       .od-yt-bottom input[type="range"] { appearance: none; -webkit-appearance: none;
         display: block; width: 100%; height: 38px; margin: 0; padding: 0;
         background: transparent; cursor: pointer; pointer-events: none;
@@ -1109,45 +1074,30 @@
       .od-yt-bottom input[type="range"]::-moz-range-thumb { width: 15px; height: 15px;
         border-radius: 50%; background: #ff0033; border: 2.5px solid #fff;
         box-shadow: 0 2px 8px rgba(0,0,0,.6); }
-      /* Filme: bolinha vermelha bem maior, pra pegar com o dedo
-         e pra enxergar de longe no Fire Stick; focada pelo
-         controle ou mexendo, ganha anel âmbar em volta. */
-      body.filme-okru .od-yt-bottom input[type="range"] { height: 48px; }
-      body.filme-okru .od-yt-bottom input[type="range"]::-webkit-slider-runnable-track {
+      /* Bolinha vermelha bem maior, pra pegar com o dedo e pra
+         enxergar de longe no Fire Stick; focada pelo controle
+         ou mexendo, ganha anel âmbar em volta. */
+      body.od-filme .od-yt-bottom input[type="range"] { height: 48px; }
+      body.od-filme .od-yt-bottom input[type="range"]::-webkit-slider-runnable-track {
         height: 9px; }
-      body.filme-okru .od-yt-bottom input[type="range"]::-webkit-slider-thumb {
+      body.od-filme .od-yt-bottom input[type="range"]::-webkit-slider-thumb {
         width: 30px; height: 30px; margin-top: -10.5px;
         border-width: 3.5px; }
-      body.filme-okru .od-yt-bottom input[type="range"]::-moz-range-track,
-      body.filme-okru .od-yt-bottom input[type="range"]::-moz-range-progress {
+      body.od-filme .od-yt-bottom input[type="range"]::-moz-range-track,
+      body.od-filme .od-yt-bottom input[type="range"]::-moz-range-progress {
         height: 9px; }
-      body.filme-okru .od-yt-bottom input[type="range"]::-moz-range-thumb {
+      body.od-filme .od-yt-bottom input[type="range"]::-moz-range-thumb {
         width: 24px; height: 24px; border-width: 3.5px; }
-      body.filme-okru .od-yt-bottom input[type="range"]:focus {
+      body.od-filme .od-yt-bottom input[type="range"]:focus {
         outline: none; }
-      body.filme-okru .od-yt-bottom input[type="range"]:focus::-webkit-slider-thumb,
-      body.filme-bolinha .od-yt-bottom input[type="range"]::-webkit-slider-thumb {
+      body.od-filme .od-yt-bottom input[type="range"]:focus::-webkit-slider-thumb,
+      body.od-bolinha .od-yt-bottom input[type="range"]::-webkit-slider-thumb {
         box-shadow: 0 0 0 5px var(--amber), 0 2px 10px rgba(0,0,0,.7); }
-      body.filme-okru .od-yt-bottom input[type="range"]:focus::-moz-range-thumb,
-      body.filme-bolinha .od-yt-bottom input[type="range"]::-moz-range-thumb {
+      body.od-filme .od-yt-bottom input[type="range"]:focus::-moz-range-thumb,
+      body.od-bolinha .od-yt-bottom input[type="range"]::-moz-range-thumb {
         box-shadow: 0 0 0 5px var(--amber), 0 2px 10px rgba(0,0,0,.7); }
-      .od-yt-skip { position: absolute; top: 0; bottom: 0; width: 38%;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 2px; color: #fff; font-weight: 800; font-size: 1.05rem;
-        opacity: 0; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.85); }
-      .od-yt-skip.esquerda { left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0;
-        background: linear-gradient(90deg, rgba(0,0,0,.5), transparent); }
-      .od-yt-skip.direita { right: 0; border-radius: 50% 0 0 50% / 50% 0 0 50%;
-        background: linear-gradient(270deg, rgba(0,0,0,.5), transparent); }
-      .od-yt-skip .setas { font-size: 1.6rem; line-height: 1; letter-spacing: .08em; }
-      .od-yt-skip.animando { animation: od-skip .65s ease-out; }
-      @keyframes od-skip {
-        0% { opacity: 0; transform: scale(.96); }
-        25% { opacity: 1; }
-        100% { opacity: 0; transform: scale(1.02); } }
       @media (prefers-reduced-motion: reduce) {
-        .od-yt, .od-yt.visible { transition: none; }
-        .od-yt-skip.animando { animation-duration: .01s; } }
+        .od-yt, .od-yt.visible { transition: none; } }
       /* Tela de fim/erro do ON DEMAND, por cima das sugestões do player */
       .od-fim-overlay { position: absolute; inset: 0; z-index: 28; display: none;
         flex-direction: column; align-items: center; justify-content: center; gap: 10px;
@@ -2236,14 +2186,13 @@
       body.modo-tvbox .bottom-nav button { font-size: 1.02rem; border-radius: 24px; }
       body.modo-tvbox .bottom-nav button svg { width: 37px; height: 37px; }
       body.modo-tvbox .toast { font-size: 1.08rem; width: min(92vw, 560px); }
-      /* Controles sobre a tela (Documentários) maiores e sempre
-         visíveis enquanto o foco do controle está neles. */
+      /* Controles sobre a tela expandida (Filmes e
+         Documentários) maiores e sempre visíveis enquanto o
+         foco do controle está neles. */
       body.modo-tvbox .expand-btn { width: 68px; height: 68px; }
       body.modo-tvbox .expand-btn:focus { opacity: 1; pointer-events: auto; transform: none; }
       body.modo-tvbox .od-yt:focus-within { opacity: 1; visibility: visible; }
-      body.modo-tvbox .od-yt-centro { width: 96px; height: 96px; }
       body.modo-tvbox .od-yt-tempos { font-size: 1.15rem; }
-      body.modo-tvbox .od-yt-tempos .od-yt-dica { font-size: .95rem; }
       body.modo-tvbox .ativar-som { font-size: 1.25rem; padding: 16px 36px; }
       /* Focado pelo controle: sem pulsar por cima do contorno. */
       body.modo-tvbox .ativar-som:focus { animation: none; }
@@ -2725,32 +2674,17 @@
                 <div class="po-sub" id="po-sub">O navegador bloqueou o início automático desta vez. A programação já está no ar, igual TV aberta: você entra no meio do episódio que está passando agora.</div>
               </div>
 
-              <button class="od-pause-tela" id="od-pause-tela" type="button" aria-label="Pausar o vídeo">
-                <svg viewBox="0 0 24 24" aria-hidden="true" id="od-pause-tela-icone"><path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg>
-                <span id="od-pause-tela-texto">Pausar</span>
-              </button>
-
               <div class="od-yt" id="od-yt" hidden>
-                <div class="od-yt-skip esquerda" id="od-skip-esq" aria-hidden="true">
-                  <span class="setas">◀◀</span><span class="od-skip-texto">−10s</span>
-                </div>
-                <div class="od-yt-skip direita" id="od-skip-dir" aria-hidden="true">
-                  <span class="setas">▶▶</span><span class="od-skip-texto">+10s</span>
-                </div>
-                <button class="od-yt-centro" id="od-yt-centro" type="button" aria-label="Pausar o vídeo">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" id="od-yt-centro-icone"><path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg>
-                </button>
                 <div class="od-yt-bottom">
                   <div class="od-filme-controles">
-                    <button class="od-filme-btn" id="od-filme-play" type="button" aria-label="Pausar o filme">
+                    <button class="od-filme-btn" id="od-filme-play" type="button" aria-label="Pausar o vídeo">
                       <svg viewBox="0 0 24 24" aria-hidden="true" id="od-filme-play-icone"><path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg>
                       <span id="od-filme-play-texto">Pausar</span>
                     </button>
                   </div>
                   <div class="od-yt-tempos" aria-hidden="true">
                     <span id="od-yt-atual">0:00</span><span>/</span><span id="od-yt-total">--:--</span>
-                    <span class="od-yt-dica">2 toques nos lados: −10s / +10s</span>
-                    <span class="od-filme-dica">Arraste a bolinha · no controle: ◀ ▶ mexer, OK ir pra esse ponto</span>
+                    <span class="od-filme-dica" id="od-filme-dica">Arraste a bolinha · no controle: ◀ ▶ mexer, OK ir pra esse ponto</span>
                   </div>
                   <input type="range" id="od-barra-tela" min="0" max="1000" step="1" value="0"
                          aria-label="Barra do vídeo: arraste pra escolher o ponto" />
@@ -2821,8 +2755,6 @@
             </div>
             <div class="now-actions od-actions" id="od-actions" hidden>
               <button class="rbtn destaque" id="od-pausar" type="button" aria-pressed="false">Pausar</button>
-              <button class="rbtn" id="od-voltar-10" type="button" aria-label="Voltar 10 segundos">−10s</button>
-              <button class="rbtn" id="od-avancar-10" type="button" aria-label="Avançar 10 segundos">+10s</button>
               <button class="rbtn" id="od-recomecar" type="button">Do começo</button>
               <button class="rbtn" id="od-voltar-tv" type="button">Voltar pra TV ao vivo</button>
             </div>
@@ -4242,10 +4174,6 @@
       var odArrastandoBarra = false; // segurando a barra: o tick não mexe nela
       var odBarraAlvo = null;        // ponto escolhido no arrasto (segundos)
       var odBarraPendente = null;    // fração escolhida antes da duração carregar
-      var odUltimoToque = { t: 0, lado: null }; // dois toques rápidos nos lados
-      var odEsconderTimer = null;    // espera o 2º toque antes de esconder
-      var odSkipAcum = 0;            // −10s, −20s… em toques seguidos
-      var odSkipTimer = null;
       /* Filme do OK.ru: o player incorporado não aceita comando
          de fora (sem API/postMessage), então pausar/adiantar/
          voltar recarregam o iframe já no ponto certo, com os
@@ -4258,9 +4186,11 @@
       var filmePosDesde = 0;         // Date.now() em que a âncora vale
       var filmeTocando = false;      // estimativa: tocando ou pausado
       var filmeRecargaTimer = null;  // recarga agendada do filme (se houver)
-      var filmeBolinhaSeq = 0;       // setas seguidas mexendo na bolinha
-      var filmeBolinhaUltimaMs = 0;  // última seta na bolinha
-      var filmeBolinhaDir = 0;       // direção da última seta (-1/+1)
+      /* Bolinha da barrinha expandida (Filmes e Documentários,
+         do mesmo jeito): ◀ ▶ move livremente, OK confirma. */
+      var bolinhaSeq = 0;       // setas seguidas mexendo na bolinha
+      var bolinhaUltimaMs = 0;  // última seta na bolinha
+      var bolinhaDir = 0;       // direção da última seta (-1/+1)
       /* Vigia da tela preta (só modo TV Box): se o vídeo não
          entrar em PLAYING, tenta de novo em silêncio atrás do
          "Sintonizando Canal..." — quase sempre só playVideo no
@@ -8224,9 +8154,27 @@
         ativarSomPeloUsuario();
       });
 
+      /* Volume do filme (OK.ru): o player incorporado não
+         aceita comando de fora — sem API/postMessage nem
+         parâmetro de volume/mudo no embed (só autoplay e
+         fromTime). VOL−/VOL+/MUDO daqui NÃO mexem nele, e o
+         app não finge que mexeu: nem muda o volume salvo, nem
+         acende o MUDO. Aviso honesto + alternativa: volume da
+         TV/aparelho, ou os controles do próprio player na tela
+         normal (no controle, setas até entrar no player). */
+      function avisoVolumeFilme() {
+        if (estaExpandido()) {
+          showOsd("VOLUME DO FILME",
+            "USE O VOLUME DA TV — OU SAIA DO EXPANDIDO");
+          return;
+        }
+        mostrarAviso(ehTvBox()
+          ? "<strong>Volume do filme:</strong> o player do filme não aceita comando de volume daqui, então VOL−/VOL+/MUDO não mexem nele. Use o <strong>volume da TV</strong> ou, na tela normal, entre no player com as setas e mexa no volume dele."
+          : "<strong>Volume do filme:</strong> o player do filme não aceita comando de volume daqui, então VOL−/VOL+/MUDO não mexem nele. Mexa no volume nos <strong>controles do player, na tela</strong> — ou no volume do aparelho.");
+      }
       function mudarVolume(delta) {
         if (ondemandEhOkRu()) {
-          showOsd(null, "VOLUME NOS CONTROLES DO PLAYER DO FILME");
+          avisoVolumeFilme();
           return;
         }
         /* VOL da pessoa sempre vence: solta a trava do CH 07
@@ -8260,7 +8208,7 @@
       $("btn-vol-down").addEventListener("click", function () { mudarVolume(-10); });
       $("btn-mute").addEventListener("click", function () {
         if (ondemandEhOkRu()) {
-          showOsd(null, "VOLUME NOS CONTROLES DO PLAYER DO FILME");
+          avisoVolumeFilme();
           return;
         }
         if (!somAtivado) {
@@ -8396,23 +8344,18 @@
       /* ---------- tocar na tela: só o botão de expandir ---------- */
       function mostrarExpandir(ms) {
         $("btn-expand").classList.add("visible");
-        /* Nos Documentários os controles estilo YouTube (barra,
-           centro, −10s/+10s) aparecem junto do expandir, inclusive
-           expandido, onde o painel de baixo some. No Filme, play/
-           pause + barrinha da bolinha aparecem SÓ expandido (na
-           tela normal
-           do TV Box a coluna da direita só tem o Voltar pra TV
-           ao vivo; no celular o painel de baixo continua).
-           A barra aparece mesmo se a duração ainda não carregou. */
+        /* Filmes e Documentários, do mesmo jeito: play/pause no
+           canto inferior esquerdo + barrinha da bolinha aparecem
+           SÓ expandido, sobre a tela (na tela normal do TV Box a
+           coluna da direita só tem o Voltar pra TV ao vivo; no
+           celular o painel de baixo continua). A barra aparece
+           mesmo se a duração ainda não carregou. */
         var yt = $("od-yt");
-        var controlesNaTela = modoOnDemand &&
-          (!ondemandEhOkRu() || estaExpandido());
+        var controlesNaTela = modoOnDemand && estaExpandido();
         yt.hidden = !controlesNaTela;
         yt.classList.toggle("visible",
           controlesNaTela && !ondemandTerminou && !ondemandErro);
-        $("od-pause-tela").classList.remove("visible");
         clearTimeout(expandTimer);
-        clearTimeout(odEsconderTimer);
         clearTimeout(expandBtnTimer);
         /* Pausado ou segurando a barra: os controles do
            documentário ficam à vista — e o botão de sair junto
@@ -8423,11 +8366,11 @@
            junto dos controles e some junto com eles em ~3s, sem
            ficar parado sobre o vídeo. Toque/tecla mostra de
            novo; o Voltar sai mesmo com ele escondido. */
-        /* Filme expandido: controles ficam 6s à vista (tempo de
-           descer pro play e chegar na bolinha com o controle);
-           mexendo na bolinha eles nem somem. Documentários/TV
-           ao vivo seguem 3s. */
-        var tempoExpandido = ondemandEhOkRu() ? 6000 : 3000;
+        /* Filme/Documentário expandido: controles ficam 6s à
+           vista (tempo de descer pro play e chegar na bolinha
+           com o controle); mexendo na bolinha eles nem somem.
+           TV ao vivo segue 3s. */
+        var tempoExpandido = modoOnDemand ? 6000 : 3000;
         if (estaExpandido() && !controlesFicam) {
           expandBtnTimer = setTimeout(esconderBotaoExpandir,
             tempoExpandido);
@@ -8448,10 +8391,8 @@
       }
       function esconderExpandir() {
         esconderBotaoExpandir();
-        $("od-pause-tela").classList.remove("visible");
         $("od-yt").classList.remove("visible");
         clearTimeout(expandTimer);
-        clearTimeout(odEsconderTimer);
         /* Expandido: nenhum controle da tela fica focado e
            invisível sobre o vídeo; a próxima tecla/toque mostra
            tudo de novo por 3s. */
@@ -8462,63 +8403,22 @@
           document.activeElement.blur();
         }
       }
-      /* Fração horizontal do toque na tela (0 = esquerda). Com a
-         tela expandida e o celular em pé, a tela gira 90°, então
-         esquerda/direita do vídeo viram baixo/cima do aparelho. */
-      function fracaoToqueTela(ev) {
-        var r = screenEl.getBoundingClientRect();
-        if (!r.width || !r.height) return .5;
-        if (document.body.classList.contains("expandido") &&
-            window.matchMedia("(orientation: portrait)").matches) {
-          return .5 + (ev.clientY - (r.top + r.height / 2)) / r.height;
-        }
-        return (ev.clientX - r.left) / r.width;
-      }
-      $("tap-layer").addEventListener("click", function (ev) {
+      $("tap-layer").addEventListener("click", function () {
         if (!modoOnDemand || ondemandTerminou || ondemandErro) {
           if ($("btn-expand").classList.contains("visible")) esconderExpandir();
           else mostrarExpandir();
           return;
         }
-        /* Filme expandido: toque na tela só mostra/esconde os
+        /* Filme/Documentário: toque na tela só mostra/esconde os
            controles — pausar é no botão do canto inferior
-           esquerdo e voltar/adiantar é arrastando a bolinha. */
-        if (ondemandEhOkRu()) {
-          if ($("od-yt").classList.contains("visible") &&
-              !ondemandPausado) esconderExpandir();
-          else mostrarExpandir();
-          return;
-        }
-        /* Documentários, estilo YouTube: centro pausa/continua;
-           dois toques rápidos no lado esquerdo voltam 10s e no
-           direito avançam 10s; um toque nos lados mostra/esconde
-           os controles (espera um instante pelo 2º toque). */
-        var fx = fracaoToqueTela(ev);
-        var lado = fx < .35 ? "esq" : fx > .65 ? "dir" : "centro";
-        var agoraMs = Date.now();
-        if (lado === "centro") {
-          odUltimoToque = { t: 0, lado: null };
-          alternarPausaOnDemand();
-          mostrarExpandir();
-          return;
-        }
-        if (odUltimoToque.lado === lado && agoraMs - odUltimoToque.t < 380) {
-          odUltimoToque = { t: 0, lado: null };
-          clearTimeout(odEsconderTimer);
-          pularOnDemand(lado === "esq" ? -10 : 10);
-          mostrarExpandir();
-          return;
-        }
-        var estavaVisivel = $("od-yt").classList.contains("visible");
-        odUltimoToque = { t: agoraMs, lado: lado };
-        if (!estavaVisivel) {
-          mostrarExpandir();
-        } else {
-          clearTimeout(odEsconderTimer);
-          odEsconderTimer = setTimeout(function () {
-            if (!ondemandPausado && !odArrastandoBarra) esconderExpandir();
-          }, 380);
-        }
+           esquerdo (expandido) ou no painel (celular), e
+           voltar/adiantar é arrastando a bolinha. Sem toque no
+           centro e sem dois toques nos lados. */
+        var controlesVisiveis = estaExpandido()
+          ? $("od-yt").classList.contains("visible")
+          : $("btn-expand").classList.contains("visible");
+        if (controlesVisiveis && !ondemandPausado) esconderExpandir();
+        else mostrarExpandir();
       });
 
       /* Expandir: SÓ o CSS dentro da página (a versão confirmada
@@ -8546,16 +8446,15 @@
         atualizarBotaoExpandir();
         mostrarExpandir(); /* mostra o botão pra poder sair; some sozinho */
         /* TV Box: o foco do controle vai direto pro botão de
-           sair — sem isso ele ficava no centro/barra do
-           documentário e as setas nunca chegavam no sair
-           (◀ ▶ são −10s/+10s). OK aqui sai da tela cheia. */
+           sair. OK aqui sai da tela cheia; ▼ cai no play/pause
+           do canto inferior esquerdo. */
         if (ehTvBox()) $("btn-expand").focus({ preventScroll: true });
       }
       function sairExpandido() {
         /* Saiu do expandido mexendo na bolinha sem confirmar:
            cancela o ponto escolhido e a bolinha volta pro ponto
-           onde o filme está de verdade. */
-        if (ondemandEhOkRu()) filmeBolinhaCancelar();
+           onde o vídeo está de verdade. */
+        if (modoOnDemand) bolinhaCancelar();
         document.body.classList.remove("expandido");
         atualizarBotaoExpandir();
         mostrarExpandir();
@@ -9793,7 +9692,7 @@
         $("ondemand-title").textContent = cat.nome.toUpperCase();
         $("ondemand-sub").textContent = cat.chave === "filmes"
           ? "Filmes completos pra assistir quando quiser, do começo, fora da grade ao vivo. Toque num filme pra assistir na tela da TV — com pausar, expandir e a bolinha pra voltar ou adiantar livremente."
-          : "Vídeos pra assistir quando quiser, do começo, fora da grade ao vivo. Toque num vídeo pra assistir na tela da TV — com pausar, continuar e expandir.";
+          : "Vídeos pra assistir quando quiser, do começo, fora da grade ao vivo. Toque num vídeo pra assistir na tela da TV — com pausar, expandir e a bolinha pra voltar ou adiantar livremente.";
         $("ondemand-close").setAttribute("aria-label", "Fechar " + cat.nome);
         montarOnDemand(cat.chave);
         abrirFolha("ondemand-backdrop");
@@ -9802,35 +9701,34 @@
       function atualizarOnDemandUI() {
         var filmeOkRu = ondemandEhOkRu();
         document.body.classList.toggle("filme-okru", filmeOkRu);
+        /* od-filme = controles como nos Filmes (Documentários
+           igual): coluna limpa no TV Box, play no canto +
+           bolinha só expandido, sem pulo de 10s. */
+        document.body.classList.toggle("od-filme", modoOnDemand);
         document.querySelector(".now").classList.toggle("ondemand", modoOnDemand);
         $("od-actions").hidden = !modoOnDemand;
-        /* Painel no celular: Documentários com barrinha +
-           Pausar/−10s/+10s/Do começo/Voltar pra TV ao vivo;
-           Filme sem pulo de 10s (CSS esconde os dois botões) —
-           voltar/adiantar é arrastando a bolinha da barrinha.
-           No TV Box, o CSS esconde as informações e
-           os controles do filme na coluna da direita e deixa
-           só o Voltar pra TV ao vivo. No filme, os botões
-           recarregam o player já no ponto certo
-           (recarregarFilmeOkRu). */
+        /* Painel no celular (Filmes e Documentários): barrinha
+           + Pausar/Do começo/Voltar pra TV ao vivo, sem pulo de
+           10s — voltar/adiantar é arrastando a bolinha. No TV
+           Box, o CSS esconde informações e controles na coluna
+           da direita e deixa só o Voltar pra TV ao vivo. No
+           filme do OK.ru, os botões recarregam o player já no
+           ponto certo (recarregarFilmeOkRu). */
         $("od-seek").hidden = !modoOnDemand;
         /* Barra nunca some nem trava só porque a duração ainda
            não carregou: ela fica visível e o ponto escolhido é
            aplicado assim que a duração chega. */
         $("od-barra").disabled = !modoOnDemand || ondemandTerminou || ondemandErro;
         $("od-barra-tela").disabled = !modoOnDemand || ondemandTerminou || ondemandErro;
-        /* Controles sobre a tela: Documentários sempre; Filme
-           só expandido. */
-        $("od-yt").hidden = !modoOnDemand ||
-          (filmeOkRu && !estaExpandido());
+        /* Controles sobre a tela: só expandido (Filmes e
+           Documentários); informações/tempos idem. */
+        $("od-yt").hidden = !modoOnDemand || !estaExpandido();
         $("now-actions").hidden = modoOnDemand;
         var pausarBtn = $("od-pausar");
         pausarBtn.textContent = ondemandErro ? "Tentar de novo" :
           ondemandTerminou ? "Assistir de novo" :
           ondemandPausado ? "Continuar" : "Pausar";
         pausarBtn.setAttribute("aria-pressed", ondemandPausado ? "true" : "false");
-        $("od-voltar-10").disabled = ondemandTerminou || ondemandErro;
-        $("od-avancar-10").disabled = ondemandTerminou || ondemandErro;
         /* Cada card marca só a sua categoria: Documentários ou
            Filmes, conforme o que está na tela. */
         var chaveNaTela = (modoOnDemand && ondemandAtual)
@@ -9850,31 +9748,25 @@
         }
         $("od-estado").textContent = estadoCard("documentarios", "VÍDEO", "VÍDEOS");
         $("od-estado-filmes").textContent = estadoCard("filmes", "FILME", "FILMES");
-        $("od-pause-tela-texto").textContent = ondemandPausado ? "Continuar" : "Pausar";
-        $("od-pause-tela-icone").innerHTML = ondemandPausado
-          ? '<path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8z"/>'
-          : '<path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/>';
-        $("od-pause-tela").setAttribute("aria-label",
-          ondemandPausado ? "Continuar o vídeo" : "Pausar o vídeo");
-        $("od-pause-tela").classList.remove("visible");
-        /* Botão grande do centro, estilo YouTube. */
-        $("od-yt-centro-icone").innerHTML = ondemandPausado
-          ? '<path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8z"/>'
-          : '<path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/>';
-        $("od-yt-centro").setAttribute("aria-label",
-          ondemandPausado ? "Continuar o vídeo" : "Pausar o vídeo");
-        /* Play/pause do filme (canto inferior esquerdo,
-           expandido), com nome escrito. Voltar/adiantar é na
-           bolinha da barrinha vermelha, logo embaixo. */
+        /* Play/pause do canto inferior esquerdo (expandido,
+           Filmes e Documentários), com nome escrito.
+           Voltar/adiantar é na bolinha da barrinha vermelha,
+           logo embaixo. */
         $("od-filme-play-texto").textContent =
           ondemandPausado ? "Continuar" : "Pausar";
         $("od-filme-play-icone").innerHTML = ondemandPausado
           ? '<path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8z"/>'
           : '<path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/>';
         $("od-filme-play").setAttribute("aria-label",
-          ondemandPausado ? "Continuar o filme" : "Pausar o filme");
+          (ondemandPausado ? "Continuar " : "Pausar ") +
+          (chaveNaTela === "filmes" ? "o filme" : "o documentário"));
         $("od-filme-play").disabled = ondemandTerminou || ondemandErro;
-        if (!modoOnDemand || (filmeOkRu && !estaExpandido()) ||
+        /* Dica da barrinha: no filme, avisa que o volume é na
+           TV (o player do OK.ru não aceita comando de fora). */
+        $("od-filme-dica").textContent = filmeOkRu
+          ? "Arraste a bolinha · no controle: ◀ ▶ mexer, OK ir pra esse ponto · volume: na TV"
+          : "Arraste a bolinha · no controle: ◀ ▶ mexer, OK ir pra esse ponto";
+        if (!modoOnDemand || !estaExpandido() ||
             ondemandTerminou || ondemandErro) {
           $("od-yt").classList.remove("visible");
         } else if (ondemandPausado) {
@@ -9917,14 +9809,14 @@
           (ehItemOkRu(item)
             ? (ondemandPausado
               ? "<br>Pausado — toque em Continuar pra seguir de onde parou."
-              : "<br>Pausar fica aqui e voltar/adiantar é arrastando a bolinha da barrinha, livremente. Ao soltar, o player recarrega rapidinho já no ponto certo. Expandido, a bolinha é a vermelha.")
+              : "<br>Pausar fica aqui e voltar/adiantar é arrastando a bolinha da barrinha, livremente. Ao soltar, o player recarrega rapidinho já no ponto certo. Expandido, a bolinha é a vermelha. Volume é nos controles do player, na tela — ou no volume do aparelho.")
             : ondemandErro
             ? "<br>Não deu pra tocar este vídeo agora. Tente de novo ou volte pra TV ao vivo."
             : ondemandTerminou
               ? "<br>Terminou. Assista de novo, escolha outro ou volte pra TV ao vivo."
               : ondemandPausado
                 ? "<br>Pausado — toque em Continuar pra seguir de onde parou."
-                : "<br>Fora da grade ao vivo: você assiste do começo, no seu ritmo.");
+                : "<br>Pausar fica aqui e voltar/adiantar é arrastando a bolinha da barrinha, livremente. Expandido, a bolinha é a vermelha.");
         var dur = duracaoOnDemand();
         /* Ponto escolhido na barra antes da duração carregar:
            aplica agora que ela chegou. */
@@ -9968,8 +9860,8 @@
           odArrastandoBarra = false;
           odBarraAlvo = null;
           odBarraPendente = null;
-          filmeBolinhaSeq = 0; filmeBolinhaDir = 0;
-          document.body.classList.remove("filme-bolinha");
+          bolinhaSeq = 0; bolinhaDir = 0;
+          document.body.classList.remove("od-bolinha");
           currentId = ondemandAtual.item.id;
           isPlaying = false;
           ultimoEstadoPlayer = null;
@@ -9993,7 +9885,8 @@
         odArrastandoBarra = false;
         odBarraAlvo = null;
         odBarraPendente = null;
-        document.body.classList.remove("filme-bolinha");
+        bolinhaSeq = 0; bolinhaDir = 0;
+        document.body.classList.remove("od-bolinha");
         pintarBarraOnDemand(0, 0);
         currentId = ondemandAtual.item.id;
         isPlaying = false;
@@ -10107,11 +10000,11 @@
         agendarChecagemSom(700);
       }
       function alternarPausaOnDemand() {
-        /* Filme mexendo na bolinha sem confirmar e apertou play/
-           pause: cancela o ponto escolhido e pausa/continua no
-           ponto onde o filme está de verdade. */
-        if (ondemandEhOkRu() && odArrastandoBarra && odBarraAlvo != null) {
-          filmeBolinhaCancelar();
+        /* Mexendo na bolinha sem confirmar e apertou play/pause:
+           cancela o ponto escolhido e pausa/continua no ponto
+           onde o vídeo está de verdade. */
+        if (modoOnDemand && odArrastandoBarra && odBarraAlvo != null) {
+          bolinhaCancelar();
         }
         if (ondemandPausado || ondemandTerminou || ondemandErro) continuarOnDemand();
         else pausarOnDemand();
@@ -10136,40 +10029,6 @@
         mostrarExpandir(4000);
         agendarChecagemSom(900);
       }
-      /* Animação −10s/+10s no lado tocado (acumula em toques
-         seguidos: −10s, −20s…), estilo YouTube. */
-      function mostrarSkipOnDemand(delta) {
-        if (odSkipTimer && ((odSkipAcum < 0) === (delta < 0))) odSkipAcum += delta;
-        else odSkipAcum = delta;
-        clearTimeout(odSkipTimer);
-        odSkipTimer = setTimeout(function () { odSkipAcum = 0; odSkipTimer = null; }, 900);
-        var el = $(delta < 0 ? "od-skip-esq" : "od-skip-dir");
-        el.querySelector(".od-skip-texto").textContent =
-          (odSkipAcum < 0 ? "−" : "+") + Math.abs(odSkipAcum) + "s";
-        el.classList.remove("animando");
-        void el.offsetWidth; /* reinicia a animação */
-        el.classList.add("animando");
-      }
-      function pularOnDemand(delta) {
-        if (!modoOnDemand || ondemandTerminou || ondemandErro) return;
-        mostrarExpandir();
-        var dur = duracaoOnDemand();
-        var alvo = Math.max(0, posicaoAtual() + delta);
-        if (dur) alvo = Math.min(alvo, Math.max(0, dur - 1));
-        mostrarSkipOnDemand(delta);
-        if (ondemandEhOkRu()) {
-          /* Filme: recarrega no ponto novo (juntando apertos
-             seguidos numa recarga só); pausado, continua
-             pausado no ponto novo. */
-          agendarRecargaFilmeOkRu(alvo, !ondemandPausado);
-        } else {
-          if (!playerReady || !player) return;
-          try { player.seekTo(alvo, true); } catch (e) {}
-        }
-        if (dur) pintarBarraOnDemand(alvo, dur);
-        showOsd(delta < 0 ? "◀◀ −10s" : "▶▶ +10s", null);
-        setTimeout(atualizarPainelOnDemand, 350);
-      }
       /* Barra arrastável: arrastar/tocar mostra o tempo do ponto;
          ao soltar (change) busca esse ponto no vídeo. Pausado,
          continua pausado no ponto novo — só o Continuar despausa. */
@@ -10177,7 +10036,7 @@
         if (!modoOnDemand || ondemandTerminou || ondemandErro) return;
         var dur = duracaoOnDemand();
         odArrastandoBarra = true;
-        if (ondemandEhOkRu()) document.body.classList.add("filme-bolinha");
+        document.body.classList.add("od-bolinha");
         if (!dur) {
           /* Duração ainda carregando: guarda a fração escolhida e
              mostra a barra nesse ponto; aplica quando carregar. */
@@ -10190,7 +10049,7 @@
       }
       function barraOnDemandSoltou(barra) {
         odArrastandoBarra = false;
-        document.body.classList.remove("filme-bolinha");
+        document.body.classList.remove("od-bolinha");
         if (!modoOnDemand || ondemandTerminou || ondemandErro) {
           odBarraAlvo = null; return;
         }
@@ -10219,53 +10078,55 @@
         mostrarExpandir();
         setTimeout(atualizarPainelOnDemand, 400);
       }
-      /* Bolinha do filme pelo controle remoto: ◀ ▶ move a
-         bolinha vermelha livremente pela barrinha (só a prévia:
-         o tempo amarelo mostra o ponto e o filme continua
-         tocando onde está), OK confirma e o player recarrega
-         já naquele ponto, Voltar/▲ cancela e a bolinha volta
-         pro ponto de verdade. Sem pulo fixo de 10s: apertando
+      /* Bolinha expandida pelo controle remoto (Filmes e
+         Documentários, do mesmo jeito): ◀ ▶ move a bolinha
+         vermelha livremente pela barrinha (só a prévia: o tempo
+         amarelo mostra o ponto e o vídeo continua tocando onde
+         está), OK confirma e vai pra aquele ponto — no filme o
+         player recarrega ali, no documentário é seek no player
+         do YouTube —, Voltar/▲ cancela e a bolinha volta pro
+         ponto de verdade. Sem pulo fixo de 10s: apertando
          devagar anda de pouquinho (5s, pra ajustar fino);
          apertando rápido ou segurando a seta, acelera (15s,
-         30s, 60s por aperto) pra atravessar o filme. No
-         celular é o mesmo ponto, arrastando a bolinha com o
-         dedo e soltando (barraOnDemandMexendo/Soltou). */
-      function filmeBolinhaMexer(dir) {
-        if (!ondemandEhOkRu() || ondemandTerminou || ondemandErro) return;
+         30s, 60s por aperto) pra atravessar o vídeo. No celular
+         é o mesmo ponto, arrastando a bolinha com o dedo e
+         soltando (barraOnDemandMexendo/Soltou). */
+      function bolinhaMexer(dir) {
+        if (!modoOnDemand || ondemandTerminou || ondemandErro) return;
         var dur = duracaoOnDemand();
-        if (!dur) return;
+        if (!dur) { mostrarExpandir(6000); return; }
         if (!odArrastandoBarra || odBarraAlvo == null) {
-          odBarraAlvo = posicaoFilmeOkRu();
-          filmeBolinhaSeq = 0;
-          filmeBolinhaDir = 0;
+          odBarraAlvo = posicaoAtual();
+          bolinhaSeq = 0;
+          bolinhaDir = 0;
         }
         var agoraMs = Date.now();
-        if (dir === filmeBolinhaDir &&
-            agoraMs - filmeBolinhaUltimaMs < 450) filmeBolinhaSeq++;
-        else filmeBolinhaSeq = 0;
-        filmeBolinhaDir = dir;
-        filmeBolinhaUltimaMs = agoraMs;
-        var passo = filmeBolinhaSeq < 4 ? 5 :
-          filmeBolinhaSeq < 10 ? 15 :
-          filmeBolinhaSeq < 20 ? 30 : 60;
+        if (dir === bolinhaDir &&
+            agoraMs - bolinhaUltimaMs < 450) bolinhaSeq++;
+        else bolinhaSeq = 0;
+        bolinhaDir = dir;
+        bolinhaUltimaMs = agoraMs;
+        var passo = bolinhaSeq < 4 ? 5 :
+          bolinhaSeq < 10 ? 15 :
+          bolinhaSeq < 20 ? 30 : 60;
         odBarraAlvo = Math.max(0, Math.min(Math.max(0, dur - 1),
           odBarraAlvo + dir * passo));
         odArrastandoBarra = true; /* tick não puxa a bolinha de volta */
-        document.body.classList.add("filme-bolinha");
+        document.body.classList.add("od-bolinha");
         pintarBarraOnDemand(odBarraAlvo, dur);
         mostrarExpandir(); /* mexendo: controles ficam à vista */
       }
-      function filmeBolinhaConfirmar() {
-        if (!ondemandEhOkRu() || ondemandTerminou || ondemandErro) return;
+      function bolinhaConfirmar() {
+        if (!modoOnDemand || ondemandTerminou || ondemandErro) return;
         var dur = duracaoOnDemand();
-        if (!dur) return;
+        if (!dur) { mostrarExpandir(6000); return; }
         if (!odArrastandoBarra || odBarraAlvo == null) {
           /* OK sem ter mexido: entra no modo bolinha no ponto
              atual — ◀ ▶ move e o próximo OK confirma. */
-          odBarraAlvo = posicaoFilmeOkRu();
+          odBarraAlvo = posicaoAtual();
           odArrastandoBarra = true;
-          filmeBolinhaSeq = 0; filmeBolinhaDir = 0;
-          document.body.classList.add("filme-bolinha");
+          bolinhaSeq = 0; bolinhaDir = 0;
+          document.body.classList.add("od-bolinha");
           pintarBarraOnDemand(odBarraAlvo, dur);
           mostrarExpandir();
           return;
@@ -10273,30 +10134,38 @@
         var alvo = Math.max(0, Math.min(Math.max(0, dur - 1), odBarraAlvo));
         odArrastandoBarra = false;
         odBarraAlvo = null;
-        filmeBolinhaSeq = 0; filmeBolinhaDir = 0;
-        document.body.classList.remove("filme-bolinha");
-        if (Math.abs(alvo - posicaoFilmeOkRu()) < 2) {
-          /* Confirmou praticamente no mesmo ponto: não recarrega
-             o player à toa, só volta ao normal. */
-          pintarBarraOnDemand(posicaoFilmeOkRu(), dur);
+        bolinhaSeq = 0; bolinhaDir = 0;
+        document.body.classList.remove("od-bolinha");
+        if (Math.abs(alvo - posicaoAtual()) < 2) {
+          /* Confirmou praticamente no mesmo ponto: não mexe no
+             player à toa, só volta ao normal. */
+          pintarBarraOnDemand(posicaoAtual(), dur);
           mostrarExpandir(6000);
           return;
         }
-        /* Pausado, continua pausado no ponto novo; tocando,
-           recarrega tocando dali. */
-        recarregarFilmeOkRu(alvo, !ondemandPausado);
+        /* Pausado, continua pausado no ponto novo. Filme:
+           recarrega o player tocando dali. Documentário: seek
+           no player do YouTube, sem recarregar. */
+        if (ondemandEhOkRu()) {
+          recarregarFilmeOkRu(alvo, !ondemandPausado);
+        } else if (playerReady && player) {
+          try { player.seekTo(alvo, true); } catch (e) {}
+          if (ondemandPausado) {
+            try { player.pauseVideo(); } catch (e) {}
+          }
+        }
         showOsd("▶ " + mmss(alvo),
           ondemandAtual ? ondemandAtual.item.titulo.toUpperCase() : null);
         pintarBarraOnDemand(alvo, dur);
         mostrarExpandir(6000);
         setTimeout(atualizarPainelOnDemand, 400);
       }
-      function filmeBolinhaCancelar() {
+      function bolinhaCancelar() {
         if (!odArrastandoBarra && odBarraAlvo == null) return false;
         odArrastandoBarra = false;
         odBarraAlvo = null;
-        filmeBolinhaSeq = 0; filmeBolinhaDir = 0;
-        document.body.classList.remove("filme-bolinha");
+        bolinhaSeq = 0; bolinhaDir = 0;
+        document.body.classList.remove("od-bolinha");
         if (modoOnDemand && ondemandAtual) {
           pintarBarraOnDemand(posicaoAtual(), duracaoOnDemand());
           mostrarExpandir(6000);
@@ -10317,7 +10186,7 @@
           setTimeout(function () {
             if (odArrastandoBarra) {
               odArrastandoBarra = false; odBarraAlvo = null;
-              document.body.classList.remove("filme-bolinha");
+              document.body.classList.remove("od-bolinha");
               atualizarPainelOnDemand();
               if (modoOnDemand) mostrarExpandir();
             }
@@ -10325,7 +10194,7 @@
         });
         barra.addEventListener("pointercancel", function () {
           odArrastandoBarra = false; odBarraAlvo = null;
-          document.body.classList.remove("filme-bolinha");
+          document.body.classList.remove("od-bolinha");
           atualizarPainelOnDemand();
           if (modoOnDemand) mostrarExpandir();
         });
@@ -10341,6 +10210,7 @@
           if (slotOk) destruirPlayerOkRu(slotOk);
         }
         document.body.classList.remove("filme-okru");
+        document.body.classList.remove("od-filme");
         modoOnDemand = false;
         ondemandAtual = null;
         ondemandPausado = false;
@@ -10349,13 +10219,9 @@
         odArrastandoBarra = false;
         odBarraAlvo = null;
         odBarraPendente = null;
-        filmeBolinhaSeq = 0; filmeBolinhaDir = 0;
-        document.body.classList.remove("filme-bolinha");
-        odUltimoToque = { t: 0, lado: null };
-        odSkipAcum = 0;
-        clearTimeout(odSkipTimer); odSkipTimer = null;
+        bolinhaSeq = 0; bolinhaDir = 0;
+        document.body.classList.remove("od-bolinha");
         $("od-fim").classList.remove("visible");
-        $("od-pause-tela").classList.remove("visible");
         $("od-yt").classList.remove("visible");
         atualizarOnDemandUI();
       }
@@ -10391,25 +10257,16 @@
         abrirOnDemand("filmes");
       });
       $("od-pausar").addEventListener("click", alternarPausaOnDemand);
-      $("od-pause-tela").addEventListener("click", function () {
-        alternarPausaOnDemand();
-        mostrarExpandir(); /* mantém pausar/expandir à vista um pouco */
-      });
       ligarBarraOnDemand($("od-barra"));
       ligarBarraOnDemand($("od-barra-tela"));
-      $("od-yt-centro").addEventListener("click", function () {
-        alternarPausaOnDemand();
-        mostrarExpandir();
-      });
-      /* Filme expandido: clicar/OK no play/pause do canto
-         inferior esquerdo pausa/continua na hora. Voltar/
-         adiantar é só na bolinha da barrinha vermelha. */
+      /* Expandido (Filmes e Documentários): clicar/OK no
+         play/pause do canto inferior esquerdo pausa/continua na
+         hora. Voltar/adiantar é só na bolinha da barrinha
+         vermelha. */
       $("od-filme-play").addEventListener("click", function () {
         alternarPausaOnDemand();
         mostrarExpandir(6000);
       });
-      $("od-voltar-10").addEventListener("click", function () { pularOnDemand(-10); });
-      $("od-avancar-10").addEventListener("click", function () { pularOnDemand(10); });
       $("od-recomecar").addEventListener("click", recomecarOnDemand);
       $("od-voltar-tv").addEventListener("click", voltarPraTvAoVivo);
       $("od-fim-recomecar").addEventListener("click", recomecarOnDemand);
@@ -11492,10 +11349,6 @@
           btn.classList.toggle("ativo", ativo);
           btn.setAttribute("aria-pressed", ativo ? "true" : "false");
         });
-        var dica = document.querySelector(".od-yt-dica");
-        if (dica) dica.textContent = modoTvBox
-          ? "◀ ▶ −10s / +10s · OK no centro pausa · Voltar sai"
-          : "2 toques nos lados: −10s / +10s";
         /* Players já criados acompanham o modo: no TV Box o
            iframe fica fora do caminho do foco do controle —
            menos o do filme do OK.ru, onde o foco precisa
@@ -11527,11 +11380,10 @@
             agendarRetrySomTv(1200);
             if (!folhaAbertaTv()) agendarFocoTv($("ativar-som"));
           }
-          /* Ligou o TV Box com o filme do OK.ru na tela: foco
-             no expandir — os controles do filme só aparecem
-             expandido, e a coluna da direita só tem o Voltar
-             pra TV ao vivo. */
-          if (ondemandEhOkRu() && !folhaAbertaTv()) {
+          /* Ligou o TV Box com filme/documentário na tela: foco
+             no expandir — os controles só aparecem expandido, e
+             a coluna da direita só tem o Voltar pra TV ao vivo. */
+          if (modoOnDemand && !folhaAbertaTv()) {
             agendarFocoTv($("btn-expand"));
           }
         } else {
@@ -11602,9 +11454,9 @@
            player entra na navegação das setas — do botão
            expandir, ◀/▼ caem nele e o OK aperta o play dele.
            Expandido, NÃO entra: quem navega são os controles
-           sobre a tela (sair, centro, barrinha), igual aos
-           Documentários — foco dentro do iframe prenderia as
-           setas/OK lá dentro. */
+           sobre a tela (sair, play do canto, barrinha), igual
+           aos Documentários — foco dentro do iframe prenderia
+           as setas/OK lá dentro. */
         var filme = iframeOkRuTv();
         if (filme && !folha && !estaExpandido() && escopo.contains(filme) &&
             visivelTv(filme) && lista.indexOf(filme) === -1) {
@@ -11660,20 +11512,14 @@
         if ($("od-fim").classList.contains("visible")) return $("od-fim-recomecar");
         if ($("warn-overlay").classList.contains("visible")) return $("warn-retry");
         /* Expandido: foco inicial é o botão de sair da tela
-           cheia (antes era o centro do documentário, de onde as
-           setas não alcançavam o sair). */
+           cheia; ▼ dele cai no play/pause do canto. */
         if (estaExpandido()) return $("btn-expand");
         if (visivelTv($("ativar-som"))) return $("ativar-som");
-        /* Filme do OK.ru: foco inicial no expandir — a coluna
-           da direita só tem o Voltar pra TV ao vivo, e os
-           controles do filme só aparecem expandido. As setas
-           alcançam o player e a coluna a partir daí. */
-        if (ondemandEhOkRu()) return $("btn-expand");
-        if (modoOnDemand && ondemandAtual) {
-          return primeiroVisivelTv([
-            ondemandAtual.categoria.chave === "filmes" ? "#btn-filmes" : "#btn-ondemand",
-            "#od-voltar-tv", "#nav-inicio"]);
-        }
+        /* Filme/Documentário: foco inicial no expandir — a
+           coluna da direita só tem o Voltar pra TV ao vivo, e os
+           controles só aparecem expandido. As setas alcançam a
+           coluna (e o player do filme) a partir daí. */
+        if (modoOnDemand) return $("btn-expand");
         return primeiroVisivelTv([".channel-btn.ativo", "#btn-ondemand", "#nav-inicio"]);
       }
       /* Rola o contêiner do item focado (painel da direita na
@@ -11913,12 +11759,12 @@
           fecharFaixaApk();
           return true;
         }
-        /* Mexendo na bolinha do filme sem confirmar: Voltar
-           cancela só o ponto escolhido (bolinha volta pro ponto
-           de verdade) e continua expandido. */
-        if (estaExpandido() && ondemandEhOkRu() &&
+        /* Mexendo na bolinha sem confirmar: Voltar cancela só o
+           ponto escolhido (bolinha volta pro ponto de verdade)
+           e continua expandido. */
+        if (estaExpandido() && modoOnDemand &&
             odArrastandoBarra && odBarraAlvo != null) {
-          filmeBolinhaCancelar();
+          bolinhaCancelar();
           return true;
         }
         if (estaExpandido()) {
@@ -12031,13 +11877,11 @@
             } else if (el.id === "warn-overlay" && el.classList.contains("visible")) {
               agendarFocoTv($("warn-retry"));
             } else if (el.id === "od-actions" && !el.hidden) {
-              /* Documentário começou: foco nos controles da tela,
-                 pra ◀ ▶ serem −10s/+10s e OK pausar. Filme do
-                 OK.ru: foco no expandir (controles só expandido;
-                 a coluna da direita só tem o Voltar pra TV ao
-                 vivo). Expandido, o foco fica no botão de sair. */
-              agendarFocoTv(estaExpandido() || ondemandEhOkRu()
-                ? $("btn-expand") : $("od-yt-centro"));
+              /* Filme/Documentário começou: foco no expandir
+                 (controles só expandido; a coluna da direita só
+                 tem o Voltar pra TV ao vivo). Expandido, o foco
+                 fica no botão de sair; ▼ cai no play do canto. */
+              agendarFocoTv($("btn-expand"));
             } else {
               agendarFocoTv(null);
             }
@@ -12144,14 +11988,14 @@
           ev.preventDefault(); ev.stopPropagation();
           /* Expandido com os controles escondidos (sumiram
              sozinhos): a primeira seta só mostra os controles de
-             novo, com o foco no botão de sair — sem avançar/
-             voltar 10s sem querer. A próxima seta navega. */
+             novo, com o foco no botão de sair — sem mexer na
+             bolinha sem querer. A próxima seta navega. */
           var acordouExpandido = estaExpandido() &&
             !$("btn-expand").classList.contains("visible");
           if (estaExpandido()) mostrarExpandir();
           /* Qualquer seta também é o gesto que libera o som:
              desmuta e esconde o ATIVAR SOM, e a seta segue
-             fazendo o papel dela (mover foco / −10s/+10s).
+             fazendo o papel dela (mover foco / mexer na bolinha).
              Com a tela sem tocar, a seta também tenta play+som
              no player atual, sem mostrar botão gigante. */
           ativarSomTeclaTv();
@@ -12161,87 +12005,47 @@
             return;
           }
           var atual = document.activeElement;
-          /* Documentário/Filme expandido: caminho garantido das
-             setas até o sair, que a geometria + o −10s/+10s
-             escondiam: centro ▼ barra, barra ▶/▼ sair,
-             sair ◀/▲ centro. Com o foco no sair, ▶/▼ ficam
-             nele (não viram +10s). */
+          /* Filme/Documentário expandido, caminho garantido das
+             setas (igual nos dois): ▼ (ou ◀) sai do botão de sair
+             e cai no play/pause do canto inferior esquerdo; do
+             play, ▶ ou ▼ cai na barrinha da bolinha e ▲ volta
+             pro sair; na barrinha, ◀ ▶ MOVE a bolinha vermelha
+             livremente (prévia com o tempo amarelo, sem pulo de
+             10s) e o OK confirma o ponto; ▲ da barrinha cancela
+             a prévia e volta pro play, ▼ cancela e volta pro
+             sair. Nas bordas, a seta fica onde está. */
           if (estaExpandido() && modoOnDemand &&
               atual && !folhaAbertaTv()) {
-            /* Filme expandido: ▼ (ou ◀) sai do botão expandir e
-               cai no play/pause do canto inferior esquerdo;
-               do play, ▶ ou ▼ cai na barrinha da bolinha e ▲
-               volta pro expandir; na barrinha, ◀ ▶ MOVE a
-               bolinha vermelha livremente (prévia com o tempo
-               amarelo, sem pulo de 10s) e o OK confirma o
-               ponto; ▲ da barrinha cancela a prévia e volta
-               pro play, ▼ cancela e volta pro expandir. */
-            if (ondemandEhOkRu()) {
-              if (atual.id === "od-barra-tela" && seta[0]) {
-                filmeBolinhaMexer(seta[0]);
-                return; /* foco fica na barrinha, bolinha anda */
-              }
-              var destinoFilme = null;
-              if (atual.id === "btn-expand" &&
-                  (seta[1] > 0 || seta[0] < 0)) {
-                destinoFilme = $("od-filme-play");
-              } else if (atual.id === "od-filme-play") {
-                if (seta[1] < 0) destinoFilme = $("btn-expand");
-                else if (seta[1] > 0 || seta[0] > 0) {
-                  destinoFilme = $("od-barra-tela");
-                }
-              } else if (atual.id === "od-barra-tela") {
-                if (seta[1] < 0) {
-                  filmeBolinhaCancelar();
-                  destinoFilme = $("od-filme-play");
-                } else if (seta[1] > 0) {
-                  filmeBolinhaCancelar();
-                  destinoFilme = $("btn-expand");
-                }
-              }
-              if (destinoFilme) {
-                mostrarExpandir(6000);
-                focarTv(destinoFilme);
-                return;
-              }
-              if (atual.id === "btn-expand" ||
-                  atual.id === "od-filme-play" ||
-                  atual.id === "od-barra-tela") return; /* borda */
+            if (atual.id === "od-barra-tela" && seta[0]) {
+              bolinhaMexer(seta[0]);
+              return; /* foco fica na barrinha, bolinha anda */
             }
-            var destinoExpandido = null;
-            if (atual.id === "btn-expand" && (seta[1] < 0 || seta[0] < 0)) {
-              destinoExpandido = $("od-yt-centro");
-            } else if (atual.id === "od-barra-tela" &&
-                (seta[0] > 0 || seta[1] > 0)) {
-              destinoExpandido = $("btn-expand");
-            } else if (atual.id === "od-yt-centro" && seta[1] > 0) {
-              destinoExpandido = $("od-barra-tela");
+            var destinoOd = null;
+            if (atual.id === "btn-expand" &&
+                (seta[1] > 0 || seta[0] < 0)) {
+              destinoOd = $("od-filme-play");
+            } else if (atual.id === "od-filme-play") {
+              if (seta[1] < 0) destinoOd = $("btn-expand");
+              else if (seta[1] > 0 || seta[0] > 0) {
+                destinoOd = $("od-barra-tela");
+              }
+            } else if (atual.id === "od-barra-tela") {
+              if (seta[1] < 0) {
+                bolinhaCancelar();
+                destinoOd = $("od-filme-play");
+              } else if (seta[1] > 0) {
+                bolinhaCancelar();
+                destinoOd = $("btn-expand");
+              }
             }
-            if (destinoExpandido) {
-              mostrarExpandir();
-              focarTv(destinoExpandido);
+            if (destinoOd) {
+              mostrarExpandir(6000);
+              focarTv(destinoOd);
               return;
             }
-            if (atual.id === "btn-expand") return; /* borda: fica no sair */
-          }
-          /* Documentários com os controles na tela: ◀ ▶ são
-             −10s/+10s (expandido ou com o foco na tela). Filme
-             não entra aqui: ◀ ▶ dele move a bolinha (acima).
-             No painel lateral, ◀ ▶ andam entre os botões. */
-          if (modoOnDemand && seta[0] && !folhaAbertaTv() &&
-              !ondemandEhOkRu() &&
-              (estaExpandido() ||
-               (!ondemandEhOkRu() && (!atual || atual === document.body ||
-                (atual.closest && atual.closest(".screen")))))) {
-            pularOnDemand(seta[0] * 10);
-            mostrarExpandir(6000);
-            if (!atual || atual === document.body) {
-              setTimeout(function () {
-                focarTv(estaExpandido() ? $("btn-expand")
-                  : $("od-yt-centro"));
-              }, 60);
-            }
-            return;
+            if (atual.id === "btn-expand" ||
+                atual.id === "od-filme-play" ||
+                atual.id === "od-barra-tela") return; /* borda */
           }
           /* O foco estava no ATIVAR SOM e ele sumiu ao desmutar:
              parte de um controle válido pra seta mover daí. */
@@ -12286,9 +12090,9 @@
           }
           /* Expandido com os controles escondidos: o OK só mostra
              os controles de novo, com o foco no botão de sair —
-             NÃO pausa o documentário sem querer. Pausar é só com
-             o foco no centro (ou na barra), com controles à vista;
-             sair é OK no botão de sair já focado, ou Voltar. */
+             NÃO pausa sem querer. Pausar é só com o foco no play
+             do canto, com controles à vista; sair é OK no botão
+             de sair já focado, ou Voltar. */
           if (estaExpandido() &&
               !$("btn-expand").classList.contains("visible")) {
             mostrarExpandir();
@@ -12302,8 +12106,7 @@
           /* OK sobre o vídeo com os controles escondidos (foco
              no expandir invisível): só mostra o expandir, sem
              expandir nem pausar. OK de novo,
-             já à vista, expande como sempre. Nos Documentários
-             o OK no centro continua pausando. */
+             já à vista, expande como sempre. */
           if (!estaExpandido() && !folhaAbertaTv() &&
               document.activeElement &&
               document.activeElement.id === "btn-expand" &&
@@ -12334,11 +12137,11 @@
             ativarSomTeclaTv();
           }
           if (alvo && alvo.id === "od-barra-tela" &&
-              ondemandEhOkRu() && estaExpandido()) {
-            /* Filme expandido: OK na barrinha confirma o ponto
-               da bolinha e o filme vai pra lá (sem ter mexido,
-               entra no modo bolinha). Foco fica na barrinha. */
-            filmeBolinhaConfirmar();
+              modoOnDemand && estaExpandido()) {
+            /* Expandido: OK na barrinha confirma o ponto da
+               bolinha e o vídeo vai pra lá (sem ter mexido, entra
+               no modo bolinha). Foco fica na barrinha. */
+            bolinhaConfirmar();
             mostrarExpandir(6000);
             focarTv($("od-barra-tela"));
           } else if (alvo && (alvo.id === "od-barra" || alvo.id === "od-barra-tela")) {
@@ -12347,38 +12150,31 @@
             alvo.click();
             if (modoOnDemand && !folhaAbertaTv()) {
               /* Expandiu (ou saiu) pelo botão: o foco fica no
-                 botão de sair/expandir — antes este timeout
-                 jogava o foco pro centro e as setas nunca mais
-                 alcançavam o sair. Nos outros cliques do
-                 documentário, foco no centro como sempre. No
-                 filme, o foco fica no botão da coluna da
-                 direita que a pessoa apertou. */
+                 botão de sair/expandir. Nos outros cliques, o
+                 foco fica no botão que a pessoa apertou. */
               setTimeout(function () {
                 if (folhaAbertaTv()) return;
-                /* Play/pause do filme expandido: o foco FICA
-                   nele, pra apertar OK de novo e continuar —
-                   antes o foco pulava pro sair e o próximo OK
-                   saía da tela cheia. */
+                /* Play/pause expandido: o foco FICA nele, pra
+                   apertar OK de novo e continuar — antes o foco
+                   pulava pro sair e o próximo OK saía da tela
+                   cheia. */
                 if (alvo.id === "od-filme-play") {
                   mostrarExpandir(6000);
                   focarTv(alvo);
                   return;
                 }
                 focarTv((estaExpandido() || alvo.id === "btn-expand")
-                  ? $("btn-expand")
-                  : ondemandEhOkRu() ? alvo : $("od-yt-centro"));
+                  ? $("btn-expand") : alvo);
               }, 90);
             }
           } else if (estaExpandido() && !folhaAbertaTv()) {
             /* Controles à vista mas foco perdido: OK mostra e
-               foca o sair, sem pausar (pausa é no centro). */
+               foca o sair, sem pausar (pausa é no play do canto). */
             mostrarExpandir();
             focarTv($("btn-expand"));
           } else if (modoOnDemand && !folhaAbertaTv()) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
-            setTimeout(function () {
-              focarTv(ondemandEhOkRu() ? $("btn-expand") : $("od-yt-centro"));
-            }, 60);
+            setTimeout(function () { focarTv($("btn-expand")); }, 60);
           } else {
             garantirFocoTv();
           }
