@@ -908,14 +908,17 @@
         0 0 0 8px var(--amber); }
       .ondemand-card.filmes .od-icone {
         background: linear-gradient(180deg, #1c0302, #120202); }
-      /* Filme do OK.ru: pausar, adiantar e voltar são nos
-         botões do painel (coluna da direita), igual aos
-         Documentários; na tela, o toque precisa chegar no
-         iframe pros controles do próprio player — sem a
-         camada de toque por cima. O botão expandir fica
+      /* Filme do OK.ru na tela normal: na tela, o toque precisa
+         chegar no iframe pros controles do próprio player —
+         sem a camada de toque por cima. O botão expandir fica
          visível no canto superior direito, fora da barra de
-         controles do player. */
-      body.filme-okru .tap-layer { display: none; }
+         controles do player. Expandido, os controles sobre a
+         tela (centro, −10s/+10s, barrinha) são os mesmos dos
+         Documentários, e a camada de toque volta pra receber
+         o toque (centro pausa, 2 toques nos lados −10s/+10s).
+         No celular, pausar/adiantar/voltar também ficam nos
+         botões do painel de baixo, igual aos Documentários. */
+      body.filme-okru:not(.expandido) .tap-layer { display: none; }
       /* TV Box: se a seleção do controle entrar no player do
          filme, anel âmbar em volta da TV pra pessoa ver onde
          o foco está (o iframe focado por dentro não casa com
@@ -930,6 +933,21 @@
       body.filme-okru .expand-btn { top: 12px; bottom: auto;
         width: 48px; height: 48px;
         opacity: 1; pointer-events: auto; transform: none; }
+      /* Filme no TV Box: a coluna da direita não mostra
+         informações nem controles do filme — só fica o Voltar
+         pra TV ao vivo. Pausar, −10s/+10s, barrinha e tempos
+         aparecem só expandido, sobre a tela. Documentários e
+         TV ao vivo não mudam; no celular o painel continua. */
+      body.modo-tvbox.filme-okru .now .now-label,
+      body.modo-tvbox.filme-okru .now .now-clock,
+      body.modo-tvbox.filme-okru .now h1,
+      body.modo-tvbox.filme-okru .now .now-meta,
+      body.modo-tvbox.filme-okru .now .od-seek,
+      body.modo-tvbox.filme-okru .now .od-actions .rbtn:not(#od-voltar-tv) {
+        display: none !important; }
+      body.modo-tvbox.filme-okru .now .od-actions { margin-top: 0; }
+      body.modo-tvbox.filme-okru .now .od-actions #od-voltar-tv {
+        flex: 1 1 auto; }
       /* Painel assistindo ON DEMAND: selo roxo em vez do vermelho AO VIVO */
       .now.ondemand .now-label { color: #6d28a8; }
       .now.ondemand .now-label .dot { background: #8b5cf6; box-shadow: 0 0 9px #8b5cf6; }
@@ -3978,7 +3996,8 @@
          + okId (código do vídeo no OK.ru) + duracao (segundos,
          pra barrinha do painel) — toca no player incorporado
          oficial do OK.ru; pausar/adiantar/voltar são nos
-         botões do painel, igual aos Documentários, recarregando
+         botões do painel no celular e, no TV Box, só nos
+         controles sobre a tela expandida, recarregando
          o player no ponto certo (fromTime); o link direto do
          arquivo vence, por isso nunca entra aqui.
          Categoria sem nenhum vídeo não aparece na folha.
@@ -6494,9 +6513,10 @@
         iframe.setAttribute("allow",
           "autoplay; encrypted-media; picture-in-picture; fullscreen");
         iframe.setAttribute("allowfullscreen", "");
-        /* O foco do controle fica na coluna da direita, nos
-           botões do painel, igual aos Documentários — pausar/
-           adiantar/voltar são dali. O player continua
+        /* O foco do controle fica no botão expandir — no TV
+           Box a coluna da direita do filme só tem o Voltar pra
+           TV ao vivo, e pausar/adiantar/voltar são dos
+           controles sobre a tela expandida. O player continua
            alcançável pelas setas (tabindex 0 no TV Box, ver
            candidatosTv) pra quem quiser mexer nos controles
            dele; Voltar continua saindo do filme: no Fire
@@ -8299,13 +8319,17 @@
         $("btn-expand").classList.add("visible");
         /* Nos Documentários os controles estilo YouTube (barra,
            centro, −10s/+10s) aparecem junto do expandir, inclusive
-           expandido, onde o painel de baixo some. A barra aparece
-           mesmo se a duração ainda não carregou. */
+           expandido, onde o painel de baixo some. No Filme, os
+           mesmos controles aparecem SÓ expandido (na tela normal
+           do TV Box a coluna da direita só tem o Voltar pra TV
+           ao vivo; no celular o painel de baixo continua).
+           A barra aparece mesmo se a duração ainda não carregou. */
         var yt = $("od-yt");
-        yt.hidden = !modoOnDemand || ondemandEhOkRu();
+        var controlesNaTela = modoOnDemand &&
+          (!ondemandEhOkRu() || estaExpandido());
+        yt.hidden = !controlesNaTela;
         yt.classList.toggle("visible",
-          modoOnDemand && !ondemandEhOkRu() &&
-          !ondemandTerminou && !ondemandErro);
+          controlesNaTela && !ondemandTerminou && !ondemandErro);
         $("od-pause-tela").classList.remove("visible");
         clearTimeout(expandTimer);
         clearTimeout(odEsconderTimer);
@@ -9114,7 +9138,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-20T21:10:00";
+      var NOSTAL_VERSAO = "2026-12-20T21:12:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -9681,17 +9705,23 @@
         document.body.classList.toggle("filme-okru", filmeOkRu);
         document.querySelector(".now").classList.toggle("ondemand", modoOnDemand);
         $("od-actions").hidden = !modoOnDemand;
-        /* Coluna da direita igual pra Documentários e Filme:
+        /* Painel igual pra Documentários e Filme no celular:
            barrinha + Pausar/−10s/+10s/Do começo/Voltar pra TV
-           ao vivo. No filme, os botões recarregam o player já
-           no ponto certo (recarregarFilmeOkRu). */
+           ao vivo. No TV Box, o CSS esconde as informações e
+           os controles do filme na coluna da direita e deixa
+           só o Voltar pra TV ao vivo. No filme, os botões
+           recarregam o player já no ponto certo
+           (recarregarFilmeOkRu). */
         $("od-seek").hidden = !modoOnDemand;
         /* Barra nunca some nem trava só porque a duração ainda
            não carregou: ela fica visível e o ponto escolhido é
            aplicado assim que a duração chega. */
         $("od-barra").disabled = !modoOnDemand || ondemandTerminou || ondemandErro;
         $("od-barra-tela").disabled = !modoOnDemand || ondemandTerminou || ondemandErro;
-        $("od-yt").hidden = !modoOnDemand || filmeOkRu;
+        /* Controles sobre a tela: Documentários sempre; Filme
+           só expandido. */
+        $("od-yt").hidden = !modoOnDemand ||
+          (filmeOkRu && !estaExpandido());
         $("now-actions").hidden = modoOnDemand;
         var pausarBtn = $("od-pausar");
         pausarBtn.textContent = ondemandErro ? "Tentar de novo" :
@@ -9732,7 +9762,8 @@
           : '<path d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/>';
         $("od-yt-centro").setAttribute("aria-label",
           ondemandPausado ? "Continuar o vídeo" : "Pausar o vídeo");
-        if (!modoOnDemand || filmeOkRu || ondemandTerminou || ondemandErro) {
+        if (!modoOnDemand || (filmeOkRu && !estaExpandido()) ||
+            ondemandTerminou || ondemandErro) {
           $("od-yt").classList.remove("visible");
         } else if (ondemandPausado) {
           $("od-yt").classList.add("visible");
@@ -10004,13 +10035,13 @@
         var dur = duracaoOnDemand();
         var alvo = Math.max(0, posicaoAtual() + delta);
         if (dur) alvo = Math.min(alvo, Math.max(0, dur - 1));
+        mostrarSkipOnDemand(delta);
         if (ondemandEhOkRu()) {
           /* Filme: recarrega no ponto novo (juntando apertos
              seguidos numa recarga só); pausado, continua
              pausado no ponto novo. */
           agendarRecargaFilmeOkRu(alvo, !ondemandPausado);
         } else {
-          mostrarSkipOnDemand(delta);
           if (!playerReady || !player) return;
           try { player.seekTo(alvo, true); } catch (e) {}
         }
@@ -11279,10 +11310,11 @@
             if (!folhaAbertaTv()) agendarFocoTv($("ativar-som"));
           }
           /* Ligou o TV Box com o filme do OK.ru na tela: foco
-             no Pausar da coluna da direita, igual aos
-             Documentários. */
+             no expandir — os controles do filme só aparecem
+             expandido, e a coluna da direita só tem o Voltar
+             pra TV ao vivo. */
           if (ondemandEhOkRu() && !folhaAbertaTv()) {
-            agendarFocoTv($("od-pausar"));
+            agendarFocoTv($("btn-expand"));
           }
         } else {
           clearTimeout(vigiaTvTimer);
@@ -11348,11 +11380,15 @@
         escopo.querySelectorAll('button, input[type="range"], a[href]').forEach(function (el) {
           if (visivelTv(el)) lista.push(el);
         });
-        /* Filme do OK.ru na tela (sem folha aberta): o player
-           entra na navegação das setas — do botão expandir,
-           ◀/▼ caem nele e o OK aperta o play dele. */
+        /* Filme do OK.ru na tela normal (sem folha aberta): o
+           player entra na navegação das setas — do botão
+           expandir, ◀/▼ caem nele e o OK aperta o play dele.
+           Expandido, NÃO entra: quem navega são os controles
+           sobre a tela (sair, centro, barrinha), igual aos
+           Documentários — foco dentro do iframe prenderia as
+           setas/OK lá dentro. */
         var filme = iframeOkRuTv();
-        if (filme && !folha && escopo.contains(filme) &&
+        if (filme && !folha && !estaExpandido() && escopo.contains(filme) &&
             visivelTv(filme) && lista.indexOf(filme) === -1) {
           lista.push(filme);
         }
@@ -11410,10 +11446,11 @@
            setas não alcançavam o sair). */
         if (estaExpandido()) return $("btn-expand");
         if (visivelTv($("ativar-som"))) return $("ativar-som");
-        /* Filme do OK.ru: foco inicial no Pausar da coluna da
-           direita, igual aos Documentários — as setas andam
-           pela coluna como sempre. */
-        if (ondemandEhOkRu()) return $("od-pausar");
+        /* Filme do OK.ru: foco inicial no expandir — a coluna
+           da direita só tem o Voltar pra TV ao vivo, e os
+           controles do filme só aparecem expandido. As setas
+           alcançam o player e a coluna a partir daí. */
+        if (ondemandEhOkRu()) return $("btn-expand");
         if (modoOnDemand && ondemandAtual) {
           return primeiroVisivelTv([
             ondemandAtual.categoria.chave === "filmes" ? "#btn-filmes" : "#btn-ondemand",
@@ -11770,11 +11807,11 @@
             } else if (el.id === "od-actions" && !el.hidden) {
               /* Documentário começou: foco nos controles da tela,
                  pra ◀ ▶ serem −10s/+10s e OK pausar. Filme do
-                 OK.ru: foco no Pausar da coluna da direita.
-                 Expandido, o foco fica no botão de sair. */
-              agendarFocoTv(estaExpandido() ? $("btn-expand")
-                : ondemandEhOkRu() ? $("od-pausar")
-                : $("od-yt-centro"));
+                 OK.ru: foco no expandir (controles só expandido;
+                 a coluna da direita só tem o Voltar pra TV ao
+                 vivo). Expandido, o foco fica no botão de sair. */
+              agendarFocoTv(estaExpandido() || ondemandEhOkRu()
+                ? $("btn-expand") : $("od-yt-centro"));
             } else {
               agendarFocoTv(null);
             }
@@ -11898,11 +11935,12 @@
             return;
           }
           var atual = document.activeElement;
-          /* Documentário expandido: caminho garantido das setas
-             até o sair, que a geometria + o −10s/+10s escondiam:
-             centro ▼ barra, barra ▶/▼ sair, sair ◀/▲ centro.
-             Com o foco no sair, ▶/▼ ficam nele (não viram +10s). */
-          if (estaExpandido() && modoOnDemand && !ondemandEhOkRu() &&
+          /* Documentário/Filme expandido: caminho garantido das
+             setas até o sair, que a geometria + o −10s/+10s
+             escondiam: centro ▼ barra, barra ▶/▼ sair,
+             sair ◀/▲ centro. Com o foco no sair, ▶/▼ ficam
+             nele (não viram +10s). */
+          if (estaExpandido() && modoOnDemand &&
               atual && !folhaAbertaTv()) {
             var destinoExpandido = null;
             if (atual.id === "btn-expand" && (seta[1] < 0 || seta[0] < 0)) {
@@ -12055,7 +12093,7 @@
           } else if (modoOnDemand && !folhaAbertaTv()) {
             alternarPausaOnDemand(); mostrarExpandir(6000);
             setTimeout(function () {
-              focarTv(ondemandEhOkRu() ? $("od-pausar") : $("od-yt-centro"));
+              focarTv(ondemandEhOkRu() ? $("btn-expand") : $("od-yt-centro"));
             }, 60);
           } else {
             garantirFocoTv();
