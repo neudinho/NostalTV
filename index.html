@@ -1230,6 +1230,12 @@
       .od-sinopse-tela .od-elenco-tela { display: block; margin-top: 6px;
         font-size: .9rem; opacity: .85; }
       body.expandido .od-sinopse-tela { display: none !important; }
+      .od-sinopse-toggle { display: block; width: 100%; text-align: left;
+        background: none; border: none; padding: 6px 2px; cursor: pointer;
+        font: inherit; color: inherit; }
+      .od-sinopse-toggle .od-sinopse-seta { font-weight: 800; }
+      .od-sinopse-completa[hidden] { display: none !important; }
+      body.modo-tvbox .od-sinopse-tela { font-size: 1.05rem; }
       body.tema-alt .od-vazio { background: var(--t-item); border-color: var(--t-card-border); }
       @media (max-width: 420px) {
         .od-lista .od-capa { width: 96px; }
@@ -9747,7 +9753,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-29T19:41:50";
+      var NOSTAL_VERSAO = "2026-12-29T19:43:34";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -10467,18 +10473,36 @@
         if (!modoOnDemand || !ondemandAtual) return;
         var item = ondemandAtual.item;
         $("now-title").textContent = item.titulo;
-        /* Sinopse e elenco embaixo da tela do filme. */
+        /* Sinopse curta e recolhida embaixo da tela do filme,
+           no lugar das informações que não precisa (correção
+           dele em 2026-12-29): seta pra baixo no controle, ou
+           toque no celular, expande e mostra sinopse inteira
+           e elenco. Recolhida por padrão. */
         var caixaSinopse = $("od-sinopse-tela");
-        if (caixaSinopse) {
+        if (caixaSinopse && caixaSinopse.dataset.item !== (item.id || item.titulo)) {
+          caixaSinopse.dataset.item = item.id || item.titulo;
+          caixaSinopse.innerHTML = "";
           if (item.sinopse || item.elenco) {
-            caixaSinopse.innerHTML = "";
-            if (item.sinopse) {
-              var rot = document.createElement("span");
-              rot.className = "od-sinopse-rotulo";
-              rot.textContent = "Sinopse: ";
-              caixaSinopse.appendChild(rot);
-              caixaSinopse.appendChild(document.createTextNode(item.sinopse));
-            }
+            var curta = (item.sinopse || "").slice(0, 90);
+            if ((item.sinopse || "").length > 90) curta += "…";
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "od-sinopse-toggle";
+            btn.setAttribute("aria-expanded", "false");
+            btn.setAttribute("aria-label", "Sinopse: aperte pra expandir e ver a sinopse inteira e o elenco");
+            var rot = document.createElement("span");
+            rot.className = "od-sinopse-rotulo";
+            rot.textContent = "Sinopse: ";
+            btn.appendChild(rot);
+            btn.appendChild(document.createTextNode(curta + " "));
+            var seta = document.createElement("span");
+            seta.className = "od-sinopse-seta";
+            seta.textContent = "▼";
+            btn.appendChild(seta);
+            var completa = document.createElement("div");
+            completa.className = "od-sinopse-completa";
+            completa.hidden = true;
+            if (item.sinopse) completa.appendChild(document.createTextNode(item.sinopse));
             if (item.elenco) {
               var el = document.createElement("span");
               el.className = "od-elenco-tela";
@@ -10487,16 +10511,24 @@
               rot2.textContent = "Elenco: ";
               el.appendChild(rot2);
               el.appendChild(document.createTextNode(item.elenco));
-              caixaSinopse.appendChild(el);
+              completa.appendChild(el);
             }
+            btn.addEventListener("click", function () {
+              var abrir = completa.hidden;
+              completa.hidden = !abrir;
+              btn.setAttribute("aria-expanded", abrir ? "true" : "false");
+              seta.textContent = abrir ? "▲" : "▼";
+            });
+            caixaSinopse.appendChild(btn);
+            caixaSinopse.appendChild(completa);
             caixaSinopse.hidden = false;
           } else {
             caixaSinopse.hidden = true;
-            caixaSinopse.innerHTML = "";
           }
         }
         $("now-meta").innerHTML =
           "<strong>" + item.canal + "</strong> · " + ondemandAtual.categoria.nome +
+          (item.sinopse ? "" :
           (ehItemOkRu(item)
             ? (ondemandPausado
               ? "<br>Pausado — toque em Continuar pra seguir de onde parou."
@@ -10507,7 +10539,7 @@
               ? "<br>Terminou. Assista de novo, escolha outro ou volte pra TV ao vivo."
               : ondemandPausado
                 ? "<br>Pausado — toque em Continuar pra seguir de onde parou."
-                : "<br>Pausar fica aqui e voltar/adiantar é arrastando a bolinha da barrinha, livremente. Expandido, a bolinha é a vermelha.");
+                : "<br>Pausar fica aqui e voltar/adiantar é arrastando a bolinha da barrinha, livremente. Expandido, a bolinha é a vermelha."));
         var dur = duracaoOnDemand();
         /* Ponto escolhido na barra antes da duração carregar:
            aplica agora que ela chegou. */
