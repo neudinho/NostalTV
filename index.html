@@ -111,7 +111,7 @@
          as barras (e as laterais do quadro 16:9), sem distorcer.
          Vale igual pra todos os canais; a tela corta o excesso. */
       #player-slot { transform: scale(1.3334); transform-origin: center center; }
-      /* Um player persistente por canal (CH 01–CH 07, CH 17–CH 19) + um dos
+      /* Um player persistente por canal (CH 01–CH 07, CH 19–CH 21) + um dos
          Documentários, cada um na sua caixinha dentro do
          #player-slot: só a do canal atual fica visível; as
          outras ficam escondidas (visibility, nunca opacity/
@@ -638,11 +638,12 @@
       .now .now-actions .rbtn { flex: 1 1 160px; }
 
       /* Cards dos canais AO VIVO */
-      /* 15 cards (Chaves, Chapolin, Mr. Bean, Runtime
+      /* 17 cards (Chaves, Chapolin, Mr. Bean, Runtime
          Ação, Classique TV, TV Padre Cícero, Xtreme TV, Cine
          Espanto, Cine Comédia, Runtime Romance, Runtime
-         Família, Runtime Crime, Os Trapalhões, Escolinha
-         do Golias e Caverna do Dragão): no celular/TV Box
+         Família, Runtime Crime, SBT News, Times Brasil,
+         Os Trapalhões, Escolinha do Golias e Caverna do
+         Dragão): no celular/TV Box
          fileiras de 2; em tela larga 5 por fileira, com
          letras um pouco menores pra caber. */
       .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
@@ -693,6 +694,10 @@
       .channel-btn.familia { border: 4px solid #2fd4c4; background: #04252b; }
       /* Runtime Crime: azul-noite de filme policial. */
       .channel-btn.crime { border: 4px solid #4da3ff; background: #050b1c; }
+      /* SBT News: vermelho/branco de jornalismo 24h. */
+      .channel-btn.sbtnews { border: 4px solid #ff2e2e; background: #1c0505; }
+      /* Times Brasil | CNBC: azul de jornalismo de negócios. */
+      .channel-btn.timesbrasil { border: 4px solid #35b6ff; background: #04121f; }
       /* Os Trapalhões: roxo de palco com amarelo de comédia. */
       .channel-btn.trapalhoes { border: 4px solid #ffd60a; background: #2a0a4a; }
       /* Escolinha do Golias: verde de lousa com giz creme. */
@@ -800,6 +805,28 @@
           linear-gradient(155deg, #10275c 0%, #050b1c 58%, #02040d 100%); }
       .channel-btn.crime .ch-arte .ch-letras { color: #a8d4ff;
         text-shadow: 0 4px 0 rgba(2,4,13,.9), 0 0 22px rgba(77,163,255,.65); }
+      /* Arte do card do SBT News: SN branco/vermelho sobre
+         vermelho escuro de jornal — sem imagem externa. */
+      .channel-btn.sbtnews .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(255,46,46,.4) 0 44px, transparent 76px),
+          radial-gradient(circle at 16% 22%, rgba(255,255,255,.95) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(255,46,46,.95) 0 7px, transparent 8px),
+          radial-gradient(circle at 74% 44%, rgba(255,214,10,.9) 0 5px, transparent 6px),
+          linear-gradient(155deg, #6b0d0d 0%, #2b0505 58%, #140202 100%); }
+      .channel-btn.sbtnews .ch-arte .ch-letras { color: #ffffff;
+        text-shadow: 0 4px 0 rgba(20,2,2,.9), 0 0 22px rgba(255,46,46,.7); }
+      /* Arte do card do Times Brasil: TB azul-claro sobre
+         azul-noite de negócios — sem imagem externa. */
+      .channel-btn.timesbrasil .ch-arte {
+        background:
+          radial-gradient(circle at 50% 32%, rgba(53,182,255,.38) 0 44px, transparent 76px),
+          radial-gradient(circle at 16% 22%, rgba(255,214,10,.95) 0 6px, transparent 7px),
+          radial-gradient(circle at 84% 18%, rgba(53,182,255,.95) 0 7px, transparent 8px),
+          radial-gradient(circle at 74% 44%, rgba(125,255,154,.9) 0 5px, transparent 6px),
+          linear-gradient(155deg, #0a2f52 0%, #04121f 58%, #02080f 100%); }
+      .channel-btn.timesbrasil .ch-arte .ch-letras { color: #a8e0ff;
+        text-shadow: 0 4px 0 rgba(2,8,15,.9), 0 0 22px rgba(53,182,255,.65); }
       /* Arte do card dos Trapalhões: OT amarelo sobre roxo de
          palco, com confetes coloridos atrás das letras — sem
          imagem externa, igual aos outros. */
@@ -885,6 +912,10 @@
         background: linear-gradient(180deg, transparent, rgba(4,37,43,.9) 45%, #021418); }
       .channel-btn.crime .ch-band {
         background: linear-gradient(180deg, transparent, rgba(5,11,28,.9) 45%, #02040d); }
+      .channel-btn.sbtnews .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(43,5,5,.9) 45%, #140202); }
+      .channel-btn.timesbrasil .ch-band {
+        background: linear-gradient(180deg, transparent, rgba(4,18,31,.9) 45%, #02080f); }
       .channel-btn.trapalhoes .ch-band {
         background: linear-gradient(180deg, transparent, rgba(42,10,74,.9) 45%, #150424); }
       .channel-btn.golias .ch-band {
@@ -2937,6 +2968,24 @@
                 <span class="ch-state" id="estado-crime">TOQUE PRA ASSISTIR</span>
               </span>
             </button>
+            <button class="channel-btn sbtnews" id="canal-sbtnews" type="button" aria-label="Canal SBT News ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">SN</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">SBT NEWS</span>
+                <span class="ch-live">NOTÍCIAS 24H</span>
+                <span class="ch-state" id="estado-sbtnews">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
+            <button class="channel-btn timesbrasil" id="canal-timesbrasil" type="button" aria-label="Canal Times Brasil CNBC ao vivo">
+              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">TB</span></span>
+              <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
+              <span class="ch-band">
+                <span class="ch-name">TIMES BRASIL</span>
+                <span class="ch-live">CNBC AO VIVO</span>
+                <span class="ch-state" id="estado-timesbrasil">TOQUE PRA ASSISTIR</span>
+              </span>
+            </button>
             <button class="channel-btn trapalhoes" id="canal-trapalhoes" type="button" aria-label="Canal Os Trapalhões ao vivo">
               <span class="ch-arte" aria-hidden="true"><span class="ch-letras">OT</span></span>
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
@@ -4439,7 +4488,42 @@
       ];
 
       /* ============================================================
-         CH 17 OS TRAPALHÕES AO VIVO — grade sincronizada pelo
+         CH 17 SBT NEWS AO VIVO — jornalismo 24h do SBT, live
+         HLS DE VERDADE (sinal FAST público, link fixo sem
+         token, conferido tocando em 720p com áudio em
+         31/12/2026; CORS liberado). NÃO é grade sincronizada:
+         entra no ponto atual da live (aoVivoReal, duracao 0,
+         igual aos outros HLS). Reaproveita o player HLS
+         isolado: sair destrói, voltar recria no ponto ao
+         vivo. Se um dia o SBT trocar o endereço, é SÓ trocar
+         a URL abaixo, neste único lugar. Tem card e entra na
+         lista Canais, no Guia e no CANAL +/− depois do CH 16.
+         ============================================================ */
+      var SBTNEWS_HLS_URL = "https://dai.google.com/linear/hls/event/1XSOdtQ0SH2G8OEmEfGgjQ/master.m3u8";
+      var PROGRAMAS_SBTNEWS = [
+        { titulo: "Notícias 24h", id: "sbt-news-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 18 TIMES BRASIL | CNBC AO VIVO — jornalismo de
+         negócios, live HLS DE VERDADE (sinal FAST público,
+         link principal fixo sem token, conferido tocando em
+         720p com áudio em 31/12/2026; CORS liberado). NÃO é
+         grade sincronizada: entra no ponto atual da live
+         (aoVivoReal, duracao 0, igual aos outros HLS).
+         Reaproveita o player HLS isolado: sair destrói,
+         voltar recria no ponto ao vivo. Se um dia trocarem o
+         endereço, é SÓ trocar a URL abaixo, neste único
+         lugar. Tem card e entra na lista Canais, no Guia e
+         no CANAL +/− depois do CH 17.
+         ============================================================ */
+      var TIMESBRASIL_HLS_URL = "https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/21fdb6dd7491406bba86497a24390a25/playlist.m3u8";
+      var PROGRAMAS_TIMESBRASIL = [
+        { titulo: "Notícias de economia ao vivo", id: "times-brasil-live", duracao: 0 }
+      ];
+
+      /* ============================================================
+         CH 19 OS TRAPALHÕES AO VIVO — grade sincronizada pelo
          relógio, igual Chaves/Chapolin/Mr. Bean: todo mundo cai
          no mesmo ponto do quadro.
          Os 334 quadros da playlist "Os Trapalhões"
@@ -4450,7 +4534,7 @@
          que bloqueiam a incorporação ficaram fora. Loop de
          122582s (34h03m02s) repetindo sem parar. Tem card na
          tela inicial e entra na lista Canais, no Guia e no
-         CANAL +/− depois do CH 16.
+         CANAL +/− depois do CH 18.
          ============================================================ */
       var PROGRAMAS_TRAPALHOES = [
         { titulo: "Os Trapalhões - \"Quartel da SUAT: A Aposta\" (primeira versão)", id: "AUbeetIGhQU", duracao: 639 },
@@ -4791,7 +4875,7 @@
 
 
       /* ============================================================
-         CH 18 ESCOLINHA DO GOLIAS AO VIVO — grade sincronizada
+         CH 20 ESCOLINHA DO GOLIAS AO VIVO — grade sincronizada
          pelo relógio, igual Chaves/Chapolin/Mr. Bean/Os
          Trapalhões: todo mundo cai no mesmo ponto do episódio.
          Os 81 episódios da playlist "Escolinha do Golias"
@@ -4801,7 +4885,7 @@
          permitem incorporação (conferido um a um). Loop de
          122809s (34h06m49s) repetindo sem parar. Tem card na
          tela inicial e entra na lista Canais, no Guia e no
-         CANAL +/− depois do CH 17.
+         CANAL +/− depois do CH 19.
          ============================================================ */
       var PROGRAMAS_GOLIAS = [
         { titulo: "A Escolinha Do Golias - Episódio 01", id: "xrkSUBcBPc4", duracao: 1561 },
@@ -4888,14 +4972,14 @@
       ];
 
       /* ============================================================
-         CH 19 CAVERNA DO DRAGÃO AO VIVO — a série completa num
+         CH 21 CAVERNA DO DRAGÃO AO VIVO — a série completa num
          vídeo só (todos os episódios emendados), em loop de
          42.895s (11h54m55s), sincronizado pelo relógio igual
          aos outros canais: todo mundo cai no mesmo ponto da
          série e, quando ela acaba, recomeça sozinha. Permite
          incorporação (conferido). Tem card na tela inicial e
          entra na lista Canais, no Guia e no CANAL +/− depois
-         do CH 18.
+         do CH 20.
          ============================================================ */
       var PROGRAMAS_CAVERNA = [
         { titulo: "CAVERNA DO DRAGÃO 🐉 | TODOS OS EPISÓDIOS – A SÉRIE COMPLETA!", id: "MpQZ7lWKb-0", duracao: 42895 }
@@ -4961,18 +5045,27 @@
                     fonte: "hls", hlsUrl: CRIME_HLS_URL,
                     liveTitulo: "Runtime Crime ao vivo", liveMeta: "Filmes de crime 24h",
                     liveDetalhe: "direto da transmissão ao vivo" },
-        trapalhoes: { nome: "Os Trapalhões", rotulo: "CH 17", episodios: PROGRAMAS_TRAPALHOES },
-        golias:   { nome: "Escolinha do Golias", rotulo: "CH 18", episodios: PROGRAMAS_GOLIAS },
-        caverna:  { nome: "Caverna do Dragão", rotulo: "CH 19", episodios: PROGRAMAS_CAVERNA }
+        sbtnews:  { nome: "SBT News", rotulo: "CH 17", episodios: PROGRAMAS_SBTNEWS, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: SBTNEWS_HLS_URL,
+                    liveTitulo: "SBT News ao vivo", liveMeta: "Notícias 24h",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        timesbrasil: { nome: "Times Brasil | CNBC", rotulo: "CH 18", episodios: PROGRAMAS_TIMESBRASIL, aoVivoReal: true,
+                    fonte: "hls", hlsUrl: TIMESBRASIL_HLS_URL,
+                    liveTitulo: "Times Brasil | CNBC ao vivo", liveMeta: "Notícias de economia ao vivo",
+                    liveDetalhe: "direto da transmissão ao vivo" },
+        trapalhoes: { nome: "Os Trapalhões", rotulo: "CH 19", episodios: PROGRAMAS_TRAPALHOES },
+        golias:   { nome: "Escolinha do Golias", rotulo: "CH 20", episodios: PROGRAMAS_GOLIAS },
+        caverna:  { nome: "Caverna do Dragão", rotulo: "CH 21", episodios: PROGRAMAS_CAVERNA }
       };
       /* Ordem do CANAL +/−:
          Chaves → Chapolin → Mr. Bean → Futebol → Futebol 2 →
          Futebol 3 → Futebol 4 → Runtime Ação →
          Classique TV → TV Padre Cícero → Xtreme TV →
          Cine Espanto → Cine Comédia → Runtime Romance →
-         Runtime Família → Runtime Crime → Os Trapalhões →
-         Escolinha do Golias → Caverna do Dragão → Chaves… */
-      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "runtime", "classique", "padrecicero", "xtreme", "cineespanto", "cinecomedia", "romance", "familia", "crime", "trapalhoes", "golias", "caverna"];
+         Runtime Família → Runtime Crime → SBT News →
+         Times Brasil → Os Trapalhões → Escolinha do
+         Golias → Caverna do Dragão → Chaves… */
+      var ORDEM_CANAIS = ["chaves", "chapolin", "mrbean", "futebol", "futebol2", "futebol3", "futebol4", "runtime", "classique", "padrecicero", "xtreme", "cineespanto", "cinecomedia", "romance", "familia", "crime", "sbtnews", "timesbrasil", "trapalhoes", "golias", "caverna"];
       /* ============================================================
          ON DEMAND — VÍDEOS PRA ASSISTIR QUANDO QUISER (edite aqui!)
          Fora da grade ao vivo: tocar num vídeo toca ele do começo,
@@ -5146,7 +5239,7 @@
       var jaTocou = false;        // o vídeo já chegou a tocar nesta visita
       var ultimoEstadoPlayer = null;
       var autoplayTimer = null;
-      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 07, CH 17–CH 19) + um dos
+      /* UM PLAYER PERSISTENTE POR CANAL (CH 01–CH 07, CH 19–CH 21) + um dos
          Documentários ("ondemand"), criados na primeira visita
          a cada um e mantidos vivos: os que não estão na tela
          ficam pausados, mutados e escondidos atrás do
@@ -5367,6 +5460,8 @@
         $("canal-romance").classList.toggle("ativo", !modoOnDemand && canalAtual === "romance");
         $("canal-familia").classList.toggle("ativo", !modoOnDemand && canalAtual === "familia");
         $("canal-crime").classList.toggle("ativo", !modoOnDemand && canalAtual === "crime");
+        $("canal-sbtnews").classList.toggle("ativo", !modoOnDemand && canalAtual === "sbtnews");
+        $("canal-timesbrasil").classList.toggle("ativo", !modoOnDemand && canalAtual === "timesbrasil");
         $("canal-trapalhoes").classList.toggle("ativo", !modoOnDemand && canalAtual === "trapalhoes");
         $("canal-golias").classList.toggle("ativo", !modoOnDemand && canalAtual === "golias");
         $("canal-caverna").classList.toggle("ativo", !modoOnDemand && canalAtual === "caverna");
@@ -5382,6 +5477,8 @@
         $("estado-romance").textContent = (!modoOnDemand && canalAtual === "romance") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-familia").textContent = (!modoOnDemand && canalAtual === "familia") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-crime").textContent = (!modoOnDemand && canalAtual === "crime") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-sbtnews").textContent = (!modoOnDemand && canalAtual === "sbtnews") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
+        $("estado-timesbrasil").textContent = (!modoOnDemand && canalAtual === "timesbrasil") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-trapalhoes").textContent = (!modoOnDemand && canalAtual === "trapalhoes") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-golias").textContent = (!modoOnDemand && canalAtual === "golias") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
         $("estado-caverna").textContent = (!modoOnDemand && canalAtual === "caverna") ? "● NO AR AGORA" : "TOQUE PRA ASSISTIR";
@@ -5409,6 +5506,10 @@
           "Canal Runtime Família ao vivo" + ((!modoOnDemand && canalAtual === "familia") ? ", no ar agora" : ""));
         $("canal-crime").setAttribute("aria-label",
           "Canal Runtime Crime ao vivo" + ((!modoOnDemand && canalAtual === "crime") ? ", no ar agora" : ""));
+        $("canal-sbtnews").setAttribute("aria-label",
+          "Canal SBT News ao vivo" + ((!modoOnDemand && canalAtual === "sbtnews") ? ", no ar agora" : ""));
+        $("canal-timesbrasil").setAttribute("aria-label",
+          "Canal Times Brasil CNBC ao vivo" + ((!modoOnDemand && canalAtual === "timesbrasil") ? ", no ar agora" : ""));
         $("canal-trapalhoes").setAttribute("aria-label",
           "Canal Os Trapalhões ao vivo" + ((!modoOnDemand && canalAtual === "trapalhoes") ? ", no ar agora" : ""));
         $("canal-golias").setAttribute("aria-label",
@@ -9755,9 +9856,10 @@
          TV Padre Cícero (CH 10) → Xtreme TV (CH 11) →
          Cine Espanto (CH 12) → Cine Comédia (CH 13) →
          Runtime Romance (CH 14) → Runtime Família (CH 15) →
-         Runtime Crime (CH 16) → Os Trapalhões (CH 17) →
-         Escolinha do Golias (CH 18) → Caverna do Dragão
-         (CH 19) → Chaves… O CANAL − faz o
+         Runtime Crime (CH 16) → SBT News (CH 17) →
+         Times Brasil (CH 18) → Os Trapalhões (CH 19) →
+         Escolinha do Golias (CH 20) → Caverna do Dragão
+         (CH 21) → Chaves… O CANAL − faz o
          caminho inverso. */
       function mudarCanal(delta) {
         var i = ORDEM_CANAIS.indexOf(canalAtual);
@@ -9776,6 +9878,8 @@
       $("canal-romance").addEventListener("click", function () { trocarCanal("romance"); });
       $("canal-familia").addEventListener("click", function () { trocarCanal("familia"); });
       $("canal-crime").addEventListener("click", function () { trocarCanal("crime"); });
+      $("canal-sbtnews").addEventListener("click", function () { trocarCanal("sbtnews"); });
+      $("canal-timesbrasil").addEventListener("click", function () { trocarCanal("timesbrasil"); });
       $("canal-trapalhoes").addEventListener("click", function () { trocarCanal("trapalhoes"); });
       $("canal-golias").addEventListener("click", function () { trocarCanal("golias"); });
       $("canal-caverna").addEventListener("click", function () { trocarCanal("caverna"); });
@@ -10326,7 +10430,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-31T12:55:44";
+      var NOSTAL_VERSAO = "2026-12-31T13:03:26";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
