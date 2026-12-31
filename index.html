@@ -4517,7 +4517,15 @@
          lugar. Tem card e entra na lista Canais, no Guia e
          no CANAL +/− depois do CH 17.
          ============================================================ */
-      var TIMESBRASIL_HLS_URL = "https://ssai2-ads.api.leiniao.com/global-adinsertion-api/hls/live/v2/21fdb6dd7491406bba86497a24390a25/playlist.m3u8";
+      /* Correção 31/12/2026: a fonte anterior (SSAI leiniao)
+         decodificava fora do navegador, mas os segmentos
+         redirecionavam (302) SEM CORS — o navegador/WebView
+         bloqueava e o canal nunca iniciava no aparelho.
+         Fonte atual: origem direta do mesmo sinal FAST
+         (b-cdn), CORS liberado em playlist/variantes/
+         segmentos, sem redirecionamento, conferida tocando
+         em 720p com áudio. */
+      var TIMESBRASIL_HLS_URL = "https://bmcnews-tclrestream.b-cdn.net/ENC_STENNA2/CNBC_H264_ABR/playlist.m3u8";
       var PROGRAMAS_TIMESBRASIL = [
         { titulo: "Notícias de economia ao vivo", id: "times-brasil-live", duracao: 0 }
       ];
@@ -10430,7 +10438,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2026-12-31T13:03:26";
+      var NOSTAL_VERSAO = "2026-12-31T13:13:25";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
