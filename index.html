@@ -480,9 +480,37 @@
         box-shadow: 0 2px 5px rgba(0,0,0,.65), inset 0 2px 2px rgba(255,255,255,.3),
           inset 0 -3px 6px rgba(0,0,0,.7); }
       .remote .pbtn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 16px; }
-      #btn-mute[aria-pressed="true"] .key {
+      #btn-temporizador.ativo .key {
         box-shadow: 0 5px 10px rgba(0,0,0,.65), inset 0 2px 2px rgba(255,255,255,.4),
-          0 0 0 2px rgba(255,59,48,.8), 0 0 14px rgba(255,59,48,.55); }
+          0 0 0 2px rgba(255,214,10,.85), 0 0 14px rgba(255,214,10,.55); }
+      #btn-temporizador .temp-rotulo { font-size: clamp(.58rem, 2.3vw, .72rem);
+        letter-spacing: .02em; white-space: nowrap; }
+      body.modo-tvbox #btn-temporizador .temp-rotulo { font-size: .8rem; }
+      /* Sleep Timer zerou: tela preta parada (toque/OK volta).
+         Fica acima até do expandido. */
+      #temporizador-desligado { position: fixed; inset: 0; z-index: 100000;
+        display: none; flex-direction: column; align-items: center;
+        justify-content: center; gap: 12px; background: #000; border: none;
+        cursor: pointer; font-family: inherit; text-align: center; padding: 24px; }
+      #temporizador-desligado.visible { display: flex; }
+      #temporizador-desligado .td-titulo { font-family: "VT323", monospace;
+        color: rgba(255,255,255,.55); font-size: clamp(1.5rem, 6vw, 2.2rem);
+        letter-spacing: .12em; }
+      #temporizador-desligado .td-dica { color: rgba(255,255,255,.35);
+        font-size: .9rem; font-weight: 600; }
+      /* Último minuto do Sleep Timer: contagem regressiva
+         grande estilo TV antiga, no canto, sem bloquear a
+         imagem (pointer-events none). */
+      #temporizador-contagem { position: fixed; top: 4%; right: 5%;
+        z-index: 99999; pointer-events: none; display: none;
+        font-family: "VT323", monospace; color: var(--osd);
+        text-shadow: 0 0 8px rgba(57,255,106,.75), 2px 2px 0 rgba(0,0,0,.55);
+        text-align: right; line-height: 1; }
+      #temporizador-contagem.visible { display: block; }
+      #temporizador-contagem .tc-rotulo {
+        font-size: clamp(1.1rem, 4vw, 1.8rem); letter-spacing: .12em; }
+      #temporizador-contagem .tc-tempo {
+        font-size: clamp(3.2rem, 14vw, 6rem); }
 
       /* OSD verde estilo TV antiga */
       .osd { position: absolute; inset: 0; z-index: 7; pointer-events: none;
@@ -2846,9 +2874,9 @@
               <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm13.5 3a3.5 3.5 0 0 0-2-3.15v6.3a3.5 3.5 0 0 0 2-3.15zM15.5 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></span>
               <span>VOL +</span>
             </button>
-            <button class="pbtn" id="btn-mute" type="button" aria-pressed="false" aria-label="Silenciar">
-              <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm14.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg></span>
-              <span>MUDO</span>
+            <button class="pbtn" id="btn-temporizador" type="button" aria-label="Temporizador para desligar: aperte para girar 30, 60, 90, 120 minutos ou desligado">
+              <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5h-2v6l5.2 3.1 1-1.7-4.2-2.5V7z"/></svg></span>
+              <span class="temp-rotulo" id="temporizador-rotulo">TEMPORIZADOR</span>
             </button>
             <button class="pbtn" id="btn-canal-down" type="button" aria-label="Canal anterior: trocar de canal">
               <span class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16.5 4.5 9l1.8-1.8L12 12.9l5.7-5.7L19.5 9 12 16.5z"/></svg></span>
@@ -3223,6 +3251,16 @@
         <ul class="canais-lista" id="canais-lista"></ul>
       </section>
     </div>
+
+    <div id="temporizador-contagem" aria-hidden="true">
+      <div class="tc-rotulo">DESLIGA EM</div>
+      <div class="tc-tempo" id="temporizador-contagem-tempo">0:59</div>
+    </div>
+
+    <button id="temporizador-desligado" type="button" aria-label="Temporizador: desligado. Toque ou aperte OK para voltar">
+      <span class="td-titulo">Temporizador: desligado</span>
+      <span class="td-dica">Toque ou aperte OK para voltar</span>
+    </button>
 
     <div class="guide-backdrop" id="ondemand-backdrop">
       <section class="guide" role="dialog" aria-modal="true" aria-labelledby="ondemand-title">
@@ -6266,7 +6304,7 @@
       function dmMudoDesejado() {
         return muted || !somAtivado || radioAtiva || jogosAtivo;
       }
-      /* VOL−/VOL+/MUDO da pessoa no CH 07: comando DIRETO no SDK
+      /* VOL−/VOL+ da pessoa no CH 07: comando DIRETO no SDK
          (setVolume + mute()/unmute()), por fora do adaptador e
          vencendo qualquer trava (dmSomConfirmadoCh07 e cia.).
          Era isto que não funcionava só neste canal: o comando
@@ -6398,7 +6436,7 @@
              continua desejado e as tentativas seguem sozinhas;
              qualquer toque na tela também desmuta. */
           somAtivado = true; muted = true;
-          $("btn-mute").setAttribute("aria-pressed", "false");
+          
         }
         pararChiadoSonoro(); /* mutado: sem som de chiado por cima */
         limparTentativasSom();
@@ -7391,7 +7429,7 @@
               tentandoAutoplayComSom = false;
               somRecuperando = true;
               somAtivado = true; muted = true; /* mudo só interno */
-              $("btn-mute").setAttribute("aria-pressed", "false");
+              
               atualizarBotaoSom();
               agendarChecagemSom(3000); /* tenta o som de novo, sozinho */
             }
@@ -8318,6 +8356,7 @@
         return 0;
       }
       function tocarAtual() {
+        if (temporizadorDesligado) return;
         if (playerReady && player) { try { player.playVideo(); } catch (e) {} }
       }
 
@@ -8411,7 +8450,7 @@
           somRecuperando = true;
           somRecuperacaoTentativas = 0;
           somAtivado = true; muted = true; /* mudo só interno */
-          $("btn-mute").setAttribute("aria-pressed", "false");
+          
         }
         var id, inicio;
         if (modoOnDemand && ondemandAtual) {
@@ -9244,7 +9283,7 @@
         if (modoOnDemand && (ondemandTerminou || ondemandErro)) return false;
         somTvUltimoRetry = 0;
         somAtivado = true; muted = true; /* mudo só interno */
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
         if (modoOnDemand) ondemandPausado = false;
         atualizarBotaoSom();
@@ -9283,7 +9322,7 @@
         somRecuperando = false;
         somRecuperacaoTentativas = 0;
         somAtivado = true; muted = false; mudoPeloUsuario = false;
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         limparTentativasSom();
         pararRetrySomTv();
         clearTimeout(autoplayTimer);
@@ -9307,7 +9346,7 @@
         somRecuperando = true;
         somAtivado = true; muted = true; /* mudo só interno */
         pararChiadoSonoro(); /* mutado: sem som de chiado por cima */
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         limparTentativasSom();
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
         atualizarBotaoSom();
@@ -9428,7 +9467,7 @@
         somRecuperando = true;
         somRecuperacaoTentativas = 0;
         somAtivado = true; muted = true; /* mudo só interno, sem pedir ativação */
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         atualizarBotaoSom();
         autoplayBufferingWaits = 0;
         if (playerReady && player) { try { player.mute(); } catch (e) {} }
@@ -9460,7 +9499,7 @@
         somAtivado = true; muted = false; /* volume: o salvo no aparelho, sem resetar */
         autoplayBufferingWaits = 0;
         somTentativaInicio = Date.now();
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         $("play-overlay").classList.add("hidden");
         atualizarBotaoSom();
         /* Abre na tela normal, sem expandir sozinho. Tentativa
@@ -9476,6 +9515,7 @@
          toque na tela): liga o som, esconde o botão e lembra pra
          próxima abertura. */
       function ativarSomPeloUsuario() {
+        if (temporizadorDesligado) return;
         clearTimeout(dmCelularPausaTimer); /* toque da pessoa manda */
         ligarAudio();
         pararRetrySomTv(); /* gesto da pessoa: param as tentativas automáticas */
@@ -9487,7 +9527,7 @@
         if (!somAtivado && volume === 0) volume = 100;
         somAtivado = true; muted = false; mudoPeloUsuario = false;
         if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = true; tvSomAntesRadio.muted = false; }
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         atualizarBotaoSom();
         if (!(modoOnDemand && ondemandPausado)) tocarAtual(); /* play primeiro, dentro do gesto */
         aplicarVolume(); /* desmuta por último, sem seek depois */
@@ -9553,6 +9593,7 @@
          controles (CANAL +/-, cards e volume tratam o próprio
          toque, já com o gesto herdado). */
       document.addEventListener("pointerdown", function (ev) {
+        if (temporizadorDesligado) return;
         if ($("warn-overlay").classList.contains("visible")) return;
         var controle = ev.target.closest
           ? ev.target.closest("button, a, input, select, textarea, [role='button']")
@@ -9571,7 +9612,7 @@
       /* Volume do filme (OK.ru): o player incorporado não
          aceita comando de fora — sem API/postMessage nem
          parâmetro de volume/mudo no embed (só autoplay e
-         fromTime). VOL−/VOL+/MUDO daqui NÃO mexem nele, e o
+         fromTime). VOL−/VOL+ daqui NÃO mexem nele, e o
          app não finge que mexeu: nem muda o volume salvo, nem
          acende o MUDO. Aviso honesto + alternativa: volume da
          TV/aparelho, ou os controles do próprio player na tela
@@ -9583,8 +9624,8 @@
           return;
         }
         mostrarAviso(ehTvBox()
-          ? "<strong>Volume do filme:</strong> o player do filme não aceita comando de volume daqui, então VOL−/VOL+/MUDO não mexem nele. Use o <strong>volume da TV</strong> ou, na tela normal, entre no player com as setas e mexa no volume dele."
-          : "<strong>Volume do filme:</strong> o player do filme não aceita comando de volume daqui, então VOL−/VOL+/MUDO não mexem nele. Mexa no volume nos <strong>controles do player, na tela</strong> — ou no volume do aparelho.");
+          ? "<strong>Volume do filme:</strong> o player do filme não aceita comando de volume daqui, então VOL−/VOL+ não mexem nele. Use o <strong>volume da TV</strong> ou, na tela normal, entre no player com as setas e mexa no volume dele."
+          : "<strong>Volume do filme:</strong> o player do filme não aceita comando de volume daqui, então VOL−/VOL+ não mexem nele. Mexa no volume nos <strong>controles do player, na tela</strong> — ou no volume do aparelho.");
       }
       function mudarVolume(delta) {
         if (ondemandEhOkRu() && !(ondemandAtual.item && ondemandAtual.item.streamUrl)) {
@@ -9608,7 +9649,7 @@
         else iniciarChiadoSonoro(); /* chiando: som acompanha o volume */
         if (volume > 0) {
           muted = false; mudoPeloUsuario = false;
-          $("btn-mute").setAttribute("aria-pressed", "false");
+          
           agendarChecagemSom(700);
         }
         /* Com a rádio ligada, isto só guarda o volume/mudo desejado
@@ -9620,33 +9661,170 @@
       }
       $("btn-vol-up").addEventListener("click", function () { mudarVolume(10); });
       $("btn-vol-down").addEventListener("click", function () { mudarVolume(-10); });
-      $("btn-mute").addEventListener("click", function () {
-        if (ondemandEhOkRu() && !(ondemandAtual.item && ondemandAtual.item.streamUrl)) {
-          avisoVolumeFilme();
+      /* ---------- temporizador (Sleep Timer) ----------
+         Igual ao Sleep Timer clássico de TV, a pedido do
+         Neudinho: apertar o botão gira os tempos
+         Desligado -> 30 -> 60 -> 90 -> 120 -> Desligado,
+         mostrando no OSD, sem abrir menu. A contagem
+         regressiva fica no rótulo do botão. Ao zerar: para
+         TV/rádio/filme/jogo, tela preta e tenta fechar o
+         aplicativo. Limite honesto: página/APK comum NÃO
+         desliga o celular nem o Fire Stick (o Android não
+         permite sem root/admin) — o máximo é parar tudo,
+         tela preta e tentar fechar; se não fechar, fica a
+         tela preta parada até tocar/apertar OK. */
+      var temporizadorMinutos = 0;
+      var temporizadorFim = 0;
+      var temporizadorIntervalo = null;
+      var temporizadorDesligado = false;
+      var temporizadorEstadoAntes = null;
+      function formatarRestanteTemporizador(ms) {
+        var seg = Math.max(0, Math.ceil(ms / 1000));
+        var h = Math.floor(seg / 3600);
+        var m = Math.floor((seg % 3600) / 60);
+        var ss = seg % 60;
+        function dois(n) { return (n < 10 ? "0" : "") + n; }
+        return h > 0 ? h + ":" + dois(m) + ":" + dois(ss)
+                     : m + ":" + dois(ss);
+      }
+      function atualizarTemporizadorUI() {
+        var restante = temporizadorFim - Date.now();
+        var ativo = temporizadorMinutos > 0 && restante > 0;
+        /* Último minuto: contagem grande estilo TV antiga
+           no canto (0:59 até 0:00), sem bloquear a imagem. */
+        var contagem = $("temporizador-contagem");
+        if (ativo && restante <= 60000) {
+          var seg = Math.max(0, Math.floor((restante - 1) / 1000));
+          $("temporizador-contagem-tempo").textContent =
+            "0:" + (seg < 10 ? "0" : "") + seg;
+          contagem.classList.add("visible");
+        } else {
+          contagem.classList.remove("visible");
+        }
+        $("btn-temporizador").classList.toggle("ativo", ativo);
+        $("temporizador-rotulo").textContent = ativo
+          ? formatarRestanteTemporizador(restante) : "TEMPORIZADOR";
+        $("btn-temporizador").setAttribute("aria-label", ativo
+          ? "Temporizador: desliga em " +
+            formatarRestanteTemporizador(restante) +
+            ". Aperte para girar o tempo"
+          : "Temporizador para desligar: aperte para girar " +
+            "30, 60, 90, 120 minutos ou desligado");
+      }
+      function definirTemporizador(minutos) {
+        temporizadorMinutos = minutos;
+        clearInterval(temporizadorIntervalo);
+        temporizadorIntervalo = null;
+        if (!minutos) {
+          temporizadorFim = 0;
+          atualizarTemporizadorUI();
+          showOsd("TEMPORIZADOR", "DESLIGADO");
           return;
         }
-        if (!somAtivado) {
-          somAtivado = true; somRecuperando = false; atualizarBotaoSom();
+        temporizadorFim = Date.now() + minutos * 60000;
+        temporizadorIntervalo = setInterval(function () {
+          if (Date.now() >= temporizadorFim) desligarPorTemporizador();
+          else atualizarTemporizadorUI();
+        }, 500);
+        atualizarTemporizadorUI();
+        showOsd("TEMPORIZADOR", "DESLIGA EM " + minutos + " MIN");
+      }
+      function tentarFecharAplicativo() {
+        if (!temporizadorDesligado) return;
+        /* Ponte do APK, se existir um dia (hoje não há ponte de
+           fechar; o APK só chama nostalVoltar no Voltar). */
+        ["Android", "NostalTV"].forEach(function (nome) {
+          try {
+            var ponte = window[nome];
+            if (!ponte) return;
+            ["fecharApp", "fechar", "finish", "close"].forEach(function (metodo) {
+              try {
+                if (typeof ponte[metodo] === "function") ponte[metodo]();
+              } catch (e) {}
+            });
+          } catch (e) {}
+        });
+        try {
+          var handlers = window.webkit && window.webkit.messageHandlers;
+          var h = handlers && (handlers.fecharApp || handlers.fechar);
+          if (h) h.postMessage("fechar");
+        } catch (e) {}
+        try { window.close(); } catch (e) {}
+        /* Não fechou: fica a tela preta parada, como combinado. */
+      }
+      function desligarPorTemporizador() {
+        clearInterval(temporizadorIntervalo);
+        temporizadorIntervalo = null;
+        temporizadorMinutos = 0;
+        temporizadorFim = 0;
+        temporizadorEstadoAntes = {
+          radio: !!(radioAtiva || radioTocando),
+          ondemand: !!modoOnDemand,
+          jogos: !!jogosAtivo
+        };
+        temporizadorDesligado = true;
+        atualizarTemporizadorUI();
+        ["guide-backdrop", "revista-backdrop", "canais-backdrop",
+         "ondemand-backdrop", "radio-backdrop", "jogos-backdrop",
+         "config-backdrop"].forEach(function (id) {
+          var el = $(id);
+          if (el) el.classList.remove("open");
+        });
+        pararChiadoSonoro();
+        limparTentativasSom();
+        pararRetrySomTv();
+        [autoplayTimer, retomadaTimer, vigiaTvTimer,
+         dmCelularRetryTimer, dmCelularPausaTimer, coverTimer,
+         coverSafetyTimer, osdTimer].forEach(function (t) {
+          clearTimeout(t);
+        });
+        if (jogosAtivo && jogoEstado === "jogando" &&
+            typeof pausarJogo === "function") pausarJogo();
+        if (radioAtiva || radioTocando || tvSomAntesRadio) {
+          pararRadio(false, false);
         }
-        /* Alterna pelo MUDO DA PESSOA, não pelo mudo interno:
-           se a TV estava muda por dentro (autoplay bloqueado,
-           botão sem acender), o primeiro aperto silencia de
-           verdade em vez de desmutar ao contrário. */
-        muted = !mudoPeloUsuario;
-        if (muted) pararChiadoSonoro();
-        else iniciarChiadoSonoro(); /* desmutou chiando: som volta junto */
-        /* MUDO de propósito: nenhum toque nem tentativa automática
-           desfaz. Desmutando, lembra o som pra próxima abertura. */
-        mudoPeloUsuario = muted;
-        dmSomConfirmadoCh07 = false; /* MUDO da pessoa manda, nos dois sentidos */
-        somConfirmado = false;
-        if (!muted) { lembrarSomAtivado(); agendarChecagemSom(700); }
-        if (tvSomAntesRadio) { tvSomAntesRadio.somAtivado = somAtivado; tvSomAntesRadio.muted = muted; }
-        this.setAttribute("aria-pressed", muted ? "true" : "false");
-        aplicarVolume();
-        dmComandoVolumeUsuario(); /* CH 07: direto no SDK, vence travas */
-        showOsd(null, null, volBar());
+        if (modoOnDemand) pausarOnDemand();
+        else {
+          Object.keys(playersPorChave).forEach(function (chave) {
+            pausarSlot(playersPorChave[chave]);
+          });
+        }
+        /* Filme/stream/rádio em <video>/<audio> também para. */
+        document.querySelectorAll("video, audio").forEach(function (m) {
+          try { m.pause(); } catch (e) {}
+        });
+        isPlaying = false;
+        $("osd").classList.remove("visible");
+        var tela = $("temporizador-desligado");
+        tela.classList.add("visible");
+        try { tela.focus({ preventScroll: true }); }
+        catch (e) { try { tela.focus(); } catch (e2) {} }
+        setTimeout(tentarFecharAplicativo, 700);
+      }
+      function religarTemporizador() {
+        if (!temporizadorDesligado) return;
+        temporizadorDesligado = false;
+        $("temporizador-desligado").classList.remove("visible");
+        var antes = temporizadorEstadoAntes || {};
+        temporizadorEstadoAntes = null;
+        if (antes.jogos) {
+          /* Jogo ficou pausado atrás da tela preta: a pessoa
+             continua de onde parou. */
+          if (modoTvBox) setTimeout(garantirFocoTv, 60);
+          return;
+        }
+        if (antes.radio) { tocarRadio(estacaoAtual); return; }
+        /* Filme continua do ponto; TV ao vivo ressincroniza. */
+        iniciarPeloToque();
+      }
+      $("btn-temporizador").addEventListener("click", function () {
+        if (temporizadorDesligado) return;
+        var tempos = [0, 30, 60, 90, 120];
+        var i = tempos.indexOf(temporizadorMinutos);
+        definirTemporizador(tempos[(i + 1) % tempos.length]);
       });
+      $("temporizador-desligado").addEventListener("click",
+        religarTemporizador);
 
       $("btn-sync").addEventListener("click", function () {
         fecharFolha("config-backdrop");
@@ -9963,7 +10141,7 @@
         somConfirmado = false; /* confirma de novo quando o canal tocar */
         somAtivado = true; muted = false; mudoPeloUsuario = false;
         lembrarSomAtivado();
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         $("play-overlay").classList.add("hidden");
         $("warn-overlay").classList.remove("visible");
         atualizarBotaoSom();
@@ -10186,7 +10364,7 @@
           somAtivado = tvSomAntesRadio.somAtivado;
           muted = tvSomAntesRadio.muted;
           tvSomAntesRadio = null;
-          $("btn-mute").setAttribute("aria-pressed",
+          $("btn-temporizador").setAttribute("aria-pressed",
             mudoPeloUsuario ? "true" : "false");
         }
         atualizarBotaoSom();
@@ -10251,6 +10429,7 @@
         });
       }
       function iniciarPlayRadio() {
+        if (temporizadorDesligado) return;
         var promessa = radioAudio.play();
         if (promessa && promessa.catch) {
           promessa.catch(function (err) {
@@ -10558,7 +10737,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2027-01-01T23:27:00";
+      var NOSTAL_VERSAO = "2027-01-02T00:22:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
@@ -11454,7 +11633,7 @@
         somConfirmado = false; /* confirma quando tocar com som */
         somAtivado = true; muted = false; mudoPeloUsuario = false;
         lembrarSomAtivado();
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         clearTimeout(autoplayTimer);
         limparTentativasSom();
         $("play-overlay").classList.add("hidden");
@@ -11493,7 +11672,7 @@
         ligarAudio();
         if (!mudoPeloUsuario) {
           somAtivado = true; muted = false;
-          $("btn-mute").setAttribute("aria-pressed", "false");
+          
           lembrarSomAtivado();
         }
         if (ondemandEhOkRu()) {
@@ -11528,7 +11707,7 @@
         ligarAudio();
         if (!mudoPeloUsuario) {
           somAtivado = true; muted = false;
-          $("btn-mute").setAttribute("aria-pressed", "false");
+          
           lembrarSomAtivado();
         }
         $("od-fim").classList.remove("visible");
@@ -11752,7 +11931,7 @@
         somConfirmado = false; /* confirma de novo quando tocar */
         somAtivado = true; muted = false; mudoPeloUsuario = false;
         lembrarSomAtivado();
-        $("btn-mute").setAttribute("aria-pressed", "false");
+        
         $("play-overlay").classList.add("hidden");
         $("warn-overlay").classList.remove("visible");
         sintonizar("canal");
@@ -13425,6 +13604,15 @@
           tecla === "GoBack" || tecla === "Backspace" ||
           ev.keyCode === 27 || ev.keyCode === 4 ||
           ev.keyCode === 461 || ev.keyCode === 10009;
+        /* Temporizador zerou (tela preta): OK/Voltar religa,
+           seta não navega atrás da tela preta. */
+        if (temporizadorDesligado) {
+          ev.preventDefault(); ev.stopPropagation();
+          if (voltar || tecla === "Enter" || ev.keyCode === 13) {
+            religarTemporizador();
+          }
+          return;
+        }
         /* Expandido: Voltar/Escape fecha em camadas — primeiro
            as opções sobre a tela, depois sai da tela cheia — em
            qualquer modo e qualquer foco. */
@@ -13450,7 +13638,7 @@
             tecla === "VolumeDown" || tecla === "AudioVolumeDown" ||
             tecla === "VolumeMute" || tecla === "AudioVolumeMute") {
           ev.preventDefault(); ev.stopPropagation();
-          if (tecla.indexOf("Mute") > -1) $("btn-mute").click();
+          if (tecla.indexOf("Mute") > -1) { if (volume > 0) mudarVolume(-volume); }
           else mudarVolume(tecla.indexOf("Down") > -1 ? -10 : 10);
           return;
         }
@@ -13645,7 +13833,7 @@
           /* Qualquer OK também libera o som e esconde o botão,
              esteja o foco onde estiver — menos no próprio
              ATIVAR SOM e no MUDO, cujo clique já resolve. */
-          if (!alvo || (alvo.id !== "ativar-som" && alvo.id !== "btn-mute" &&
+          if (!alvo || (alvo.id !== "ativar-som" && alvo.id !== "btn-temporizador" &&
               alvo.id !== "btn-vol-up" && alvo.id !== "btn-vol-down" &&
               alvo.id !== "config-vol-up" && alvo.id !== "config-vol-down")) {
             ativarSomTeclaTv();
