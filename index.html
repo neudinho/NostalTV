@@ -646,7 +646,7 @@
          Dragão e Power Rangers): no celular/TV Box
          fileiras de 2; em tela larga 5 por fileira, com
          letras um pouco menores pra caber. */
-      .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+      .channels { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
       @media (min-width: 720px) {
         .channels { grid-template-columns: repeat(5, 1fr); }
         .channels .channel-btn .ch-name { font-size: clamp(.6rem, 1.45vw, .92rem); }
@@ -896,6 +896,17 @@
         text-shadow: 0 4px 0 rgba(3,16,48,.75), 0 0 22px rgba(53,182,255,.55); }
       .channel-btn img { position: absolute; inset: 0; width: 100%; height: 100%;
         object-fit: cover; object-position: center 30%; }
+      /* Logo larga/quadrada (SBT News, Times Brasil): inteira,
+         sem cortar as pontas. */
+      .channel-btn img.capa-contain { object-fit: contain; object-position: center 32%; }
+      /* 3 cards por linha no celular: nome/selo menores pra
+         caber sem cortar; TV Box mantém o tamanho dele. */
+      body:not(.modo-tvbox) .channel-btn .ch-name { font-size: clamp(.58rem, 3.1vw, 1.1rem); }
+      body:not(.modo-tvbox) .channel-btn .ch-live { font-size: clamp(.52rem, 2.7vw, .95rem); }
+      body:not(.modo-tvbox) .channel-btn .ch-state { font-size: clamp(.42rem, 2vw, .7rem); }
+      body:not(.modo-tvbox) .channel-btn .ch-selo { top: 5px; right: 5px;
+        font-size: clamp(.42rem, 1.9vw, .62rem); padding: 2px 6px 1px; }
+      body:not(.modo-tvbox) .channel-btn .ch-band { padding: clamp(12px, 4vw, 24px) 2px 7px; }
       .channel-btn .ch-selo { position: absolute; top: 9px; right: 9px; z-index: 3;
         display: inline-flex; align-items: center; gap: 6px;
         background: var(--red); color: #fff; font-weight: 800; letter-spacing: .05em;
@@ -2907,7 +2918,7 @@
               </span>
             </button>
             <button class="channel-btn runtime" id="canal-runtime" type="button" aria-label="Canal Runtime Ação ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">R</span></span>
+              <img src="https://img1.static-ottera.com/prod/run/linear_channel/thumbnails/widescreen/480x270/runtime_br_action_bg.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">RUNTIME</span>
@@ -2916,7 +2927,7 @@
               </span>
             </button>
             <button class="channel-btn classique" id="canal-classique" type="button" aria-label="Canal Classique TV ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">C</span></span>
+              <img src="https://br.web.img3.acsta.net/medias/nmedia/18/91/00/67/20124690.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">CLASSIQUE</span>
@@ -2925,7 +2936,7 @@
               </span>
             </button>
             <button class="channel-btn padrecicero" id="canal-padrecicero" type="button" aria-label="Canal TV Padre Cícero ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">PC</span></span>
+              <img src="https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/ce/6e/c6/ce6ec667-c8ad-a537-62e1-62ca6c993da0/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/400x400bb.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">PADRE CÍCERO</span>
@@ -2934,7 +2945,7 @@
               </span>
             </button>
             <button class="channel-btn xtreme" id="canal-xtreme" type="button" aria-label="Canal Xtreme TV ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">X</span></span>
+              <img src="https://image.tmdb.org/t/p/w342/qikMwtAkv1M2JgW6Av9l4tmgpTS.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">XTREME</span>
@@ -2943,7 +2954,7 @@
               </span>
             </button>
             <button class="channel-btn cineespanto" id="canal-cineespanto" type="button" aria-label="Canal Cine Espanto ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">CE</span></span>
+              <img src="https://img1.static-ottera.com/prod/run/linear_channel/thumbnails/widescreen/480x270/runtime_cinespanto_16x9_1.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">CINE ESPANTO</span>
@@ -2952,7 +2963,7 @@
               </span>
             </button>
             <button class="channel-btn cinecomedia" id="canal-cinecomedia" type="button" aria-label="Canal Cine Comédia ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">CC</span></span>
+              <img src="https://img1.static-ottera.com/prod/run/linear_channel/thumbnails/poster/420x600/runtime_comedy_brazil_1400x2000.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">CINE COMÉDIA</span>
@@ -2961,7 +2972,7 @@
               </span>
             </button>
             <button class="channel-btn romance" id="canal-romance" type="button" aria-label="Canal Runtime Romance ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">RR</span></span>
+              <img src="https://img1.static-ottera.com/prod/run/linear_channel/thumbnails/widescreen/480x270/runtime_romance_16x9_2.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">RUNTIME</span>
@@ -2970,7 +2981,7 @@
               </span>
             </button>
             <button class="channel-btn familia" id="canal-familia" type="button" aria-label="Canal Runtime Família ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">RF</span></span>
+              <img src="https://img1.static-ottera.com/prod/run/linear_channel/thumbnails/poster/420x600/runtime_family_brazil_1400x2000.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">RUNTIME</span>
@@ -2979,7 +2990,7 @@
               </span>
             </button>
             <button class="channel-btn crime" id="canal-crime" type="button" aria-label="Canal Runtime Crime ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">RC</span></span>
+              <img src="https://img1.static-ottera.com/prod/run/linear_channel/thumbnails/poster/420x600/runtime_crime_brazil_1400x2000.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">RUNTIME</span>
@@ -2988,7 +2999,7 @@
               </span>
             </button>
             <button class="channel-btn sbtnews" id="canal-sbtnews" type="button" aria-label="Canal SBT News ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">SN</span></span>
+              <img class="capa-contain" style="background:#fff;" src="https://www.gstatic.com/journalists/pinpoint/content-hub/organizations/icons/sbt_news.png" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">SBT NEWS</span>
@@ -2997,7 +3008,7 @@
               </span>
             </button>
             <button class="channel-btn timesbrasil" id="canal-timesbrasil" type="button" aria-label="Canal Times Brasil CNBC ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">TB</span></span>
+              <img class="capa-contain" style="background:#000;" src="https://kaya360.com.br/images/press/times-brasil.png" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">TIMES BRASIL</span>
@@ -3006,7 +3017,7 @@
               </span>
             </button>
             <button class="channel-btn trapalhoes" id="canal-trapalhoes" type="button" aria-label="Canal Os Trapalhões ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">OT</span></span>
+              <img src="https://image.tmdb.org/t/p/w342/sRZEJB2aF0neeensQ0K0lUzNFSO.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">OS TRAPALHÕES</span>
@@ -3015,7 +3026,7 @@
               </span>
             </button>
             <button class="channel-btn golias" id="canal-golias" type="button" aria-label="Canal Escolinha do Golias ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">EG</span></span>
+              <img src="https://artworks.thetvdb.com/banners/v4/series/427254/posters/67faeb90735c4.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">ESCOLINHA</span>
@@ -3024,7 +3035,7 @@
               </span>
             </button>
             <button class="channel-btn caverna" id="canal-caverna" type="button" aria-label="Canal Caverna do Dragão ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">CD</span></span>
+              <img src="https://image.tmdb.org/t/p/w342/AhKO7ILY2Tn9OZsS3PWxzB90MLK.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">CAVERNA</span>
@@ -3033,7 +3044,7 @@
               </span>
             </button>
             <button class="channel-btn powerrangers" id="canal-powerrangers" type="button" aria-label="Canal Power Rangers ao vivo">
-              <span class="ch-arte" aria-hidden="true"><span class="ch-letras">PR</span></span>
+              <img src="https://m.media-amazon.com/images/M/MV5BYmM5YWIzMDMtYWZkYS00MGFjLThlNDgtN2ZjNDE0ZjA1OWYwXkEyXkFqcGc@._V1_FMjpg_UX400_.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
               <span class="ch-selo"><span class="dot" aria-hidden="true"></span>AO VIVO</span>
               <span class="ch-band">
                 <span class="ch-name">POWER RANGERS</span>
@@ -10547,7 +10558,7 @@
          ATENÇÃO ao publicar uma edição nova: troque a data/hora
          do marcador abaixo. É ele que mostra a versão atual nas
          Configurações e anuncia a versão nova encontrada. */
-      var NOSTAL_VERSAO = "2027-01-01T23:05:00";
+      var NOSTAL_VERSAO = "2027-01-01T23:27:00";
       var procurandoAtualizacao = false;
       var impressaoCodigoAtual = null;
       var impressaoPaginaBuscada = null;
